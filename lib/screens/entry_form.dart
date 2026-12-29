@@ -381,7 +381,7 @@ class _EntryFormState extends State<EntryForm> {
               ],
             ),
           ],
-          LabeledField(label: 'Note', hint: 'What was it for?', controller: _note, maxLength: 120),
+          LabeledField(label: 'Note', hint: 'What was it for?', controller: _note, maxLength: 120, outlined: false),
           if (_error != null) FieldWarning(_error!),
         ],
       ),

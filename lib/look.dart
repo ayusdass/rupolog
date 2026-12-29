@@ -617,6 +617,7 @@ class LabeledField extends StatelessWidget {
     this.warning,
     this.onChanged,
     this.autofocus = false,
+    this.outlined = true,
   });
   final String label;
   final String? hint, warning;
@@ -626,6 +627,9 @@ class LabeledField extends StatelessWidget {
   final List<TextInputFormatter>? formatters;
   final ValueChanged<String>? onChanged;
   final bool autofocus;
+
+  /// Needed on white panels; the Add expense screen has none in the design.
+  final bool outlined;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -657,7 +661,7 @@ class LabeledField extends StatelessWidget {
               contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: Color(0xFFB9CCD4)),
+                borderSide: outlined ? const BorderSide(color: Color(0xFFB9CCD4)) : BorderSide.none,
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
