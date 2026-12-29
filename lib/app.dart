@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'device.dart';
@@ -52,7 +54,9 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
   late var _current = widget.today().substring(0, 7);
   late final _month = ValueNotifier(_current);
   final _navigator = GlobalKey<NavigatorState>();
-  final _shared = <Shared>[];
+
+  /// Whether something shared to the app is waiting to open.
+  var _waiting = false;
 
   @override
   void initState() {
@@ -62,26 +66,26 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     widget.data.addListener(_openShared);
     widget.lock.addListener(_openShared);
     _addDue();
-    _takeShared();
+    _lookForShared();
   }
 
-  Future<void> _takeShared() async {
-    for (var s = await widget.device.takeShared(); s != null && mounted; s = await widget.device.takeShared()) {
-      final next = s;
-      setState(() => _shared.add(next));
-      _openShared();
-    }
+  Future<void> _lookForShared() async {
+    final waiting = await widget.device.hasShared();
+    if (!mounted) return;
+    setState(() => _waiting = waiting);
+    await _openShared();
   }
 
-  /// Waits for the unlock, and for the records that show a duplicate.
-  void _openShared() {
-    final navigator = _navigator.currentContext;
-    if (_shared.isEmpty || widget.lock.locked || !widget.data.loaded || navigator == null) return;
-    final all = [..._shared];
-    setState(_shared.clear);
+  /// Waits for the unlock, and for the records that show a duplicate. Until
+  /// then the phone keeps what was shared, even if it stops the app.
+  Future<void> _openShared() async {
+    if (!_waiting || widget.lock.locked || !widget.data.loaded) return;
+    setState(() => _waiting = false);
     FocusManager.instance.primaryFocus?.unfocus();
-    for (final s in all) {
-      openPage<void>(navigator, ImportScreen(s));
+    for (var s = await widget.device.takeShared(); s != null; s = await widget.device.takeShared()) {
+      final navigator = _navigator.currentContext;
+      if (navigator == null || !navigator.mounted) return;
+      unawaited(openPage<void>(navigator, ImportScreen(s)));
     }
   }
 
@@ -104,7 +108,7 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     if (_month.value == _current) _month.value = now;
     setState(() => _current = now);
     _addDue();
-    _takeShared();
+    _lookForShared();
   }
 
   /// While locked, going back leaves the app instead of moving about under it.
@@ -140,7 +144,7 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
       child: LockGate(
         lock: widget.lock,
         device: widget.device,
-        waiting: _shared.isNotEmpty,
+        waiting: _waiting,
         child: _Trouble(child: child!),
       ),
     ),

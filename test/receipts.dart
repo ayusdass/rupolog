@@ -3,15 +3,15 @@ import 'package:expensetracker/receipt.dart';
 // What Android's text reader made of real payment screens, with its mistakes
 // kept and every name, account and number replaced by a made-up one.
 
-ReceiptLine _l(String text, double left, double top, double right, double bottom, [int? shapes]) =>
-    ReceiptLine(text, left: left, top: top, right: right, bottom: bottom, shapes: shapes);
+ReceiptLine _l(String text, double left, double top, double right, double bottom, [int? afterSign]) =>
+    ReceiptLine(text, left: left, top: top, right: right, bottom: bottom, afterSign: afterSign);
 
 final phonePe = [
   _l('Transaction Successful', 218, 166, 709, 200),
   _l('08:27 am on 13 Oct 2026', 218, 217, 595, 241),
   _l('Paid to', 75, 357, 202, 389),
   _l('Kiran', 243, 468, 380, 502),
-  _l('7500', 899, 469, 1005, 501, 4),
+  _l('7500', 899, 469, 1005, 501, 3),
   _l('+91••eee 0000', 244, 529, 547, 563),
   _l('Banking Name', 76, 676, 290, 708),
   _l(': Devi Rao', 399, 679, 614, 703),
@@ -20,7 +20,7 @@ final phonePe = [
   _l('T2610130827000000000001', 75, 993, 588, 1021),
   _l('Debited from', 75, 1082, 268, 1109),
   _l('Asha Bank', 241, 1158, 414, 1207),
-  _l('7500', 905, 1164, 1003, 1199, 4),
+  _l('7500', 905, 1164, 1003, 1199, 3),
   _l('UTR: 100000000001', 244, 1264, 639, 1293),
   _l('Send Again', 103, 1582, 274, 1617),
   _l('View History Split Expense', 329, 1582, 757, 1618),
@@ -32,7 +32,7 @@ final phonePe = [
 ];
 
 final upiAppPaid = [
-  _l('Paid 71,000', 78, 414, 481, 472, 6),
+  _l('Paid 71,000', 78, 414, 481, 472, 5),
   _l('To Corner Studio', 74, 584, 497, 624),
   _l('Pay again', 796, 588, 993, 627),
   _l('28 Dec \'26, 11:58 pm', 75, 657, 484, 698),
@@ -54,7 +54,7 @@ final paytmPaid = [
   _l('6 Paid Successfully', 55, 182, 621, 231),
   _l('Share Help', 759, 186, 1013, 229),
   _l('Amount', 98, 412, 257, 443),
-  _l('236', 201, 492, 336, 576, 4),
+  _l('236', 201, 492, 336, 576, 3),
   _l('Rupees Two Hundred Thirty Six', 100, 629, 720, 669),
   _l('Only', 98, 687, 184, 727),
   _l('Payment for UPI Autopay', 147, 821, 578, 855),
@@ -77,7 +77,7 @@ final paytmReceived = [
   _l('t Money Received', 55, 182, 588, 231),
   _l('Share Help', 759, 187, 1013, 228),
   _l('Amount', 98, 412, 257, 443),
-  _l('7500', 100, 500, 341, 573, 4),
+  _l('7500', 100, 500, 341, 573, 3),
   _l('Rupees Five Hundred Only', 99, 627, 621, 665),
   _l('Money Received', 230, 743, 563, 792),
   _l('From', 99, 986, 198, 1018),
@@ -101,7 +101,7 @@ final paytmReceived = [
 final paytmAutopaySetUp = [
   _l('6 Setup Successfully Share Help', 54, 179, 1013, 234),
   _l('Amount', 98, 412, 257, 443),
-  _l('7909.448', 98, 499, 493, 571, 7),
+  _l('7909.448', 98, 499, 493, 571, 6),
   _l('Rupees Nine Hundred Nine and', 100, 623, 713, 667),
   _l('Forty Eight Paise Only', 100, 689, 533, 729),
   _l('Services', 211, 815, 393, 847),
@@ -125,7 +125,7 @@ final phonePeDropped = [
   _l('12:25 pm on 23 Sept 2026', 218, 217, 616, 248),
   _l('Paid to', 75, 357, 203, 389),
   _l('Asha Telecom', 241, 461, 453, 511),
-  _l('1,000', 865, 463, 1003, 511, 6),
+  _l('1,000', 865, 463, 1003, 511, 5),
   _l('••ee0000@examplebank', 245, 530, 645, 564),
   _l(': UP .XXXXXX0000@examplebank', 398, 674, 979, 718),
   _l('Sent to', 75, 687, 178, 714),
@@ -135,7 +135,7 @@ final phonePeDropped = [
   _l('T2609231224000000000006', 75, 1019, 593, 1047),
   _l('Debited from', 76, 1110, 268, 1135),
   _l('Asha Bank', 241, 1187, 414, 1234),
-  _l('1,000', 877, 1189, 1005, 1232, 6),
+  _l('1,000', 877, 1189, 1005, 1232, 5),
   _l('UTR: 100000000006', 271, 1285, 641, 1324),
   _l('Send Again', 104, 1607, 274, 1642),
   _l('View History Split Expense', 329, 1608, 757, 1643),
@@ -147,7 +147,7 @@ final phonePeDropped = [
 ];
 
 final upiAppDropped = [
-  _l('Paid 154', 78, 413, 414, 467, 4),
+  _l('Paid 154', 78, 413, 414, 467, 3),
   _l('To Asha Rao', 74, 585, 384, 633),
   _l('Pay again', 796, 588, 993, 627),
   _l('17 Dec \'26, 12:00 am', 74, 659, 480, 697),

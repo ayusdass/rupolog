@@ -51,12 +51,12 @@ class _ImportScreenState extends State<ImportScreen> {
       );
     }
     final (title, text) = switch (r.status) {
-      ReceiptStatus.paid => ('', ''),
+      ReceiptStatus.paid || ReceiptStatus.unclear => ('', ''),
       ReceiptStatus.failed => ('This payment failed', _notMoved),
       ReceiptStatus.pending => ('This payment is still pending', _notMoved),
       ReceiptStatus.setUp => ('This only sets up a payment', 'It has not been added, because no money has moved yet.'),
     };
-    if (r.status == ReceiptStatus.paid) return EntryForm(receipt: r);
+    if (title.isEmpty) return EntryForm(receipt: r);
     return AppPage(
       title: 'Shared payment',
       bottom: PillButton(label: 'OK', big: true, onTap: () => Navigator.pop(context)),

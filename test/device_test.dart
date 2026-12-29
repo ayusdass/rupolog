@@ -29,10 +29,10 @@ void main() {
   });
 
   test('counts the shapes of an amount and deletes the picture', () async {
-    // Four white bars on black: a sign the reader missed, then three digits.
+    // White on black: a ₹ with its two bars, which the reader missed, then three digits.
     final recorder = PictureRecorder(), canvas = Canvas(recorder)..drawColor(const Color(0xFF000000), BlendMode.src);
-    for (var i = 0; i < 4; i++) {
-      canvas.drawRect(Rect.fromLTWH(40 + i * 16, 20, 12, 24), Paint()..color = const Color(0xFFFFFFFF));
+    for (final r in const [(40, 20, 12, 3), (40, 27, 12, 3), (47, 20, 3, 24), (56, 20, 12, 24), (72, 20, 12, 24), (88, 20, 12, 24)]) {
+      canvas.drawRect(Rect.fromLTWH(r.$1 + 0, r.$2 + 0, r.$3 + 0, r.$4 + 0), Paint()..color = const Color(0xFFFFFFFF));
     }
     final image = await recorder.endRecording().toImage(200, 60);
     await picture.writeAsBytes((await image.toByteData(format: ImageByteFormat.png))!.buffer.asUint8List());
@@ -48,7 +48,7 @@ void main() {
       };
     });
     final lines = await PhoneDevice().readPicture(picture.path);
-    expect((lines.single.text, lines.single.shapes), ('236', 4));
+    expect((lines.single.text, lines.single.afterSign), ('236', 3));
     expect(readReceipt(lines, today: '2026-12-29').sure, isTrue);
     expect(picture.existsSync(), isFalse);
   });

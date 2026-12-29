@@ -264,6 +264,13 @@ void main() {
     expect(find(paid('new', ref: '100000000001'), [paid('a', ref: '100000000002')]), null);
     expect(find(paid('new', ref: '100000000001'), [paid('a', ref: 'T2610130827000000')]), 'a');
     expect(find(paid('a'), [paid('a')]), null, reason: 'itself');
+    // Saved under a contact's name, the receipt's own name is gone.
+    const lent = Tx(id: 'a', type: TxType.lent, paise: 60000, date: '2026-12-12', personId: 'r', createdAt: 5, imported: true);
+    expect(find(paid('new', shop: 'RAHUL RAO'), [lent]), 'a');
+    // An overpayment is saved in two parts.
+    const settled = Tx(id: 'a', type: TxType.repaymentReceived, paise: 50000, date: '2026-12-12', personId: 'r', createdAt: 5, imported: true);
+    const extra = Tx(id: 'b', type: TxType.borrowed, paise: 10000, date: '2026-12-12', personId: 'r', createdAt: 5, imported: true);
+    expect(find(paid('new', shop: 'RAHUL RAO'), [settled, extra]), 'a');
   });
 
   test('splitting an imported payment keeps where it came from', () {

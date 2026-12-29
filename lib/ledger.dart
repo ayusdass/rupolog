@@ -139,16 +139,20 @@ List<Tx> splitOverpayment(Tx draft, int room, String excessId) {
   return [copy(draft.id, draft.type, room), copy(excessId, excess, draft.paise - room)];
 }
 
-/// A saved entry that looks like the same payment as [draft]: the same number,
-/// or the same amount, day and name.
+/// A saved entry that looks like the imported payment [draft].
 Tx? samePayment(Iterable<Tx> txs, Tx draft, {required String? Function(String? personId) nameOf}) {
   final bankNumber = RegExp(r'^\d{12}$');
   String who(Tx t) => (nameOf(t.personId) ?? t.merchant).trim().toLowerCase();
+  // An overpayment was saved in two parts, at the same moment.
+  int whole(Tx t) =>
+      t.billPaise ??
+      (t.imported ? txs.where((x) => x.imported && x.createdAt == t.createdAt && x.personId == t.personId).fold<int>(0, (a, x) => a + x.paise) : t.paise);
   bool same(Tx t) {
     if (t.reference.isNotEmpty && t.reference == draft.reference) return true;
     // Banks number every payment, so two such numbers are two payments.
     if (bankNumber.hasMatch(t.reference) && bankNumber.hasMatch(draft.reference)) return false;
-    return (t.billPaise ?? t.paise) == draft.paise && t.date == draft.date && who(t) == who(draft);
+    // An imported one may be saved under a contact's name, not the receipt's.
+    return t.date == draft.date && whole(t) == draft.paise && (t.imported || who(t) == who(draft));
   }
 
   return txs.where((t) => t.id != draft.id && same(t)).firstOrNull;

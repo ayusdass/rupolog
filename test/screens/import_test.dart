@@ -211,6 +211,13 @@ void main() {
     expect(d.txs.length, before);
   });
 
+  testWidgets('a finished payment that mentions trouble says so', (t) async {
+    await pumpApp(t, device: phone);
+    await share(t, 'Paid ₹500 to Fresh Mart. Cashback pending');
+    expect(find.text('This receipt mentions something pending or failed. Check that the money was really paid before saving.'), findsOneWidget);
+    expect(field(t, 'Amount in rupees'), '500');
+  });
+
   testWidgets('warns about the same receipt, and can still save it', (t) async {
     final d = await pumpApp(t, device: phone), before = d.txs.length;
     await share(t, mart);
@@ -253,6 +260,7 @@ void main() {
     await pumpApp(t, device: phone, lock: lock);
     expect(find.text('A shared payment is waiting. Unlock to see it.'), findsOneWidget);
     expect(find.textContaining('Fresh Mart', skipOffstage: false), findsNothing);
+    expect(phone.shared, hasLength(1), reason: 'left with the phone, which keeps it if the app is stopped');
     phone.auth = AuthResult.cancelled;
     await t.tapOn('Unlock');
     expect(find.text('Locked'), findsOneWidget);

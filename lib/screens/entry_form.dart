@@ -448,6 +448,8 @@ class _EntryFormState extends State<EntryForm> {
             ),
           ),
           if (_old?.imported ?? _receipt != null) const ImportedLine(),
+          if (_receipt?.status == ReceiptStatus.unclear)
+            const _Check('This receipt mentions something pending or failed. Check that the money was really paid before saving.'),
           if (_missing case final m?) _Check(m),
           if (_doubtful) _amountCheck(),
           const SectionTitle('Payment type'),

@@ -119,6 +119,8 @@ class FakeDevice implements Device {
   }
 
   @override
+  Future<bool> hasShared() async => shared.isNotEmpty;
+  @override
   Future<Shared?> takeShared() async => shared.isEmpty ? null : shared.removeAt(0);
   @override
   Future<List<ReceiptLine>> readPicture(String path) async {

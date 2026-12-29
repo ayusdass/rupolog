@@ -5,16 +5,17 @@ import 'dart:ui';
 import 'ledger.dart';
 import 'money.dart';
 
-/// One line of a receipt and where it was. [shapes] is how many separate
-/// shapes are drawn where the amount is, when that could be counted.
+/// One line of a receipt and where it was. [afterSign] is how many shapes
+/// follow a ₹ clearly drawn there, which the reader itself never recognises.
 class ReceiptLine {
-  const ReceiptLine(this.text, {required this.left, required this.top, required this.right, required this.bottom, this.shapes});
+  const ReceiptLine(this.text, {required this.left, required this.top, required this.right, required this.bottom, this.afterSign});
   final String text;
   final double left, top, right, bottom;
-  final int? shapes;
+  final int? afterSign;
 }
 
-enum ReceiptStatus { paid, failed, pending, setUp }
+/// [unclear] is a finished payment that also mentions something going wrong.
+enum ReceiptStatus { paid, failed, pending, setUp, unclear }
 
 /// What a receipt seems to say. Blank or null where it does not say.
 class Receipt {
@@ -42,34 +43,62 @@ class Receipt {
 RegExp _re(String pattern) => RegExp(pattern, caseSensitive: false, unicode: true);
 
 /// Shared text as lines. Links are dropped: they are never opened.
-List<ReceiptLine> linesOf(String text) => [
-  for (final (i, l) in text.replaceAll(RegExp(r'\S+://\S+'), '').split('\n').indexed)
-    if (l.trim().isNotEmpty) ReceiptLine(l.trim(), left: 0, top: i * 2, right: 1, bottom: i * 2 + 1),
-];
+List<ReceiptLine> linesOf(String text) {
+  final lines = [for (final l in text.split('\n')) _tidy(l)].where((l) => l.isNotEmpty);
+  return [for (final (i, l) in lines.indexed) ReceiptLine(l, left: 0, top: i * 2, right: 1, bottom: i * 2 + 1)];
+}
 
-final _notes = _re(r'^(?:notes?|message|remarks?)\b');
-final _failed = _re(r'\b(?:fail(?:ed|ure)?|declined|unsuccessful|cancell?ed|rejected|reversed|not (?:completed|processed|successful))\b');
-final _pending = _re(r'\b(?:pending|processing(?! fee)|in progress|awaiting|waiting)\b');
-final _setUp = _re(r'\bset ?up success|\bmandate (?:created|registered|approved|set ?up)|\bautopay (?:created|registered|set ?up)|\bwill be automatically');
+/// Any app can share anything, and the patterns below are slow on long lines.
+String _tidy(String line) {
+  final s = line.split(RegExp(r'\s')).where((w) => w.isNotEmpty && !w.contains('://')).join(' ');
+  return s.length > 500 ? s.substring(0, 500) : s;
+}
+
+final _notes = _re(r'^(?:notes?|message|remarks?)\s*:');
+final _failed = _re(
+  r'\b(?:fail(?:ed|ure|s)?|declined|unsuccessful|cancell?ed|rejected|reversed|timed out|expired|incomplete|unable to)\b'
+  r"|(?:\bnot|n['’]t)(?: \w+){0,3} (?:complet|process|success|go through)",
+);
+final _pending = _re(
+  r'(?<!\bno )\bpending\b|\b(?:processing(?! fee)|in progress|under process|awaiting|waiting for (?:confirmation|approval|bank|payment)'
+  r'|initiated|on hold|scheduled|requested|will be (?:debited|charged)|is due)\b',
+);
+final _setUp = _re(r'\bset ?up success|\b(?:mandate|autopay) (?:was |is )?(?:successfully )?(?:created|registered|approved|set ?up)|\bwill be automatically');
+
+/// Words that only a payment that went through has.
+final _done = RegExp(
+  r'\b(?:transaction|payment|transfer) (?:was |is )?successful|\bpaid successfully\b|\byou paid\b|\bmoney received\b|\brefund\b.*\bcredited\b'
+  r'|^(?:paid|sent) (?:₹|rs|inr|\d)',
+  caseSensitive: false,
+  multiLine: true,
+);
+final _toMe = _re(r'\b(?:paid|sent|transferred)(?: (?:to|₹\S*|rs\.?\S*|inr|[\d.,]+))* (?:you\b|to your (?:a/c|account|bank))|\bmoney received\b|\bcr\.? to\b');
 final _out = _re(r'\b(?:debited|deducted)\b|\b(?:paid|sent) to\b|\byou paid\b|\bpaid successfully\b');
 final _in = _re(r'\b(?:received|credited)\b');
 final _side = RegExp(r'^(from|to)\b', caseSensitive: false, multiLine: true);
-final _moved = _re(r'\b(?:paid|sent|debited|credited|received|transferred)\b');
+final _moved = _re(r'\b(?:paid|sent|debited|credited|received|transferred|cr\.? to)\b');
 
 Receipt readReceipt(List<ReceiptLine> lines, {required String today}) {
-  final ordered = _readingOrder(lines), texts = [for (final l in ordered) l.text], text = texts.join('\n');
-  final said = texts.where((t) => !_notes.hasMatch(t)).join('\n');
+  final ordered = [
+    for (final l in _readingOrder(lines).take(200))
+      ReceiptLine(_tidy(l.text), left: l.left, top: l.top, right: l.right, bottom: l.bottom, afterSign: l.afterSign),
+  ];
+  final texts = [for (final l in ordered) l.text], text = texts.join('\n');
+  final said = texts.where((t) => !_notes.hasMatch(t)).join('\n'), flat = said.replaceAll('\n', ' ');
   // Without any of these words, the first of From and To tells.
-  final incoming = !_out.hasMatch(said) && (_in.hasMatch(said) || (!_moved.hasMatch(said) && _side.firstMatch(said)?[1]?.toLowerCase() == 'from'));
+  final incoming =
+      _toMe.hasMatch(flat) ||
+      !_out.hasMatch(flat) && (_in.hasMatch(flat) || !_moved.hasMatch(flat) && _side.firstMatch(said)?.group(1)?.toLowerCase() == 'from');
+  final trouble = _failed.hasMatch(flat)
+      ? ReceiptStatus.failed
+      : _setUp.hasMatch(flat)
+      ? ReceiptStatus.setUp
+      : _pending.hasMatch(flat)
+      ? ReceiptStatus.pending
+      : ReceiptStatus.paid;
   final (paise, otherPaise, sure) = _amount(ordered, text);
   return Receipt(
-    status: _failed.hasMatch(said)
-        ? ReceiptStatus.failed
-        : _pending.hasMatch(said)
-        ? ReceiptStatus.pending
-        : _setUp.hasMatch(said)
-        ? ReceiptStatus.setUp
-        : ReceiptStatus.paid,
+    status: trouble != ReceiptStatus.paid && trouble != ReceiptStatus.setUp && _done.hasMatch(said) ? ReceiptStatus.unclear : trouble,
     incoming: incoming,
     party: _party(texts, incoming),
     reference: _reference(text),
@@ -122,27 +151,44 @@ _Reading _digits(List<ReceiptLine> lines) {
     for (final l in lines)
       for (final m in _marked.allMatches(l.text))
         if (!_notPaid.hasMatch(l.text.substring(0, m.start)))
-          if (parsePaise(m[1]!) case final p?) (paise: p, moved: _moved.hasMatch(l.text)),
+          if (_times(m[1]!, l.text.substring(m.end)) case final p?) (paise: p, moved: _moved.hasMatch(l.text)),
   ];
-  if (marked.isNotEmpty) {
-    final paise = marked.firstWhere((a) => a.moved, orElse: () => marked.first).paise;
-    final other = marked.map((a) => a.paise).where((p) => p != paise).firstOrNull;
-    return (paise, other, other == null);
+  final alone = _standing(lines);
+  if (marked.isEmpty) return alone ?? _loose(lines);
+  final all = marked.map((a) => a.paise).toSet();
+  var paise = marked.firstWhere((a) => a.moved, orElse: () => marked.first).paise;
+  if (alone case (final own?, final other, _)) {
+    // "Rs.100 off" in an advert must not beat the amount itself.
+    if (!all.contains(own) && !all.contains(other)) return (own, paise, false);
+    paise = all.contains(own) ? own : other!;
   }
+  final other = all.where((p) => p != paise).firstOrNull;
+  return (paise, other, other == null);
+}
+
+int? _times(String digits, String after) {
+  final p = parsePaise(digits), word = _re(r'^\s*(lakh|lac|crore)s?\b').firstMatch(after)?[1]?.toLowerCase();
+  return p == null || word == null ? p : parsePaise(plain(p * (word == 'crore' ? 10000000 : 100000)));
+}
+
+/// The largest line that is only an amount.
+_Reading? _standing(List<ReceiptLine> lines) {
   ReceiptLine? tallest;
   for (final l in lines) {
     final m = _alone.firstMatch(l.text);
     if (m == null || _paise(m[2]!) == null) continue;
     if (tallest == null || l.bottom - l.top > tallest.bottom - tallest.top) tallest = l;
   }
-  if (tallest != null) {
-    final m = _alone.firstMatch(tallest.text)!;
-    return m[1] != null ? (_paise(m[2]!), null, true) : _unmarked(m[2]!, tallest.shapes);
-  }
-  // Last, a loose number in a sentence about a payment.
+  if (tallest == null) return null;
+  final m = _alone.firstMatch(tallest.text)!;
+  return m[1] != null ? (_paise(m[2]!), null, true) : _unmarked(m[2]!, tallest.afterSign);
+}
+
+/// A number in a sentence about a payment.
+_Reading _loose(List<ReceiptLine> lines) {
   for (final l in lines.where((l) => _moved.hasMatch(l.text))) {
     var s = l.text;
-    for (final p in [..._dates, _re(r'\d{1,2}:\d{2}'), _re(r'\d{6,}')]) {
+    for (final p in [..._dates, _re(r'\d{1,2}:\d{2}'), _re(r'\d{6,}'), _re(r'\b(?:a/c|acct?|account|card)(?: no\.?)? ?[x*\d]+')]) {
       s = s.replaceAll(p, ' ');
     }
     for (final m in _re('(?<=^|\\s)($_number)(?=[.,;]?(?:\\s|\$))').allMatches(s)) {
@@ -153,14 +199,14 @@ _Reading _digits(List<ReceiptLine> lines) {
 }
 
 /// Digits without a sign. ₹ is often read as a 7, or not at all.
-_Reading _unmarked(String digits, int? shapes) {
-  final all = _paise(digits), rest = digits.substring(1);
-  final certain = !RegExp(r'\.\d{3}$').hasMatch(digits);
-  // Nobody writes ₹,500, so a digit before a comma is a digit.
-  if (certain && (shapes == digits.length + 1 || RegExp(r'^\d,').hasMatch(digits))) return (all, null, true);
-  if (!digits.startsWith('7') || !RegExp(r'^[1-9]').hasMatch(rest)) return (all, null, false);
-  if (certain && shapes == digits.length) return (_paise(rest), null, true);
-  return (_paise(rest), all, false);
+_Reading _unmarked(String digits, int? afterSign) {
+  final all = _paise(digits), rest = digits.substring(1), maybeSign = RegExp(r'^7[1-9]').hasMatch(digits);
+  if (!RegExp(r'\.\d{3}$').hasMatch(digits)) {
+    // Nobody writes ₹,500, so a digit before a comma is a digit.
+    if (afterSign == digits.length || RegExp(r'^\d,').hasMatch(digits)) return (all, null, true);
+    if (afterSign == digits.length - 1 && maybeSign) return (_paise(rest), null, true);
+  }
+  return maybeSign ? (_paise(rest), all, false) : (all, null, false);
 }
 
 /// Like [parsePaise], but a tick read as a third decimal is dropped.
@@ -216,20 +262,36 @@ String _party(List<String> lines, bool incoming) {
   final label = incoming ? '(?:received from|paid by|from)' : '(?:paid to|sent to|transferred to|trf to|to)';
   final alone = _re('^$label\\s*:?\$'), starts = _re('^$label\\s*:?\\s+(.+)'), inside = _re('\\b$label\\s+(.+)');
   for (final (i, line) in lines.indexed) {
-    final found = alone.hasMatch(line)
-        ? lines.skip(i + 1).where((l) => !_alone.hasMatch(l) && !_marked.hasMatch(l)).firstOrNull
-        : starts.firstMatch(line)?[1] ?? (_moved.hasMatch(line) ? inside.firstMatch(line)?.group(1) : null);
-    final name = _name(found ?? '');
+    var found = starts.firstMatch(line)?[1] ?? '';
+    if (alone.hasMatch(line)) {
+      final next = lines.skip(i + 1).where((l) => !_alone.hasMatch(l) && !_marked.hasMatch(l)).take(2).toList();
+      // The initials in a round picture can come before the name.
+      found = (next.length == 2 && RegExp(r'^[A-Z]{1,2}$').hasMatch(next.first) ? next.last : next.firstOrNull) ?? '';
+    } else if (found.isEmpty && _moved.hasMatch(line)) {
+      found = (inside.firstMatch(line)?[1] ?? '').replaceFirst(_around, '');
+    }
+    final name = _name(found);
     if (name.isNotEmpty) return name;
   }
-  return incoming ? '' : _name(_re(r';\s*([^;]+?)\s+credited').firstMatch(lines.join(' '))?[1] ?? '');
+  final last = incoming ? _re(r'^(.+?)(?: has)? (?:paid|sent|transferred)\b') : _re(r';\s*([^;]+?)\s+credited');
+  return lines.map((l) => _name(last.firstMatch(l)?[1] ?? '')).firstWhere((n) => n.isNotEmpty, orElse: () => '');
 }
+
+/// What follows a name in a sentence.
+final _around = _re(r'\s+(?:on (?:google|phonepe|paytm|bhim|whatsapp|upi)|from|for|successfully)\b.*');
+final _notName = _re(
+  r'^(?:you|your|a/c|acct|account|bank (?:account|a/c)|banking name|upi id|transfer details|payment details|details|transaction id|debited from|credited to)\b'
+  r'|^\+|[@•]',
+);
 
 String _name(String s) {
   final name = s
-      .replaceFirst(_re(r'\s*(?:₹|\brs\.?\s*\d|\binr\s*\d|\bon\s+(?:date\b|\d)|\bvia\b|\busing\b|\b(?:ref|refno|utr|upi)\b|(?<=\w{3})[.;](?:\s|$)).*'), '')
+      .replaceFirst(
+        _re(r'\s*(?:₹|\brs\.?\s*\d|\binr\s*\d|\bon\s+(?:date\b|\d)|\bvia\b|\busing\b|\b(?:ref|refno|utr|upi)\b(?! id)|(?<=\w{3})[.;](?:\s|$)).*'),
+        '',
+      )
       .trim();
-  if (name.contains('@') || !_re(r'\p{L}').hasMatch(name) || _re(r'^(?:your|a/c|acct|account|bank)\b').hasMatch(name)) return '';
+  if (_notName.hasMatch(name) || !_re(r'\p{L}').hasMatch(name)) return '';
   return String.fromCharCodes(name.runes.take(60));
 }
 
@@ -237,13 +299,13 @@ String _name(String s) {
 String _reference(String text) =>
     _re(r'\b(?:utr|rrn|upi|refno|ref(?:erence)?)\b(?:\s*(?:ref(?:erence)?\b\.?|no\b\.?|number\b|id\b))*[\s.:#-]*(\d{6,30})(?![-.\w]*@)\b')
         .firstMatch(text)?[1] ??
-    _re(r'\btransaction id\W*([a-z0-9]{8,60})').firstMatch(text)?[1]?.toUpperCase() ??
+    _re(r'\btransaction id\W*(?=[a-z]*\d)([a-z0-9]{8,60})').firstMatch(text)?[1]?.toUpperCase() ??
     '';
 
 const _month =
     '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?![a-z])';
 final _dates = [
-  _re('\\b(?<d>\\d{1,2})(?:st|nd|rd|th)?[\\s-]*(?<m>$_month)[\\s,.-]*[\'’‘]?(?<y>\\d{4}|\\d{2})?(?![\\d:])'),
+  _re('\\b(?<d>\\d{1,2})(?:st|nd|rd|th)?[\\s-]*(?<m>$_month)[\\s,.-]*[\'’‘]?(?<y>\\d{4}|\\d{2})?(?!\\d|[:.]\\d)'),
   _re('\\b(?<m>$_month)\\.?\\s+(?<d>\\d{1,2})(?:st|nd|rd|th)?(?![\\d:])(?:,?\\s+(?<y>\\d{4}))?'),
   _re(r'\b(?<y>\d{4})-(?<m>\d{2})-(?<d>\d{2})\b'),
   _re(r'\b(?<d>\d{1,2})[/.-](?<m>\d{1,2})[/.-](?<y>\d{4}|\d{2})\b'),
@@ -277,9 +339,9 @@ String? _date(String text, String today) {
 
 // ---------- pictures ----------
 
-/// Counts the separate shapes in [box] of a picture, and any close to its
-/// left, where the reader may have left out a ₹. Null when that is unclear.
-int? countShapes(Uint8List rgba, int width, int height, Rect box) {
+/// Counts the shapes after the ₹ in [box] of a picture, or just left of it,
+/// where the reader may have left it out. Null unless a ₹ is clearly there.
+int? shapesAfterSign(Uint8List rgba, int width, int height, Rect box) {
   final left = max(0, box.left.floor()), right = min(width, box.right.ceil()), top = max(0, box.top.floor()), bottom = min(height, box.bottom.ceil());
   if (left >= right || top >= bottom) return null;
   int light(int x, int y) {
@@ -295,11 +357,38 @@ int? countShapes(Uint8List rgba, int width, int height, Rect box) {
     }
   }
   final paper = shades.indexOf(shades.reduce(max)) * 16 + 8;
+  var strongest = 0;
+  for (var y = top; y < bottom; y++) {
+    for (var x = left; x < right; x++) {
+      strongest = max(strongest, (light(x, y) - paper).abs());
+    }
+  }
+  if (strongest < 60) return null;
+  bool dot(int x, int y) => (light(x, y) - paper).abs() * 2 > strongest;
   bool ink(int x) {
     for (var y = top; y < bottom; y++) {
-      if ((light(x, y) - paper).abs() > 90) return true;
+      if (dot(x, y)) return true;
     }
     return false;
+  }
+
+  /// ₹ has two bars across its upper half. No digit does; a 7 has one.
+  bool isSign(int from, int to) {
+    final full = [
+      for (var y = top; y < bottom; y++)
+        [
+              for (var x = from; x < to; x++)
+                if (dot(x, y)) x,
+            ].length /
+            (to - from),
+    ];
+    final first = full.indexWhere((f) => f > 0), last = full.lastIndexWhere((f) => f > 0);
+    var bars = 0, onBar = false;
+    for (var i = first; i <= (first + last) / 2; i++) {
+      if (full[i] >= .75 && !onBar) bars++;
+      onBar = full[i] >= .75;
+    }
+    return bars == 2;
   }
 
   final runs = <(int, int)>[];
@@ -315,14 +404,15 @@ int? countShapes(Uint8List rgba, int width, int height, Rect box) {
     start = null;
     if (x >= right) break;
   }
-  var count = 0;
-  int? next;
-  for (final (from, to) in runs.reversed) {
+  var count = -1;
+  (int, int)? first;
+  for (final run in runs.reversed) {
+    final (from, to) = run;
     if (from >= right) continue;
-    if (to <= left && (next == null || next - to >= tall * .3)) break;
-    if (to - from > tall * 1.2) return null; // Touching shapes, or a line.
+    if (to <= left && (first == null || first.$1 - to >= tall * .3)) break;
+    if (to - from >= tall) return null; // Touching shapes, or a line.
     count++;
-    next = from;
+    first = run;
   }
-  return count == 0 ? null : count;
+  return first != null && isSign(first.$1, first.$2) ? count : null;
 }

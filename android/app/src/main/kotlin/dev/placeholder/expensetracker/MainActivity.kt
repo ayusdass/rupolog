@@ -22,13 +22,21 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // Left behind if the app was stopped before reading them.
         pictures.deleteRecursively()
-        // Opening the app from recent apps, or Android restoring it, repeats the last share.
-        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) keep(intent)
+        // Opening the app from recent apps, or Android restoring it, repeats the
+        // last share. Only one still waiting, perhaps for an unlock, counts.
+        val again = savedInstanceState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (!again || savedInstanceState?.getBoolean(WAITING) == true) keep(intent)
         super.onCreate(savedInstanceState)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(WAITING, shared.isNotEmpty())
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.action == Intent.ACTION_SEND) setIntent(intent)
         keep(intent)
     }
 
@@ -48,6 +56,7 @@ class MainActivity : FlutterFragmentActivity() {
                     startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
                     result.success(null)
                 }
+                "hasShared" -> result.success(shared.isNotEmpty())
                 "takeShared" -> takeShared(result)
                 "leaveApp" -> {
                     moveTaskToBack(true)
@@ -109,5 +118,9 @@ class MainActivity : FlutterFragmentActivity() {
         } else {
             window.clearFlags(FLAG_SECURE)
         }
+    }
+
+    private companion object {
+        const val WAITING = "sharedWaiting"
     }
 }

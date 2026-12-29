@@ -48,6 +48,9 @@ abstract interface class Device {
   Future<void> hidePreview(bool hide);
   Future<void> openSecuritySettings();
 
+  /// Whether another app has shared something not yet taken.
+  Future<bool> hasShared();
+
   /// The next thing shared to the app, or null.
   Future<Shared?> takeShared();
 
@@ -113,6 +116,9 @@ class PhoneDevice implements Device {
   Future<void> openSecuritySettings() => _native.invokeMethod('openSecuritySettings');
 
   @override
+  Future<bool> hasShared() async => await _native.invokeMethod<bool>('hasShared') ?? false;
+
+  @override
   Future<Shared?> takeShared() async {
     final s = await _native.invokeMapMethod<String, String>('takeShared');
     return s == null ? null : (text: s['text'] ?? '', picture: s['picture']);
@@ -139,7 +145,11 @@ class PhoneDevice implements Device {
     const most = 8000000; // pixels; plenty for a screenshot or a photo
     final codec = await instantiateImageCodecWithSize(
       await ImmutableBuffer.fromUint8List(bytes),
-      getTargetSize: (w, h) => TargetImageSize(width: w * h > most ? (w * sqrt(most / (w * h))).floor() : null),
+      getTargetSize: (w, h) {
+        // Some small files unpack to more than the phone can hold.
+        if (w * h > 8 * most) throw const FormatException('too large');
+        return TargetImageSize(width: w * h > most ? (w * sqrt(most / (w * h))).floor() : null);
+      },
     );
     final image = (await codec.getNextFrame()).image, width = image.width, height = image.height;
     final pixels = (await image.toByteData())!.buffer.asUint8List();
@@ -157,7 +167,7 @@ class PhoneDevice implements Device {
               top: line.boundingBox.top,
               right: line.boundingBox.right,
               bottom: line.boundingBox.bottom,
-              shapes: mayBeAmount(line.text) && line.elements.isNotEmpty ? countShapes(pixels, width, height, line.elements.last.boundingBox) : null,
+              afterSign: mayBeAmount(line.text) && line.elements.isNotEmpty ? shapesAfterSign(pixels, width, height, line.elements.last.boundingBox) : null,
             ),
       ];
     } finally {
