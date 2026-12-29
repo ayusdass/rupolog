@@ -5,7 +5,12 @@ import 'package:intl/intl.dart';
 String rupees(int paise) => NumberFormat(paise % 100 == 0 ? '₹#,##,##0' : '₹#,##,##0.00', 'en_IN').format(paise / 100);
 
 /// An outstanding balance: +₹600, −₹250 or ₹0.
-String signed(int paise) => '${paise > 0 ? '+' : paise < 0 ? '−' : ''}${rupees(paise.abs())}';
+String signed(int paise) =>
+    '${paise > 0
+        ? '+'
+        : paise < 0
+        ? '−'
+        : ''}${rupees(paise.abs())}';
 
 /// The amount as a person would type it, for edit fields.
 String plain(int paise) => paise % 100 == 0 ? '${paise ~/ 100}' : (paise / 100).toStringAsFixed(2);
@@ -58,13 +63,33 @@ class AmountFormatter extends TextInputFormatter {
     final s = newValue.text.replaceAll(_noise, '');
     if (_amount.hasMatch(s)) {
       onRefused(null);
-      return s == newValue.text ? newValue : TextEditingValue(text: s, selection: TextSelection.collapsed(offset: s.length));
+      return s == newValue.text
+          ? newValue
+          : TextEditingValue(
+              text: s,
+              selection: TextSelection.collapsed(offset: s.length),
+            );
     }
-    onRefused(RegExp(r'[^\d.]').hasMatch(s)
-        ? 'Only numbers are allowed.'
-        : RegExp(r'^\d{10}').hasMatch(s)
-            ? 'That amount is too large.'
-            : 'Use one decimal point, with up to two digits after it.');
+    onRefused(
+      RegExp(r'[^\d.]').hasMatch(s)
+          ? 'Only numbers are allowed.'
+          : RegExp(r'^\d{10}').hasMatch(s)
+          ? 'That amount is too large.'
+          : 'Use one decimal point, with up to two digits after it.',
+    );
     return oldValue;
+  }
+}
+
+/// Keeps letters out of a phone number.
+class PhoneFormatter extends TextInputFormatter {
+  PhoneFormatter(this.onRefused);
+  final void Function(String? message) onRefused;
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final ok = RegExp(r'^\+?[\d\s-]*$').hasMatch(newValue.text);
+    onRefused(ok ? null : 'Only numbers are allowed.');
+    return ok ? newValue : oldValue;
   }
 }

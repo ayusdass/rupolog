@@ -1,0 +1,184 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../app.dart';
+import '../ledger.dart';
+import '../look.dart';
+import '../money.dart';
+import 'common.dart';
+import 'entry_form.dart';
+
+class PeopleScreen extends StatelessWidget {
+  const PeopleScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final people = Scope.of(context).people.toList()..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    final shown = people.where((p) => !p.archived), archived = people.where((p) => p.archived);
+    return AppPage(
+      title: 'People',
+      back: false,
+      wave: false,
+      bottomSpace: dockSpace,
+      trailing: IconAction('addp', label: 'Add person', size: 31, onTap: () => editPerson(context)),
+      children: [
+        if (shown.isEmpty) const EmptyNote('Add someone you lend to or borrow from.') else SolidList(children: [for (final p in shown) PersonRow(p)]),
+        if (archived.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+            child: Text('Archived', style: type(16, weight: 600, color: muted)),
+          ),
+          SolidList(children: [for (final p in archived) PersonRow(p)]),
+        ],
+      ],
+    );
+  }
+}
+
+class PersonScreen extends StatelessWidget {
+  const PersonScreen(this.id, {super.key});
+  final String id;
+
+  @override
+  Widget build(BuildContext context) {
+    final data = Scope.of(context), person = data.person(id);
+    if (person == null) return const AppPage(title: 'Contact', children: []);
+    final balance = balanceOf(data.txs, id), txs = newestFirst(data.txs.where((t) => t.personId == id)), name = person.name;
+    return AppPage(
+      title: name,
+      trailing: IconAction(
+        'pen',
+        label: 'Edit contact',
+        onTap: () async {
+          final saved = await editPerson(context, existing: person);
+          if ((saved?.archived ?? false) && context.mounted) Navigator.pop(context);
+        },
+      ),
+      bottom: person.archived
+          ? PillButton(
+              label: 'Restore from archive',
+              kind: PillKind.glass,
+              big: true,
+              onTap: () => data.savePerson(Person(id: id, name: name, phone: person.phone)),
+            )
+          : PillButton(
+              label: 'Add transaction',
+              icon: 'plus',
+              kind: PillKind.glass,
+              big: true,
+              onTap: () => openEntry(context, type: TxType.lent, personId: id),
+            ),
+      children: [
+        GlassCard(
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 26),
+          child: Row(
+            children: [
+              Avatar(name, size: 72),
+              const SizedBox(width: 18),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      balance > 0
+                          ? '$name owes you'
+                          : balance < 0
+                          ? 'You owe $name'
+                          : 'Settled',
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: type(18.5, weight: 600),
+                    ),
+                    BigAmount(signed(balance)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        PillButton(
+          label: 'Record payment',
+          onTap: balance == 0 ? null : () => openEntry(context, type: balance > 0 ? TxType.repaymentReceived : TxType.loanRepayment, personId: id),
+        ),
+        const SectionTitle('History'),
+        if (txs.isEmpty) const EmptyNote('Nothing recorded yet.') else SolidList(children: [for (final t in txs) TxRow(t, inPerson: true)]),
+      ],
+    );
+  }
+}
+
+/// Adds a person, or edits [existing]. Returns what was saved, or null.
+Future<Person?> editPerson(BuildContext context, {Person? existing}) {
+  final data = Scope.read(context);
+  final name = TextEditingController(text: existing?.name), phone = TextEditingController(text: existing?.phone);
+  final settled = existing != null && balanceOf(data.txs, existing.id) == 0;
+  String? nameError, phoneError;
+  return showSheet<Person>(
+    context,
+    title: existing == null ? 'Add person' : 'Edit contact',
+    children: (context, setState) {
+      void save({bool archived = false}) {
+        final n = name.text.trim();
+        if (n.isEmpty) return setState(() => nameError = 'Enter a name.');
+        final p = Person(id: existing?.id ?? data.newId(), name: n, phone: phone.text.trim(), archived: archived);
+        data.savePerson(p);
+        Navigator.pop(context, p);
+      }
+
+      return [
+        LabeledField(
+          label: 'Name',
+          controller: name,
+          warning: nameError,
+          autofocus: existing == null,
+          onChanged: (_) => nameError == null ? null : setState(() => nameError = null),
+        ),
+        LabeledField(
+          label: 'Phone number (optional)',
+          controller: phone,
+          keyboard: TextInputType.phone,
+          maxLength: 20,
+          warning: phoneError,
+          formatters: [PhoneFormatter((m) => m == phoneError ? null : setState(() => phoneError = m))],
+        ),
+        const SizedBox(height: 18),
+        PillButton(
+          label: existing == null ? 'Add person' : 'Save',
+          onTap: () => save(archived: existing?.archived ?? false),
+        ),
+        if (existing != null && !existing.archived) ...[
+          const SizedBox(height: 10),
+          PillButton(label: 'Archive', kind: PillKind.plain, onTap: settled ? () => save(archived: true) : null),
+          if (!settled)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text('You can archive someone once you are settled.', style: type(14.5, color: muted)),
+            ),
+        ],
+        const SizedBox(height: 10),
+        PillButton(label: 'Cancel', kind: PillKind.plain, onTap: () => Navigator.pop(context)),
+      ];
+    },
+  );
+}
+
+/// Lets the user choose or add a person. Returns their ID, or null.
+Future<String?> pickPerson(BuildContext context, {String? current}) => showSheet<String>(
+  context,
+  title: 'Choose person',
+  children: (context, _) => [
+    for (final p in Scope.of(context).people)
+      if (!p.archived || p.id == current) PersonRow(p, onTap: () => Navigator.pop(context, p.id)),
+    const SizedBox(height: 12),
+    PillButton(
+      label: 'Add someone new',
+      icon: 'plus',
+      onTap: () async {
+        final added = await editPerson(context);
+        if (added != null && context.mounted) Navigator.pop(context, added.id);
+      },
+    ),
+    const SizedBox(height: 10),
+    PillButton(label: 'Cancel', kind: PillKind.plain, onTap: () => Navigator.pop(context)),
+  ],
+);
