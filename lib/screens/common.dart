@@ -76,6 +76,13 @@ class TxRow extends StatelessWidget {
   }
 }
 
+/// Tells apart people who share a name. Null when the name is enough.
+String? twinNote(List<Person> people, Person person) {
+  if (!people.any((p) => p.id != person.id && !p.archived && p.name.toLowerCase() == person.name.toLowerCase())) return null;
+  final digits = person.phone.replaceAll(RegExp(r'\D'), '');
+  return digits.length < 4 ? 'No number' : 'Number ending ${digits.substring(digits.length - 4)}';
+}
+
 class PersonRow extends StatelessWidget {
   const PersonRow(this.person, {super.key, this.onTap});
   final Person person;
@@ -84,16 +91,10 @@ class PersonRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final data = Scope.of(context), balance = balanceOf(data.txs, person.id);
-    final twin = data.people.any((p) => p.id != person.id && !p.archived && p.name.toLowerCase() == person.name.toLowerCase());
-    final digits = person.phone.replaceAll(RegExp(r'\D'), '');
     return RowTile(
       leading: Avatar(person.name),
       title: person.name,
-      sub: !twin
-          ? null
-          : digits.length < 4
-          ? 'No number'
-          : 'Number ending ${digits.substring(digits.length - 4)}',
+      sub: twinNote(data.people, person),
       amount: signed(balance),
       amountSub: standing(balance),
       onTap: onTap ?? () => openPage(context, PersonScreen(person.id)),

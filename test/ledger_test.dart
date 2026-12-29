@@ -220,6 +220,9 @@ void main() {
       for (final q in ['₹2,450', '2,450', '2450', '₹2450', '26 dec', 'gifts', '<3', 'nook dec']) {
         expect(find(q), ['book'], reason: q);
       }
+      for (final q in ['december', 'dec 2026', '26 december 2026', 'book,nook', 'book, gifts']) {
+        expect(find(q), contains('book'), reason: q);
+      }
       expect(find('zzz'), isEmpty);
     });
   });

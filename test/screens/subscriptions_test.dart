@@ -100,4 +100,17 @@ void main() {
     expect(d.subscriptions, isEmpty);
     expect(d.txs.where((x) => x.subscriptionId == 'rent').length, 1);
   });
+
+  testWidgets('does not claim to add a payment that is already there', (t) async {
+    await pumpApp(t, today: () => '2026-12-31', subscriptions: const [rent]);
+    await open(t);
+    await t.tapOn('Next on 31 Jan 2027');
+    await t.tapOn('Next payment date');
+    await t.tapOn(find.byTooltip('Previous month'));
+    await t.tapOn('31');
+    await t.tapOn('OK');
+    await t.tapOn('Save changes');
+    expect(find.text('Saved, and added for today'), findsNothing);
+    expect(find.text('Saved'), findsOneWidget);
+  });
 }

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, setDoc, deleteDoc } from 'firebase/firestore';
 
 let env;
 const good = { type: 'lent', paise: 100000, date: '2026-12-05', personId: 'p1', merchant: '', note: '', createdAt: 1 };
@@ -48,6 +48,14 @@ test('stage 2 records: the owner only, and only sensible values', async () => {
     await assertFails(setDoc(at('A', 'subscriptions/s'), { ...sub, ...bad }));
   }
   await assertFails(setDoc(tx(as('A')), { ...good, type: 'personal', personId: null, category: 'Yachts' }));
+});
+test('the owner can list everything the app loads, and nobody else can', async () => {
+  // The app listens to whole collections; one refusal here stops it opening.
+  for (const kind of ['transactions', 'people', 'wishes', 'subscriptions', 'settings']) {
+    await assertSucceeds(getDocs(collection(as('A'), `users/A/${kind}`)));
+    await assertFails(getDocs(collection(as('B'), `users/A/${kind}`)));
+  }
+  await assertFails(setDoc(doc(as('A'), 'users/A/settings/other'), { budget: 5 }));
 });
 test('places the app does not use are closed', async () => {
   await assertFails(setDoc(doc(as('A'), 'users/A/other/x'), { a: 1 }));

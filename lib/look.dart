@@ -749,8 +749,8 @@ void toast(BuildContext context, String text) => ScaffoldMessenger.of(context)
       behavior: SnackBarBehavior.floating,
       backgroundColor: navy,
       margin: const EdgeInsets.fromLTRB(40, 0, 40, 184), // clear of the dock and any button above it
-      shape: const StadiumBorder(),
-      duration: const Duration(milliseconds: 2400),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      duration: Duration(milliseconds: 2400 + 50 * (text.length - 20).clamp(0, 100)), // longer to read, longer on screen
     ),
   );
 

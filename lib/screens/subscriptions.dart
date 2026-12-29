@@ -86,8 +86,9 @@ Future<void> _edit(BuildContext context, [Subscription? old]) {
           day: next == old?.next ? old!.day : int.parse(next.substring(8)),
           category: category,
         );
+        final adds = next == now && !data.txs.any((t) => t.id == '${s.id}_$now');
         data.saveSubscription(s);
-        toast(context, next == now ? 'Saved, and added for today' : 'Saved');
+        toast(context, adds ? 'Saved, and added for today' : 'Saved');
         Navigator.pop(context);
       }
 

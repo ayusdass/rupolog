@@ -4,6 +4,7 @@ import '../app.dart';
 import '../ledger.dart';
 import '../look.dart';
 import '../money.dart';
+import 'common.dart';
 import 'people.dart';
 
 /// Who shared a bill, by person ID, and who paid it. A null payer is the user.
@@ -33,6 +34,7 @@ Future<BillSplit?> editSplit(BuildContext context, {required int? paise, require
           OptionRow(
             label: p.name,
             leading: Avatar(p.name),
+            sub: twinNote(people, p),
             onlyOne: false,
             selected: friends.contains(p.id),
             onTap: () => setState(() {
@@ -53,7 +55,7 @@ Future<BillSplit?> editSplit(BuildContext context, {required int? paise, require
         if (friends.isNotEmpty) ...[
           const SectionTitle('Who paid?'),
           OptionRow(label: 'You', selected: payer == null, onTap: () => setState(() => payer = null)),
-          for (final p in chosen) OptionRow(label: p.name, selected: p.id == payer, onTap: () => setState(() => payer = p.id)),
+          for (final p in chosen) OptionRow(label: p.name, sub: twinNote(people, p), selected: p.id == payer, onTap: () => setState(() => payer = p.id)),
           if (paise != null)
             Container(
               margin: const EdgeInsets.only(top: 12),

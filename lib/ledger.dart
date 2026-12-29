@@ -235,17 +235,20 @@ String? budgetAlert({required int before, required int after, required int budge
   return now == BudgetLevel.over ? 'You are now over this month’s budget' : 'You have used ${after * 100 ~/ budget}% of this month’s budget';
 }
 
-/// Entries that contain every word of [query], newest first.
+const _fullMonths = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+
+/// Entries that contain every word of [query], newest first. Commas inside
+/// numbers are ignored, and a month's full name and the year also match.
 List<Tx> search(Iterable<Tx> txs, String query, {required String? Function(String id) nameOf, required String today}) {
-  String clean(String s) => s.toLowerCase().replaceAll(RegExp('[₹,]'), '');
-  final words = clean(query).split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+  String clean(String s) => s.toLowerCase().replaceAll('₹', '').replaceAll(RegExp(r'(?<=\d),(?=\d)'), '');
+  final words = clean(query).split(RegExp(r'[\s,]+')).where((w) => w.isNotEmpty);
   return newestFirst(
     txs.where((t) {
-      final person = t.personId;
+      final person = t.personId, year = t.date.substring(0, 4), month = _fullMonths[int.parse(t.date.substring(5, 7)) - 1];
       final text = clean(
         [t.merchant, if (person != null) nameOf(person) ?? '', t.note, t.type.label, t.category, dayLabel(t.date, today: today), rupees(t.paise)].join(' '),
       );
-      return words.every(text.contains);
+      return words.every((w) => text.contains(w) || w == year || w.length > 2 && month.startsWith(w));
     }),
   );
 }

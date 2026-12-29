@@ -91,4 +91,21 @@ void main() {
     expect(find.text('That amount is too small to split.'), findsOneWidget);
     expect(d.txs.length, 18);
   });
+
+  testWidgets('friends with the same name can be told apart', (t) async {
+    await pumpApp(
+      t,
+      people: const [
+        Person(id: 'a', name: 'Rahul', phone: '98555 01001'),
+        Person(id: 'b', name: 'Rahul'),
+      ],
+      txs: [],
+    );
+    await t.tapLabel('Add transaction');
+    await t.tapOn('Split with friends');
+    expect(find.text('Number ending 1001'), findsOneWidget);
+    expect(find.text('No number'), findsOneWidget);
+    await t.tapOn('Number ending 1001');
+    expect(find.text('Number ending 1001'), findsNWidgets(2), reason: 'also under Who paid?');
+  });
 }

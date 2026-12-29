@@ -20,7 +20,7 @@ Stage 3: contacts, reminders with the UPI ID, and app lock.
 
 Stage 4: receipt import.
 
-Stage 5: real Google sign-in, sync and restore.
+Stage 5: real Google sign-in, sync and restore. Before one account can be used on two phones, due subscriptions must wait until the server has confirmed the phone's records. Otherwise a phone with old data could bring back an entry deleted on the other one.
 
 Stage 6: motion polish, accessibility and real-phone checks, then a signed release APK for friends. Sign every release with the same key, kept outside the source code and backed up by the owner, because losing it means friends cannot update without reinstalling. Use Google's free limited distribution account (up to 50 authorized devices, no government ID), because Google is extending developer verification worldwide during 2027.
 

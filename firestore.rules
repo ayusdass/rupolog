@@ -28,9 +28,10 @@ service cloud.firestore {
         allow create, update: if mine() && text(request.resource.data.name, 200) && request.resource.data.name.size() > 0
           && text(request.resource.data.phone, 40) && request.resource.data.archived is bool;
       }
-      match /settings/main {
+      // Any ID can be read, because the app lists the collection; only main can be written.
+      match /settings/{id} {
         allow read, delete: if mine();
-        allow create, update: if mine() && request.resource.data.keys().hasOnly(['budget'])
+        allow create, update: if mine() && id == 'main' && request.resource.data.keys().hasOnly(['budget'])
           && request.resource.data.budget is int && request.resource.data.budget >= 0;
       }
       match /subscriptions/{id} {
