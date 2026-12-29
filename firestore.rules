@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /users/{uid} {
+      function mine() { return request.auth != null && request.auth.uid == uid; }
+      function text(v, most) { return v is string && v.size() <= most; }
+      function amount(v) { return v is int && v > 0; }
+
+      match /transactions/{id} {
+        allow read, delete: if mine();
+        allow create, update: if mine() && valid(request.resource.data);
+        function valid(t) {
+          return t.type in ['personal', 'lent', 'loanRepayment', 'borrowed', 'repaymentReceived']
+            && amount(t.paise)
+            && t.date is string && t.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && (t.type == 'personal' ? t.personId == null : (t.personId is string && t.personId.size() > 0))
+            && text(t.merchant, 200) && text(t.note, 500) && t.createdAt is int;
+        }
+      }
+      match /people/{id} {
+        allow read, delete: if mine();
+        allow create, update: if mine() && text(request.resource.data.name, 200) && request.resource.data.name.size() > 0
+          && text(request.resource.data.phone, 40) && request.resource.data.archived is bool;
+      }
+      match /wishes/{id} {
+        allow read, delete: if mine();
+        allow create, update: if mine() && text(request.resource.data.name, 200) && request.resource.data.name.size() > 0
+          && amount(request.resource.data.paise);
+      }
+    }
+  }
+}
