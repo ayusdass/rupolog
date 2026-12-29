@@ -5,6 +5,7 @@ import 'package:expensetracker/device.dart';
 import 'package:expensetracker/ledger.dart';
 import 'package:expensetracker/lock.dart';
 import 'package:expensetracker/look.dart';
+import 'package:expensetracker/receipt.dart';
 import 'package:expensetracker/store.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -84,6 +85,13 @@ class FakeDevice implements Device {
   bool? previewHidden;
   LockSetting? saved;
 
+  /// What other apps have shared, and what is readable in each picture.
+  final shared = <Shared>[];
+  final pictures = <String, List<ReceiptLine>>{};
+
+  /// Holds the text reader until completed.
+  Completer<void>? reading;
+
   /// Runs while the phone's own prompt or picker covers the app.
   void Function()? whileAway;
 
@@ -108,6 +116,16 @@ class FakeDevice implements Device {
     prompts++;
     whileAway?.call();
     return auth;
+  }
+
+  @override
+  Future<bool> hasShared() async => shared.isNotEmpty;
+  @override
+  Future<Shared?> takeShared() async => shared.isEmpty ? null : shared.removeAt(0);
+  @override
+  Future<List<ReceiptLine>> readPicture(String path) async {
+    await reading?.future;
+    return pictures.remove(path) ?? const [];
   }
 
   @override

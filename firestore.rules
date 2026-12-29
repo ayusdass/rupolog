@@ -20,7 +20,8 @@ service cloud.firestore {
             && (t.get('category', '') == '' || category(t.category))
             && (t.get('billPaise', null) == null || amount(t.billPaise))
             && (t.get('billWays', null) == null || (t.billWays is int && t.billWays > 1))
-            && (t.get('subscriptionId', null) == null || text(t.subscriptionId, 100));
+            && (t.get('subscriptionId', null) == null || text(t.subscriptionId, 100))
+            && t.get('imported', false) is bool && text(t.get('reference', ''), 60);
         }
       }
       match /people/{id} {

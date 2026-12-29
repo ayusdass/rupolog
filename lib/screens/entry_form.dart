@@ -5,6 +5,7 @@ import '../app.dart';
 import '../ledger.dart';
 import '../look.dart';
 import '../money.dart';
+import '../receipt.dart';
 import 'calculator.dart';
 import 'common.dart';
 import 'people.dart';
@@ -16,11 +17,14 @@ Future<bool?> openEntry(BuildContext context, {Tx? existing, TxType? type, Strin
     openPage<bool>(context, EntryForm(existing: existing, type: type, personId: personId, paise: paise, note: note, category: category, wishId: wishId));
 
 class EntryForm extends StatefulWidget {
-  const EntryForm({super.key, this.existing, this.type, this.personId, this.paise, this.note, this.category, this.wishId});
+  const EntryForm({super.key, this.existing, this.type, this.personId, this.paise, this.note, this.category, this.wishId, this.receipt});
   final Tx? existing;
   final TxType? type;
   final String? personId, note, category, wishId;
   final int? paise;
+
+  /// Fills the form in. The user checks it before anything is saved.
+  final Receipt? receipt;
 
   @override
   State<EntryForm> createState() => _EntryFormState();
@@ -28,11 +32,12 @@ class EntryForm extends StatefulWidget {
 
 class _EntryFormState extends State<EntryForm> {
   late final Tx? _old = widget.existing;
+  late final _receipt = widget.receipt;
   late var _type = _old?.type ?? widget.type ?? TxType.personal;
   late var _personId = _old?.personId ?? widget.personId;
-  late final _merchant = TextEditingController(text: _old?.merchant);
+  late final _merchant = TextEditingController(text: _old?.merchant ?? _receipt?.party);
   late final _amount = TextEditingController(
-    text: switch (_old?.paise ?? widget.paise) {
+    text: switch (_old?.paise ?? widget.paise ?? _receipt?.paise) {
       final p? => plain(p),
       null => '',
     },
@@ -43,6 +48,12 @@ class _EntryFormState extends State<EntryForm> {
   String _date = '';
   String? _refused, _error;
   var _busy = false;
+
+  /// False while the user still has to say what an imported payment was.
+  var _typeChosen = true;
+
+  /// Whether an imported amount still has to be confirmed.
+  late var _doubtful = _receipt?.paise != null && !_receipt!.sure;
   Object? _start;
 
   Object get _now => (_type, _amount.text, _date, _personId, _merchant.text, _note.text, _category, _split.friends.join(' '), _split.payer);
@@ -52,10 +63,31 @@ class _EntryFormState extends State<EntryForm> {
     super.didChangeDependencies();
     if (_start != null) return;
     _date = _old?.date ?? Scope.today(context);
-    _start = _now;
+    if (_receipt case final r?) _import(r);
+    // An imported form always asks before it is left.
+    _start = _receipt == null ? _now : Object();
+    var amount = _amount.text;
+    _amount.addListener(() {
+      if (_amount.text != amount) _doubtful = false;
+      amount = _amount.text;
+    });
     for (final c in [_merchant, _amount, _note]) {
       c.addListener(() => setState(() => _error = null));
     }
+  }
+
+  /// Suggests a person only when exactly one has that name.
+  void _import(Receipt r) {
+    final data = Scope.read(context), name = r.party.toLowerCase(), named = data.people.where((p) => !p.archived && p.name.trim().toLowerCase() == name);
+    _date = r.date ?? _date;
+    _personId = named.length == 1 ? named.first.id : null;
+    final owed = _personId != null && balanceOf(data.txs, _personId!) > 0;
+    _type = !r.incoming
+        ? TxType.personal
+        : owed
+        ? TxType.repaymentReceived
+        : TxType.borrowed;
+    _typeChosen = r.incoming ? owed : _personId == null;
   }
 
   @override
@@ -82,6 +114,7 @@ class _EntryFormState extends State<EntryForm> {
       ],
     );
     if (incoming == null || incoming == _type.incoming || !mounted) return;
+    _typeChosen = true;
     final owed = _personId != null && balanceOf(Scope.read(context).txs, _personId!, exceptId: _old?.id) > 0;
     setState(
       () => _type = !incoming
@@ -133,6 +166,10 @@ class _EntryFormState extends State<EntryForm> {
 
   String? _problem(int? paise) => paise == null
       ? 'Enter an amount above ₹0.'
+      : _doubtful
+      ? 'Check the amount above before saving.'
+      : !_typeChosen
+      ? 'Choose a payment type.'
       : _type.needsPerson && _personId == null
       ? 'Choose a person.'
       : _date.compareTo(Scope.today(context)) > 0
@@ -164,7 +201,13 @@ class _EntryFormState extends State<EntryForm> {
       billPaise: _old?.billPaise,
       billWays: _old?.billWays,
       subscriptionId: _type == TxType.personal ? _old?.subscriptionId : null,
+      imported: _old?.imported ?? _receipt != null,
+      reference: _old?.reference ?? _receipt?.reference ?? '',
     );
+    if (_receipt != null) {
+      final twin = samePayment(data.txs, draft, nameOf: (id) => data.person(id)?.name);
+      if (twin != null && !await _confirmTwin(twin)) return false;
+    }
     var entries = [draft];
     final splitting = _type == TxType.personal && _split.friends.isNotEmpty;
     if (splitting) {
@@ -209,6 +252,15 @@ class _EntryFormState extends State<EntryForm> {
     Navigator.pop(context);
     return true;
   }
+
+  Future<bool> _confirmTwin(Tx twin) => confirm(
+    context,
+    title: 'You may have saved this already',
+    text: 'This one looks the same:',
+    yes: 'Save as a separate payment',
+    no: 'Go back',
+    extra: [IgnorePointer(child: TxRow(twin))],
+  );
 
   Future<bool> _confirmSplit(int paise, int room, String name) {
     final received = _type == TxType.repaymentReceived, excess = received ? TxType.borrowed.label : TxType.lent.label, extra = rupees(paise - room);
@@ -284,7 +336,7 @@ class _EntryFormState extends State<EntryForm> {
     final sideLabel = ExcludeSemantics(child: Text('$side ', style: type(18.5, weight: 600)));
     final field = DecoratedBox(
       decoration: underline,
-      child: _type.needsPerson
+      child: _type.needsPerson && _typeChosen
           ? Pressable(
               onTap: _pickPerson,
               semanticLabel: '$side ${person?.name ?? 'someone. Choose person'}',
@@ -322,7 +374,7 @@ class _EntryFormState extends State<EntryForm> {
         bottom: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            PillButton(label: _type == TxType.personal ? 'Save expense' : 'Save', big: true, onTap: _save),
+            PillButton(label: _type == TxType.personal && _typeChosen ? 'Save expense' : 'Save', big: true, onTap: _save),
             if (_old != null) ...[const SizedBox(height: 12), PillButton(label: 'Delete', kind: PillKind.glass, big: true, onTap: _delete)],
           ],
         ),
@@ -395,6 +447,11 @@ class _EntryFormState extends State<EntryForm> {
               ],
             ),
           ),
+          if (_old?.imported ?? _receipt != null) const ImportedLine(),
+          if (_receipt?.status == ReceiptStatus.unclear)
+            const _Check('This receipt mentions something pending or failed. Check that the money was really paid before saving.'),
+          if (_missing case final m?) _Check(m),
+          if (_doubtful) _amountCheck(),
           const SectionTitle('Payment type'),
           SolidList(
             children: [
@@ -403,29 +460,34 @@ class _EntryFormState extends State<EntryForm> {
                   OptionRow(
                     label: t.label,
                     icon: typeIcon(t),
-                    selected: t == _type,
+                    selected: _typeChosen && t == _type,
                     onTap: () => setState(() {
                       _type = t;
+                      _typeChosen = true;
                       _error = null;
                     }),
                   ),
             ],
           ),
-          if (_type.needsPerson) ...[
+          if (_type.needsPerson && _typeChosen) ...[
             const SizedBox(height: 12),
             SolidList(
               children: [
                 RowTile(
                   leading: person == null ? const AppIcon('addp') : Avatar(person.name),
                   title: person?.name ?? 'Choose person',
-                  sub: person == null ? 'Needed for lending and borrowing' : _standingNow(data.txs, person.id),
+                  sub: person != null
+                      ? _standingNow(data.txs, person.id)
+                      : _receipt?.party.isNotEmpty ?? false
+                      ? 'The receipt says ${_receipt!.party}'
+                      : 'Needed for lending and borrowing',
                   end: const AppIcon('right', size: 20, color: navy, stroke: 2),
                   onTap: _pickPerson,
                 ),
               ],
             ),
           ],
-          if (_type == TxType.personal) ...[
+          if (_type == TxType.personal && _typeChosen) ...[
             const SizedBox(height: 12),
             SolidList(
               children: [
@@ -442,9 +504,35 @@ class _EntryFormState extends State<EntryForm> {
     );
   }
 
-  /// Shrinks a long amount so all of it stays in view while typing.
+  /// What the receipt did not say.
+  String? get _missing {
+    final r = _receipt;
+    if (r == null) return null;
+    final gaps = [if (r.paise == null) 'the amount', if (r.party.isEmpty) r.incoming ? 'who paid you' : 'who you paid', if (r.date == null) 'the date'];
+    return gaps.isEmpty ? null : 'Could not read ${gaps.join(' or ')}. Please fill it in.';
+  }
+
+  Widget _amountCheck() {
+    final likely = _receipt!.paise!, other = _receipt.otherPaise;
+    final sign = other == null || plain(other) == '7${plain(likely)}';
+    void settle(int paise) => setState(() {
+      _amount.text = plain(paise);
+      _doubtful = false;
+      _error = null;
+    });
+    return _Check(
+      'Check the amount. ${sign ? 'The ₹ sign was not clear, so a digit may be wrong.' : 'The receipt shows more than one.'}',
+      children: [
+        PillButton(label: 'It is ${rupees(likely)}', onTap: () => settle(likely)),
+        if (other != null) PillButton(label: 'It is ${rupees(other)}', kind: PillKind.plain, onTap: () => settle(other)),
+      ],
+    );
+  }
+
+  /// Shrinks a long amount so all of it stays in view while typing. A doubtful
+  /// one stands out.
   TextStyle _amountStyle(double width, TextScaler scaler) {
-    TextStyle at(double size) => type(size, weight: 700, tight: -.035, height: 1.15);
+    TextStyle at(double size) => type(size, weight: 700, tight: -.035, height: 1.15, color: _doubtful ? red : navy);
     final painter = TextPainter(
       text: TextSpan(text: _amount.text, style: at(55)),
       textScaler: scaler,
@@ -464,4 +552,29 @@ class _EntryFormState extends State<EntryForm> {
     final b = balanceOf(txs, id, exceptId: _old?.id);
     return '${signed(b)} ${standing(b).toLowerCase()} ${_old == null ? 'now' : 'without this entry'}';
   }
+}
+
+/// Something about a receipt that the user should look at.
+class _Check extends StatelessWidget {
+  const _Check(this.text, {this.children = const []});
+  final String text;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(top: 16),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    decoration: BoxDecoration(
+      color: const Color(0xF0FBFDFE),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: teal, width: 1.5),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(liveRegion: true, child: Text(text, style: type(16))),
+        for (final c in children) Padding(padding: const EdgeInsets.only(top: 10), child: c),
+      ],
+    ),
+  );
 }

@@ -137,9 +137,12 @@ class AppLock extends ChangeNotifier {
 
 /// Covers the whole app while it is locked, keeping open forms underneath.
 class LockGate extends StatelessWidget {
-  const LockGate({super.key, required this.lock, required this.device, required this.child});
+  const LockGate({super.key, required this.lock, required this.device, this.waiting = false, required this.child});
   final AppLock lock;
   final Device device;
+
+  /// Whether something shared to the app will open after unlocking.
+  final bool waiting;
   final Widget child;
 
   @override
@@ -151,16 +154,17 @@ class LockGate extends StatelessWidget {
         // Not drawn, not read aloud and not tappable, but not forgotten.
         Visibility(visible: !lock.locked && !lock.covered, maintainState: true, maintainAnimation: true, maintainSize: true, child: app!),
         if (lock.covered && !lock.locked) const Backdrop(child: Center(child: AppIcon('lock', size: 48))),
-        if (lock.locked) _LockScreen(lock, device),
+        if (lock.locked) _LockScreen(lock, device, waiting),
       ],
     ),
   );
 }
 
 class _LockScreen extends StatelessWidget {
-  const _LockScreen(this.lock, this.device);
+  const _LockScreen(this.lock, this.device, this.waiting);
   final AppLock lock;
   final Device device;
+  final bool waiting;
 
   @override
   Widget build(BuildContext context) {
@@ -188,7 +192,7 @@ class _LockScreen extends StatelessWidget {
                   Semantics(header: true, child: Text('Locked', style: type(28, weight: 700, tight: -.03))),
                   const SizedBox(height: 6),
                   Text(
-                    'Unlock to see your records.',
+                    waiting ? 'A shared payment is waiting. Unlock to see it.' : 'Unlock to see your records.',
                     textAlign: TextAlign.center,
                     style: type(16, color: muted),
                   ),

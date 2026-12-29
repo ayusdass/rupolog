@@ -226,4 +226,71 @@ void main() {
       expect(find('zzz'), isEmpty);
     });
   });
+  test('spots a payment that may be saved already', () {
+    Tx paid(String id, {int paise = 60000, String date = '2026-12-12', String shop = 'Fresh Mart', String ref = '', int? bill, String? who}) => Tx(
+      id: id,
+      type: who == null ? TxType.personal : TxType.lent,
+      paise: paise,
+      date: date,
+      merchant: shop,
+      reference: ref,
+      billPaise: bill,
+      personId: who,
+      createdAt: 1,
+    );
+    String? find(Tx draft, List<Tx> saved) => samePayment(saved, draft, nameOf: (id) => id == 'r' ? 'Rahul' : null)?.id;
+    expect(find(paid('new'), [paid('a')]), 'a');
+    expect(find(paid('new', shop: 'fresh mart '), [paid('a')]), 'a');
+    expect(
+      find(paid('new', shop: 'Rahul'), [paid('a', shop: '', who: 'r')]),
+      'a',
+      reason: 'the person paid',
+    );
+    expect(find(paid('new'), [paid('a', paise: 20000, bill: 60000)]), 'a', reason: 'the whole bill counts');
+    expect(
+      find(paid('new', paise: 1, ref: '482190'), [paid('a', ref: '482190')]),
+      'a',
+      reason: 'the same number',
+    );
+    for (final other in [paid('a', paise: 60001), paid('a', date: '2026-12-13'), paid('a', shop: 'Corner Cafe')]) {
+      expect(find(paid('new'), [other]), null);
+    }
+    expect(
+      find(paid('new', shop: ''), [paid('a', shop: '')]),
+      'a',
+      reason: 'nothing says they differ',
+    );
+    // Two bank numbers prove two payments; an app's own number proves nothing.
+    expect(find(paid('new', ref: '100000000001'), [paid('a', ref: '100000000002')]), null);
+    expect(find(paid('new', ref: '100000000001'), [paid('a', ref: 'T2610130827000000')]), 'a');
+    expect(find(paid('a'), [paid('a')]), null, reason: 'itself');
+    // Saved under a contact's name, the receipt's own name is gone.
+    const lent = Tx(id: 'a', type: TxType.lent, paise: 60000, date: '2026-12-12', personId: 'r', createdAt: 5, imported: true);
+    expect(find(paid('new', shop: 'RAHUL RAO'), [lent]), 'a');
+    // An overpayment is saved in two parts.
+    const settled = Tx(id: 'a', type: TxType.repaymentReceived, paise: 50000, date: '2026-12-12', personId: 'r', createdAt: 5, imported: true);
+    const extra = Tx(id: 'b', type: TxType.borrowed, paise: 10000, date: '2026-12-12', personId: 'r', createdAt: 5, imported: true);
+    expect(find(paid('new', shop: 'RAHUL RAO'), [settled, extra]), 'a');
+  });
+
+  test('splitting an imported payment keeps where it came from', () {
+    const draft = Tx(id: 'x', type: TxType.personal, paise: 90000, date: '2026-12-12', createdAt: 1, imported: true, reference: '482190');
+    const paidBack = Tx(
+      id: 'x',
+      type: TxType.repaymentReceived,
+      paise: 90000,
+      date: '2026-12-12',
+      createdAt: 1,
+      personId: 'r',
+      imported: true,
+      reference: '482190',
+    );
+    var n = 0;
+    for (final t in [
+      ...splitBill(draft, friends: ['r', 's'], payer: null, newId: () => 'n${n++}'),
+      ...splitOverpayment(paidBack, 100, 'y'),
+    ]) {
+      expect((t.imported, t.reference), (true, '482190'), reason: t.id);
+    }
+  });
 }
