@@ -1,0 +1,40 @@
+import { readFileSync } from 'node:fs';
+import { after, before, test } from 'node:test';
+import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
+import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
+
+let env;
+const good = { type: 'lent', paise: 100000, date: '2026-12-05', personId: 'p1', merchant: '', note: '', createdAt: 1 };
+before(async () => {
+  env = await initializeTestEnvironment({ projectId: 'demo-expense', firestore: { rules: readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8') } });
+});
+after(() => env.cleanup());
+const as = (uid) => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore();
+const tx = (db, uid = 'A', id = 't1') => doc(db, `users/${uid}/transactions/${id}`);
+
+test('the owner can write, read and delete', async () => {
+  await assertSucceeds(setDoc(tx(as('A')), good));
+  await assertSucceeds(getDoc(tx(as('A'))));
+  await assertSucceeds(deleteDoc(tx(as('A'))));
+  await assertSucceeds(setDoc(doc(as('A'), 'users/A/people/p1'), { name: 'Rahul', phone: '', archived: false }));
+  await assertSucceeds(setDoc(doc(as('A'), 'users/A/wishes/w1'), { name: 'Jeans', paise: 199900 }));
+});
+test('another account is refused', async () => {
+  await assertFails(getDoc(tx(as('B'))));
+  await assertFails(setDoc(tx(as('B')), good));
+  await assertFails(getDoc(doc(as('B'), 'users/A/people/p1')));
+});
+test('nobody signed out gets in', async () => {
+  await assertFails(getDoc(tx(as(null))));
+  await assertFails(setDoc(tx(as(null)), good));
+});
+test('bad amounts and types are refused', async () => {
+  for (const bad of [{ paise: -5 }, { paise: 0 }, { paise: 10.5 }, { paise: '100' }, { type: 'gift' }, { date: '5 Dec' }, { type: 'lent', personId: null }]) {
+    await assertFails(setDoc(tx(as('A')), { ...good, ...bad }));
+  }
+  await assertFails(setDoc(doc(as('A'), 'users/A/wishes/w2'), { name: 'Jeans', paise: -1 }));
+});
+test('places the app does not use are closed', async () => {
+  await assertFails(setDoc(doc(as('A'), 'users/A/other/x'), { a: 1 }));
+  await assertFails(setDoc(doc(as('A'), 'public/x'), { a: 1 }));
+});

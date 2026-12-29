@@ -1,0 +1,172 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'look.dart';
+import 'screens/activity.dart';
+import 'screens/entry_form.dart';
+import 'screens/home.dart';
+import 'screens/people.dart';
+import 'screens/wishlist.dart';
+import 'store.dart';
+
+/// Gives every screen the records, today's date and the chosen month.
+class Scope extends InheritedNotifier<AppData> {
+  Scope({super.key, required AppData data, required this.clock, required this.month, required super.child}) : _day = clock(), super(notifier: data);
+  final String Function() clock;
+  final String _day;
+  final ValueNotifier<String> month;
+
+  static Scope _of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<Scope>()!;
+  static AppData of(BuildContext context) => _of(context).notifier!;
+  static String today(BuildContext context) => _of(context).clock();
+  static ValueNotifier<String> monthOf(BuildContext context) => _of(context).month;
+
+  @override
+  bool updateShouldNotify(Scope oldWidget) => super.updateShouldNotify(oldWidget) || _day != oldWidget._day;
+
+  /// For taps, which must not subscribe the widget to changes.
+  static AppData read(BuildContext context) => context.getInheritedWidgetOfExactType<Scope>()!.notifier!;
+}
+
+class ExpenseApp extends StatefulWidget {
+  const ExpenseApp({super.key, required this.data, required this.today});
+  final AppData data;
+  final String Function() today;
+
+  @override
+  State<ExpenseApp> createState() => _ExpenseAppState();
+}
+
+class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
+  late var _current = widget.today().substring(0, 7);
+  late final _month = ValueNotifier(_current);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// Opened again, perhaps on another day: follow the new month unless the
+  /// user had chosen an older one.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    final now = widget.today().substring(0, 7);
+    if (_month.value == _current) _month.value = now;
+    setState(() => _current = now);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _month.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'Expense Tracker',
+    debugShowCheckedModeBanner: false,
+    theme: appTheme(),
+    builder: (context, child) => Scope(
+      data: widget.data,
+      clock: widget.today,
+      month: _month,
+      child: _Trouble(child: child!),
+    ),
+    home: const Shell(),
+  );
+}
+
+class Shell extends StatefulWidget {
+  const Shell({super.key});
+  @override
+  State<Shell> createState() => _ShellState();
+}
+
+class _ShellState extends State<Shell> {
+  var _tab = 0;
+  void _go(int tab) => setState(() => _tab = tab);
+
+  @override
+  Widget build(BuildContext context) {
+    final data = Scope.of(context);
+    return PopScope(
+      canPop: _tab == 0,
+      onPopInvokedWithResult: (left, _) {
+        if (!left) _go(0);
+      },
+      child: Scaffold(
+        resizeToAvoidBottomInset: false,
+        body: Stack(
+          children: [
+            if (!data.loaded)
+              Backdrop(
+                child: Center(
+                  child: data.error == null
+                      ? const CircularProgressIndicator()
+                      : Padding(
+                          padding: const EdgeInsets.fromLTRB(32, 0, 32, dockSpace),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const FieldWarning('Your records could not be loaded.'),
+                              const SizedBox(height: 16),
+                              PillButton(label: 'Try again', onTap: data.retry),
+                            ],
+                          ),
+                        ),
+                ),
+              )
+            else
+              switch (_tab) {
+                0 => HomeScreen(onSeeAll: () => _go(1)),
+                1 => const ActivityScreen(),
+                2 => const PeopleScreen(),
+                _ => const WishlistScreen(),
+              },
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 18 + MediaQuery.paddingOf(context).bottom,
+              child: Dock(index: _tab, onTab: _go, onAdd: () => openEntry(context)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Shows a failed save or load above whatever screen is open.
+class _Trouble extends StatelessWidget {
+  const _Trouble({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final data = Scope.of(context);
+    return Stack(
+      children: [
+        child,
+        if (data.loaded && data.error != null)
+          Positioned(
+            left: 16,
+            right: 16,
+            top: MediaQuery.paddingOf(context).top,
+            child: Material(
+              type: MaterialType.transparency,
+              child: Semantics(
+                button: true,
+                child: GestureDetector(onTap: data.retry, child: const FieldWarning('Your records could not be saved or loaded just now. Tap to try again.')),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Room under the last row so the dock never covers it.
+const dockSpace = 116.0;

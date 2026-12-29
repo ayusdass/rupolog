@@ -1,0 +1,98 @@
+import 'package:expensetracker/ledger.dart';
+import 'package:expensetracker/look.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../harness.dart';
+import '../sample.dart';
+
+void main() {
+  testWidgets('People lists everyone, settled or not', (t) async {
+    await pumpApp(t);
+    await t.tab('People');
+    for (final s in ['Rahul', 'Priya', 'Kabir', 'Neha', '+₹600', 'Settled', '₹0']) {
+      expect(find.text(s), findsOneWidget, reason: s);
+    }
+  });
+
+  testWidgets('two people with one name can be told apart', (t) async {
+    await pumpApp(
+      t,
+      people: [
+        ...samplePeople,
+        const Person(id: 'r2', name: 'Rahul', phone: '98555 02004'),
+      ],
+    );
+    await t.tab('People');
+    expect(find.text('Number ending 1001'), findsOneWidget);
+    expect(find.text('Number ending 2004'), findsOneWidget);
+    expect(find.text('+₹600'), findsOneWidget);
+  });
+
+  testWidgets('adding a person needs a name and refuses letters in the number', (t) async {
+    final d = await pumpApp(t, people: []);
+    await t.tab('People');
+    await t.tapLabel('Add person');
+    await t.tapOn(find.widgetWithText(PillButton, 'Add person'));
+    expect(find.text('Enter a name.'), findsOneWidget);
+    await t.fill('Name', 'Anita');
+    await t.fill('Phone number (optional)', '98a');
+    expect(find.text('Only numbers are allowed.'), findsOneWidget);
+    await t.fill('Phone number (optional)', '+91 98555 01009');
+    expect(find.text('Only numbers are allowed.'), findsNothing);
+    await t.tapOn(find.widgetWithText(PillButton, 'Add person'));
+    expect((d.people.single.name, d.people.single.phone), ('Anita', '+91 98555 01009'));
+  });
+
+  testWidgets('a contact shows the balance, history and the right repayment', (t) async {
+    await pumpApp(t);
+    await t.tab('People');
+    await t.tapOn('Rahul');
+    for (final s in ['Rahul owes you', '+₹600', 'Money lent', '5 Dec', '₹1,000']) {
+      expect(find.text(s), findsOneWidget, reason: s);
+    }
+    await t.tapOn('Record payment');
+    expect(t.widget<OptionRow>(find.widgetWithText(OptionRow, 'Repayment received')).selected, isTrue);
+    await t.tapLabel('Back');
+    await t.tapLabel('Back');
+    await t.tapOn('Priya');
+    expect(find.text('You owe Priya'), findsOneWidget);
+    await t.tapOn('Record payment');
+    expect(t.widget<OptionRow>(find.widgetWithText(OptionRow, 'Loan repayment')).selected, isTrue);
+  });
+
+  testWidgets('no payment to record once settled', (t) async {
+    await pumpApp(t);
+    await t.tab('People');
+    await t.tapOn('Neha');
+    expect(t.widget<PillButton>(find.widgetWithText(PillButton, 'Record payment')).onTap, isNull);
+  });
+
+  testWidgets('only settled people can be archived, and they can come back', (t) async {
+    final d = await pumpApp(t);
+    await t.tab('People');
+    await t.tapOn('Rahul');
+    await t.tapLabel('Edit contact');
+    expect(t.widget<PillButton>(find.widgetWithText(PillButton, 'Archive')).onTap, isNull);
+    await t.tapOn('Cancel');
+    await t.tapLabel('Back');
+    await t.tapOn('Neha');
+    await t.tapLabel('Edit contact');
+    await t.tapOn('Archive');
+    expect(d.person('neha')!.archived, isTrue);
+    expect(find.text('Archived'), findsWidgets);
+    await t.tapOn('Neha');
+    await t.tapOn('Restore from archive');
+    expect(d.person('neha')!.archived, isFalse);
+  });
+
+  testWidgets('renaming keeps the same person and balance', (t) async {
+    final d = await pumpApp(t);
+    await t.tab('People');
+    await t.tapOn('Rahul');
+    await t.tapLabel('Edit contact');
+    await t.fill('Name', 'Rahul Sen');
+    await t.tapOn('Save');
+    expect(d.person('rahul')!.name, 'Rahul Sen');
+    expect(find.text('Rahul Sen owes you'), findsOneWidget);
+  });
+}

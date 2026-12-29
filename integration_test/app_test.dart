@@ -1,0 +1,136 @@
+import 'package:expensetracker/app.dart';
+import 'package:expensetracker/ledger.dart';
+import 'package:expensetracker/look.dart';
+import 'package:expensetracker/main.dart' as app;
+import 'package:expensetracker/store.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+
+/// The brief's acceptance steps for stage 1, on a real Android phone image
+/// with the real Firebase libraries and the local emulators.
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('lend, repay, edit, buy and reopen', (t) async {
+    var data = await app.connect();
+    Future<void> settle() => t.pumpAndSettle(const Duration(milliseconds: 50), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 20));
+    Future<void> tapOn(Finder f) async {
+      final shown = f.hitTestable();
+      final target = shown.evaluate().isEmpty ? f.last : shown.last;
+      await t.ensureVisible(target);
+      await settle();
+      await t.tap(target);
+      await settle();
+    }
+
+    /// The database answers a moment after a tap, as it does for a person.
+    Future<void> until(bool Function() ok, String what) async {
+      for (var i = 0; i < 100 && !ok(); i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(ok(), isTrue, reason: '$what. Saved: ${[for (final x in data.txs) '${x.type.name} ${x.personId} ${x.paise}']}');
+      await settle();
+    }
+
+    Future<void> shows(String text) => until(() => find.text(text).evaluate().isNotEmpty, 'waiting for $text');
+    Finder label(String s) => find.bySemanticsLabel(RegExp('^${RegExp.escape(s)}'));
+    Future<void> fill(String field, String text) async {
+      await t.enterText(label(field).last, text);
+      await settle();
+    }
+
+    Future<void> tab(String name) => tapOn(find.descendant(of: find.byType(Dock), matching: find.text(name)));
+    Future<void> start(AppData data) async {
+      await t.pumpWidget(ExpenseApp(key: UniqueKey(), data: data, today: () => '2026-12-29'));
+      for (var i = 0; i < 100 && !data.loaded; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(data.loaded, isTrue, reason: '${data.error}');
+      await settle();
+    }
+
+    await start(data);
+    for (final x in data.txs.toList()) {
+      data.deleteTx(x.id);
+    }
+    for (final w in data.wishes.toList()) {
+      data.deleteWish(w.id);
+    }
+    await until(() => data.txs.isEmpty && data.wishes.isEmpty, 'an empty account');
+
+    // Sample dates in the past are set through the store; the rest by hand.
+    data
+      ..savePerson(const Person(id: 'rahul', name: 'Rahul'))
+      ..savePerson(const Person(id: 'priya', name: 'Priya'))
+      ..savePerson(const Person(id: 'kabir', name: 'Kabir'))
+      ..saveTxs(const [
+        Tx(id: 'a', type: TxType.lent, paise: 100000, date: '2026-12-05', personId: 'rahul', createdAt: 1),
+        Tx(id: 'b', type: TxType.repaymentReceived, paise: 40000, date: '2026-12-10', personId: 'rahul', createdAt: 2),
+      ]);
+    await until(() => data.txs.length == 2 && data.people.length >= 3, 'the starting records');
+
+    Future<void> add(String who, TxType type, String amount) async {
+      await tapOn(label('Add transaction'));
+      if (type.incoming) {
+        await tapOn(find.text('Add expense'));
+        await tapOn(find.text('Money received'));
+      }
+      await fill('Amount in rupees', amount);
+      await tapOn(find.text(type.label));
+      await tapOn(find.text('Choose person'));
+      await tapOn(find.text(who));
+      await tapOn(find.text('Save'));
+    }
+
+    await add('Priya', TxType.borrowed, '250');
+    await add('Kabir', TxType.lent, '900');
+    await shows('+₹1,500');
+    expect(find.text('−₹250'), findsOneWidget);
+    expect(find.text('₹0'), findsOneWidget, reason: 'lending is not spending');
+
+    await tab('People');
+    await tapOn(find.text('Rahul'));
+    await tapOn(find.text('Money lent'));
+    await tapOn(find.text('Edit'));
+    await fill('Amount in rupees', '1200');
+    await tapOn(find.text('Save'));
+    await until(() => balanceOf(data.txs, 'rahul') == 80000, 'the edited loan');
+    expect(data.txs.length, 4, reason: 'an edit never adds an entry');
+    await tapOn(label('Back'));
+    await tapOn(label('Back'));
+
+    await tapOn(find.text('Priya'));
+    await tapOn(find.text('Record payment'));
+    await fill('Amount in rupees', '250');
+    await tapOn(find.text('Save'));
+    await shows('Settled');
+    await tapOn(label('Back'));
+
+    await tab('Home');
+    await tapOn(label('Add transaction'));
+    await fill('Paid to', 'Fresh Mart');
+    await tapOn(label('Open calculator'));
+    for (final k in '120+45.50+80'.split('')) {
+      await t.tap(find.byKey(ValueKey('calc$k')));
+      await t.pump();
+    }
+    await settle();
+    await tapOn(find.text('Use ₹245.50'));
+    await tapOn(find.text('Save expense'));
+    await until(() => data.txs.length == 6, 'the purchase');
+    await shows('+₹1,700');
+    await shows('₹245.50');
+
+    // Reopen: a fresh connection finds the same records.
+    final before = {for (final x in data.txs) x.id: x.paise};
+    await t.pumpWidget(const SizedBox());
+    data.dispose();
+    data = await app.connect();
+    await start(data);
+    expect({for (final x in data.txs) x.id: x.paise}, before);
+    await shows('+₹1,700');
+    await t.pumpWidget(const SizedBox());
+    data.dispose();
+  }, timeout: const Timeout(Duration(minutes: 3)));
+}
