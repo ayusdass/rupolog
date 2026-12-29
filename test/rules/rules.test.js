@@ -66,6 +66,14 @@ test('a UPI ID is private to its owner and has a sensible length', async () => {
   await assertFails(setDoc(at('A'), { upi: 5 }));
   await assertFails(setDoc(at('A'), { upi: 'me@bank', extra: 1 }));
 });
+test('an imported payment keeps its transaction number', async () => {
+  await assertSucceeds(setDoc(tx(as('A')), { ...good, imported: true, reference: '100000000001' }));
+  await assertSucceeds(setDoc(tx(as('A')), { ...good, imported: false, reference: '' }));
+  await assertFails(getDoc(tx(as('B'))));
+  await assertFails(setDoc(tx(as('A')), { ...good, imported: 'yes' }));
+  await assertFails(setDoc(tx(as('A')), { ...good, reference: 5 }));
+  await assertFails(setDoc(tx(as('A')), { ...good, reference: 'x'.repeat(61) }));
+});
 test('places the app does not use are closed', async () => {
   await assertFails(setDoc(doc(as('A'), 'users/A/other/x'), { a: 1 }));
   await assertFails(setDoc(doc(as('A'), 'public/x'), { a: 1 }));

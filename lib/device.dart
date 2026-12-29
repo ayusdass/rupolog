@@ -1,9 +1,16 @@
+import 'dart:io';
+import 'dart:math';
+import 'dart:ui';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_native_contact_picker/flutter_native_contact_picker.dart';
+import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import 'receipt.dart';
 
 enum Channel {
   whatsApp('WhatsApp'),
@@ -22,6 +29,9 @@ class LockSetting {
   final int minutes;
 }
 
+/// What another app shared: some text, or a private copy of a picture.
+typedef Shared = ({String text, String? picture});
+
 /// Everything the app asks of the phone itself.
 abstract interface class Device {
   /// The one contact the user picks, or null when they back out.
@@ -37,6 +47,12 @@ abstract interface class Device {
   /// Keeps the app's contents out of the recent-apps screen.
   Future<void> hidePreview(bool hide);
   Future<void> openSecuritySettings();
+
+  /// The next thing shared to the app, or null.
+  Future<Shared?> takeShared();
+
+  /// The text in a shared picture, which is then deleted. Empty if unreadable.
+  Future<List<ReceiptLine>> readPicture(String path);
 
   /// Goes to the home screen, keeping the app as it is.
   Future<void> leaveApp();
@@ -95,6 +111,59 @@ class PhoneDevice implements Device {
   Future<void> leaveApp() => _native.invokeMethod('leaveApp');
   @override
   Future<void> openSecuritySettings() => _native.invokeMethod('openSecuritySettings');
+
+  @override
+  Future<Shared?> takeShared() async {
+    final s = await _native.invokeMapMethod<String, String>('takeShared');
+    return s == null ? null : (text: s['text'] ?? '', picture: s['picture']);
+  }
+
+  @override
+  Future<List<ReceiptLine>> readPicture(String path) async {
+    final file = File(path);
+    try {
+      return await _read(await file.readAsBytes());
+    } catch (e) {
+      debugPrint('Reading a picture failed: ${e.runtimeType}');
+      return const [];
+    } finally {
+      try {
+        await file.delete();
+      } on FileSystemException {
+        // Already gone.
+      }
+    }
+  }
+
+  static Future<List<ReceiptLine>> _read(Uint8List bytes) async {
+    const most = 8000000; // pixels; plenty for a screenshot or a photo
+    final codec = await instantiateImageCodecWithSize(
+      await ImmutableBuffer.fromUint8List(bytes),
+      getTargetSize: (w, h) => TargetImageSize(width: w * h > most ? (w * sqrt(most / (w * h))).floor() : null),
+    );
+    final image = (await codec.getNextFrame()).image, width = image.width, height = image.height;
+    final pixels = (await image.toByteData())!.buffer.asUint8List();
+    image.dispose();
+    codec.dispose();
+    final reader = TextRecognizer();
+    try {
+      final found = await reader.processImage(InputImage.fromBitmap(bitmap: pixels, width: width, height: height));
+      return [
+        for (final block in found.blocks)
+          for (final line in block.lines)
+            ReceiptLine(
+              line.text,
+              left: line.boundingBox.left,
+              top: line.boundingBox.top,
+              right: line.boundingBox.right,
+              bottom: line.boundingBox.bottom,
+              shapes: mayBeAmount(line.text) && line.elements.isNotEmpty ? countShapes(pixels, width, height, line.elements.last.boundingBox) : null,
+            ),
+      ];
+    } finally {
+      await reader.close();
+    }
+  }
 
   // Minutes when on; missing when off.
   static const _key = 'lockAfterMinutes';

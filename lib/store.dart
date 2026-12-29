@@ -155,6 +155,8 @@ class AppData extends ChangeNotifier {
     'billPaise': t.billPaise,
     'billWays': t.billWays,
     'subscriptionId': t.subscriptionId,
+    'imported': t.imported,
+    'reference': t.reference,
   };
 
   static Tx _tx(QueryDocumentSnapshot<_Json> doc) {
@@ -173,6 +175,8 @@ class AppData extends ChangeNotifier {
       billPaise: d['billPaise'] as int?,
       billWays: d['billWays'] as int?,
       subscriptionId: d['subscriptionId'] as String?,
+      imported: d['imported'] as bool? ?? false,
+      reference: d['reference'] as String? ?? '',
     );
   }
 

@@ -235,8 +235,9 @@ String _name(String s) {
 
 /// The bank's number for the payment if shown, else the app's own.
 String _reference(String text) =>
-    _re(r'\b(?:utr|rrn|upi|refno|ref(?:erence)?)\b(?:\s*(?:ref(?:erence)?\b\.?|no\b\.?|number\b|id\b))*[\s.:#-]*(\d{6,})(?![-.\w]*@)\b').firstMatch(text)?[1] ??
-    _re(r'\btransaction id\W*([a-z0-9]{8,})').firstMatch(text)?[1]?.toUpperCase() ??
+    _re(r'\b(?:utr|rrn|upi|refno|ref(?:erence)?)\b(?:\s*(?:ref(?:erence)?\b\.?|no\b\.?|number\b|id\b))*[\s.:#-]*(\d{6,30})(?![-.\w]*@)\b')
+        .firstMatch(text)?[1] ??
+    _re(r'\btransaction id\W*([a-z0-9]{8,60})').firstMatch(text)?[1]?.toUpperCase() ??
     '';
 
 const _month =

@@ -29,6 +29,24 @@ class EmptyNote extends StatelessWidget {
   );
 }
 
+/// Says that an entry was filled in from a shared receipt.
+class ImportedLine extends StatelessWidget {
+  const ImportedLine({super.key});
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(10, 16, 10, 0),
+    child: Row(
+      children: [
+        const AppIcon('receipt', size: 28, color: muted, stroke: 1.6),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Text('Imported from receipt', style: type(16, color: muted)),
+        ),
+      ],
+    ),
+  );
+}
+
 /// A large amount that shrinks rather than overflowing.
 class BigAmount extends StatelessWidget {
   const BigAmount(this.text, {super.key, this.size = 55});

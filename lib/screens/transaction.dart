@@ -40,6 +40,7 @@ class TransactionScreen extends StatelessWidget {
             ],
           ),
         ),
+        if (tx.imported) const ImportedLine(),
         const SectionTitle('Details'),
         SolidList(
           children: [

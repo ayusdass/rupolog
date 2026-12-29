@@ -32,6 +32,8 @@ class Tx {
     this.billPaise,
     this.billWays,
     this.subscriptionId,
+    this.imported = false,
+    this.reference = '',
   });
   final String id;
   final TxType type;
@@ -49,6 +51,10 @@ class Tx {
   /// The whole bill and how many shared it, when this is one share.
   final int? billPaise, billWays;
   final String? subscriptionId;
+
+  /// Whether it came from a shared receipt, and that payment's number.
+  final bool imported;
+  final String reference;
 }
 
 const categories = ['Food', 'Groceries', 'Travel', 'Shopping', 'Bills', 'Health', 'Fun', 'Gifts', 'Other'];
@@ -117,11 +123,35 @@ int repaymentRoom(Iterable<Tx> txs, TxType type, String personId, {String? excep
 
 /// Settles the balance with [draft] and records the rest as a new debt.
 List<Tx> splitOverpayment(Tx draft, int room, String excessId) {
-  Tx copy(String id, TxType type, int paise) =>
-      Tx(id: id, type: type, paise: paise, date: draft.date, personId: draft.personId, note: draft.note, createdAt: draft.createdAt);
+  Tx copy(String id, TxType type, int paise) => Tx(
+    id: id,
+    type: type,
+    paise: paise,
+    date: draft.date,
+    personId: draft.personId,
+    note: draft.note,
+    createdAt: draft.createdAt,
+    imported: draft.imported,
+    reference: draft.reference,
+  );
   final excess = draft.type == TxType.repaymentReceived ? TxType.borrowed : TxType.lent;
   if (room == 0) return [copy(draft.id, excess, draft.paise)];
   return [copy(draft.id, draft.type, room), copy(excessId, excess, draft.paise - room)];
+}
+
+/// A saved entry that looks like the same payment as [draft]: the same number,
+/// or the same amount, day and name.
+Tx? samePayment(Iterable<Tx> txs, Tx draft, {required String? Function(String? personId) nameOf}) {
+  final bankNumber = RegExp(r'^\d{12}$');
+  String who(Tx t) => (nameOf(t.personId) ?? t.merchant).trim().toLowerCase();
+  bool same(Tx t) {
+    if (t.reference.isNotEmpty && t.reference == draft.reference) return true;
+    // Banks number every payment, so two such numbers are two payments.
+    if (bankNumber.hasMatch(t.reference) && bankNumber.hasMatch(draft.reference)) return false;
+    return (t.billPaise ?? t.paise) == draft.paise && t.date == draft.date && who(t) == who(draft);
+  }
+
+  return txs.where((t) => t.id != draft.id && same(t)).firstOrNull;
 }
 
 /// People for whom a change would switch who owes whom, or unsettle them.
@@ -172,6 +202,8 @@ List<Tx> splitBill(Tx draft, {required List<String> friends, required String? pa
     billPaise: draft.paise,
     billWays: ways,
     createdAt: draft.createdAt,
+    imported: draft.imported,
+    reference: draft.reference,
   );
   return [
     Tx(
@@ -185,6 +217,8 @@ List<Tx> splitBill(Tx draft, {required List<String> friends, required String? pa
       billPaise: draft.paise,
       billWays: ways,
       createdAt: draft.createdAt,
+      imported: draft.imported,
+      reference: draft.reference,
     ),
     if (payer == null) ...[for (final f in friends) debt(TxType.lent, f)] else debt(TxType.borrowed, payer),
   ];

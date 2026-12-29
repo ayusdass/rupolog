@@ -4,8 +4,10 @@ import 'device.dart';
 import 'lock.dart';
 import 'look.dart';
 import 'screens/activity.dart';
+import 'screens/common.dart';
 import 'screens/entry_form.dart';
 import 'screens/home.dart';
+import 'screens/import.dart';
 import 'screens/people.dart';
 import 'screens/wishlist.dart';
 import 'store.dart';
@@ -49,13 +51,38 @@ class ExpenseApp extends StatefulWidget {
 class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
   late var _current = widget.today().substring(0, 7);
   late final _month = ValueNotifier(_current);
+  final _navigator = GlobalKey<NavigatorState>();
+  final _shared = <Shared>[];
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     widget.data.addListener(_addDue);
+    widget.data.addListener(_openShared);
+    widget.lock.addListener(_openShared);
     _addDue();
+    _takeShared();
+  }
+
+  Future<void> _takeShared() async {
+    for (var s = await widget.device.takeShared(); s != null && mounted; s = await widget.device.takeShared()) {
+      final next = s;
+      setState(() => _shared.add(next));
+      _openShared();
+    }
+  }
+
+  /// Waits for the unlock, and for the records that show a duplicate.
+  void _openShared() {
+    final navigator = _navigator.currentContext;
+    if (_shared.isEmpty || widget.lock.locked || !widget.data.loaded || navigator == null) return;
+    final all = [..._shared];
+    setState(_shared.clear);
+    FocusManager.instance.primaryFocus?.unfocus();
+    for (final s in all) {
+      openPage<void>(navigator, ImportScreen(s));
+    }
   }
 
   /// Records subscription payments that have come due. After a refused save it
@@ -77,6 +104,7 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     if (_month.value == _current) _month.value = now;
     setState(() => _current = now);
     _addDue();
+    _takeShared();
   }
 
   /// While locked, going back leaves the app instead of moving about under it.
@@ -90,6 +118,8 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     widget.data.removeListener(_addDue);
+    widget.data.removeListener(_openShared);
+    widget.lock.removeListener(_openShared);
     WidgetsBinding.instance.removeObserver(this);
     _month.dispose();
     super.dispose();
@@ -98,6 +128,7 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Expense Tracker',
+    navigatorKey: _navigator,
     debugShowCheckedModeBanner: false,
     theme: appTheme(),
     builder: (context, child) => Scope(
@@ -109,6 +140,7 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
       child: LockGate(
         lock: widget.lock,
         device: widget.device,
+        waiting: _shared.isNotEmpty,
         child: _Trouble(child: child!),
       ),
     ),
