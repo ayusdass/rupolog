@@ -2,7 +2,7 @@
 
 A personal expense and lending tracker for Android, with iPhone to follow. It is being built in stages; see [the brief](Product-Brief-v2.md), the plans in `docs/superpowers/plans/` and the checks in `docs/`. The approved clickable demo is `demo/index.html`.
 
-**Where it stands:** stage 2. The app works with test data on a virtual phone. It has no real account service yet, so do not enter real records.
+**Where it stands:** stage 3. The app works with test data on a virtual phone. It has no real account service yet, so do not enter real records.
 
 ## What you need
 
@@ -59,6 +59,9 @@ firebase emulators:exec --only firestore --project demo-expense "npm --prefix te
 | `lib/ledger.dart` | Every lending and spending rule |
 | `lib/store.dart` | Saves and loads one account's records |
 | `lib/look.dart` | The approved design |
+| `lib/reminder.dart` | Reminder wording, UPI IDs and phone numbers |
+| `lib/lock.dart` | App Lock |
+| `lib/device.dart` | Everything asked of the phone: contacts, other apps, fingerprint |
 | `lib/screens/` | The screens |
 | `firestore.rules` | Stops one account from reading another's records |
 
