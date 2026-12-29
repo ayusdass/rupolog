@@ -44,6 +44,14 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.data.addListener(_addDue);
+    _addDue();
+  }
+
+  /// Records subscription payments that have come due. After a refused save it
+  /// waits for the user to try again.
+  void _addDue() {
+    if (widget.data.loaded && widget.data.error == null) widget.data.addDueSubscriptions(widget.today());
   }
 
   /// Opened again, perhaps on another day: follow the new month unless the
@@ -54,10 +62,12 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     final now = widget.today().substring(0, 7);
     if (_month.value == _current) _month.value = now;
     setState(() => _current = now);
+    _addDue();
   }
 
   @override
   void dispose() {
+    widget.data.removeListener(_addDue);
     WidgetsBinding.instance.removeObserver(this);
     _month.dispose();
     super.dispose();

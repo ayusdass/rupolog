@@ -111,4 +111,13 @@ void main() {
     await pumpEventQueue();
     expect(a.txs.single.id, 's_2026-12-30');
   });
+
+  test('an entry already added and edited is not overwritten', () async {
+    a.saveSubscription(const Subscription(id: 's', name: 'Rent', paise: 500, next: '2026-12-30', day: 30, category: 'Bills'));
+    a.saveTxs([const Tx(id: 's_2026-12-30', type: TxType.personal, paise: 450, date: '2026-12-30', category: 'Bills', createdAt: 1)]);
+    await pumpEventQueue();
+    a.addDueSubscriptions('2026-12-31');
+    await pumpEventQueue();
+    expect((a.txs.single.paise, a.subscriptions.single.next), (450, '2027-01-30'));
+  });
 }

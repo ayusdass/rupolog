@@ -86,7 +86,8 @@ class AppData extends ChangeNotifier {
     for (final s in subscriptions) {
       final due = dueEntries(s, today, DateTime.now().millisecondsSinceEpoch);
       if (due.entries.isEmpty) continue;
-      for (final t in due.entries) {
+      // One already there may have been changed since; only move past it.
+      for (final t in due.entries.where((t) => !txs.any((x) => x.id == t.id))) {
         batch.set(_doc('transactions', t.id), _txJson(t));
       }
       batch.set(_doc('subscriptions', s.id), _subscriptionJson(due.subscription));
