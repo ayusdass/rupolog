@@ -22,6 +22,10 @@ class MainActivity : FlutterFragmentActivity() {
                     startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
                     result.success(null)
                 }
+                "leaveApp" -> {
+                    moveTaskToBack(true)
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
         }

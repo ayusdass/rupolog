@@ -127,6 +127,7 @@ Future<Person?> editPerson(BuildContext context, {Person? existing}) {
   final settled = existing != null && balanceOf(data.txs, existing.id) == 0;
   String? nameError, phoneError;
   String? contactError;
+  var picking = false;
   final device = Scope.deviceOf(context), lock = Scope.lockOf(context);
   return showSheet<Person>(
     context,
@@ -141,6 +142,8 @@ Future<Person?> editPerson(BuildContext context, {Person? existing}) {
       }
 
       Future<void> fromPhone() async {
+        if (picking) return;
+        picking = true;
         ({String name, String phone})? c;
         String? trouble;
         try {
@@ -148,12 +151,13 @@ Future<Person?> editPerson(BuildContext context, {Person? existing}) {
         } catch (_) {
           trouble = 'That contact could not be read. Type the name instead.';
         }
+        picking = false;
         if (!context.mounted) return;
         setState(() {
           contactError = trouble;
           if (c == null) return;
           name.text = c.name.trim();
-          phone.text = c.phone.replaceAll(RegExp(r'[^\d+\s-]'), '').trim();
+          phone.text = c.phone.replaceAll('(0)', '').replaceAll(RegExp(r'[^\d+\s-]'), '').trim();
           nameError = phoneError = null;
         });
       }

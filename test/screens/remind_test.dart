@@ -158,4 +158,15 @@ void main() {
     await t.tapOn('Remind');
     expect(t.takeException(), isNull, reason: 'remind');
   });
+
+  testWidgets('a number from another country needs its code', (t) async {
+    final device = FakeDevice();
+    await open(t, 'Kabir', device: device);
+    await t.fill('Kabir’s phone number', '447911123456');
+    await t.tapOn('SMS');
+    expect(find.text('Start with + and the country code for numbers outside India.'), findsOneWidget);
+    await t.fill('Kabir’s phone number', '+447911123456');
+    await t.tapOn('SMS');
+    expect(device.chats.single.$2, '+447911123456');
+  });
 }

@@ -37,6 +37,9 @@ abstract interface class Device {
   /// Keeps the app's contents out of the recent-apps screen.
   Future<void> hidePreview(bool hide);
   Future<void> openSecuritySettings();
+
+  /// Goes to the home screen, keeping the app as it is.
+  Future<void> leaveApp();
   Future<LockSetting> readLock();
   Future<void> writeLock(LockSetting s);
 }
@@ -67,7 +70,7 @@ class PhoneDevice implements Device {
   @override
   Future<AuthResult> authenticate(String reason) async {
     try {
-      final ok = await LocalAuthentication().authenticate(localizedReason: reason, persistAcrossBackgrounding: true);
+      final ok = await LocalAuthentication().authenticate(localizedReason: reason);
       return ok ? AuthResult.ok : AuthResult.failed;
     } on LocalAuthException catch (e) {
       return switch (e.code) {
@@ -88,6 +91,8 @@ class PhoneDevice implements Device {
 
   @override
   Future<void> hidePreview(bool hide) => _native.invokeMethod('hidePreview', hide);
+  @override
+  Future<void> leaveApp() => _native.invokeMethod('leaveApp');
   @override
   Future<void> openSecuritySettings() => _native.invokeMethod('openSecuritySettings');
 

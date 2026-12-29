@@ -26,6 +26,10 @@ ThemeData appTheme() => ThemeData(
   scaffoldBackgroundColor: mist,
   colorScheme: ColorScheme.fromSeed(seedColor: teal, primary: teal, onSurface: navy, surface: _white, error: red),
   splashFactory: NoSplash.splashFactory,
+  // Android's default follows a back swipe even under the lock screen.
+  pageTransitionsTheme: PageTransitionsTheme(
+    builders: {...const PageTransitionsTheme().builders, TargetPlatform.android: const FadeForwardsPageTransitionsBuilder()},
+  ),
   textSelectionTheme: const TextSelectionThemeData(cursorColor: teal),
 );
 

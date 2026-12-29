@@ -1,14 +1,13 @@
 import 'package:expensetracker/device.dart';
 import 'package:expensetracker/lock.dart';
 import 'package:expensetracker/look.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'harness.dart';
 
 void main() {
-  var clock = DateTime(2026, 12, 29, 10);
+  var clock = const Duration(hours: 10); // since the phone was started
   late FakeDevice phone;
   AppLock lock(bool on, [int minutes = 0]) => AppLock(
     phone,
@@ -17,7 +16,7 @@ void main() {
   );
   setUp(() {
     phone = FakeDevice();
-    clock = DateTime(2026, 12, 29, 10);
+    clock = const Duration(hours: 10);
   });
 
   void go(WidgetTester t, List<String> states) {
@@ -41,18 +40,25 @@ void main() {
   }
 
   test('when to lock again', () {
-    final left = DateTime(2026, 12, 29, 10);
+    const left = Duration(hours: 10);
     bool check(int minutes, Duration away) => shouldLock(
       LockSetting(on: true, minutes: minutes),
       left: left,
-      now: left.add(away),
+      now: left + away,
     );
     expect(check(0, Duration.zero), isTrue);
     expect(check(1, const Duration(seconds: 59)), isFalse);
     expect(check(1, const Duration(seconds: 60)), isTrue);
     expect(check(5, const Duration(minutes: 4)), isFalse);
-    expect(check(5, const Duration(minutes: -1)), isTrue, reason: 'the clock was moved back');
-    expect(shouldLock(const LockSetting(), left: left, now: left.add(const Duration(days: 1))), isFalse);
+    expect(check(5, const Duration(minutes: -1)), isTrue);
+    expect(shouldLock(const LockSetting(), left: left, now: left + const Duration(days: 1)), isFalse);
+  });
+
+  test('time away comes from the phone’s own timer, not its clock', () {
+    final a = sinceBoot(), b = sinceBoot();
+    expect(a, greaterThan(Duration.zero));
+    expect(b, greaterThanOrEqualTo(a));
+    expect(b - a, lessThan(const Duration(seconds: 1)));
   });
 
   testWidgets('off by default, and turning it on needs the phone’s own check', (t) async {
@@ -99,11 +105,6 @@ void main() {
   });
 
   testWidgets('panels and the back button reveal nothing while locked', (t) async {
-    final pops = <String>[];
-    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (c) async {
-      if (c.method == 'SystemNavigator.pop') pops.add(c.method);
-      return null;
-    });
     await pumpApp(t, device: phone, lock: lock(true));
     await t.tapOn('Unlock');
     await t.tab('People');
@@ -115,7 +116,7 @@ void main() {
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
     expectHidden(t);
-    expect(pops, ['SystemNavigator.pop'], reason: 'back leaves the app');
+    expect(phone.leftApp, 1, reason: 'back leaves the app');
     await t.tapOn('Unlock');
     expect(find.text('Remind Rahul'), findsOneWidget);
   });
@@ -124,11 +125,11 @@ void main() {
     await pumpApp(t, device: phone, lock: lock(true, 1));
     await t.tapOn('Unlock');
     leave(t);
-    clock = clock.add(const Duration(seconds: 30));
+    clock += const Duration(seconds: 30);
     await comeBack(t);
     expect(find.text('Locked'), findsNothing);
     leave(t);
-    clock = clock.add(const Duration(minutes: 2));
+    clock += const Duration(minutes: 2);
     await comeBack(t);
     expect(find.text('Locked'), findsOneWidget);
   });
@@ -157,7 +158,7 @@ void main() {
   testWidgets('but a picker left open for long does', (t) async {
     phone.whileAway = () {
       leave(t);
-      clock = clock.add(const Duration(minutes: 10));
+      clock += const Duration(minutes: 10);
       go(t, ['hidden', 'inactive', 'resumed']);
     };
     await pumpApp(t, device: phone, lock: lock(true));
@@ -165,7 +166,7 @@ void main() {
     await t.tapOn('Unlock');
     phone.whileAway = () {
       leave(t);
-      clock = clock.add(const Duration(minutes: 10));
+      clock += const Duration(minutes: 10);
       go(t, ['hidden', 'inactive', 'resumed']);
     };
     await t.tab('People');
@@ -223,5 +224,55 @@ void main() {
     await t.tapOn('Unlock');
     expect(find.text('Too many tries. Wait a moment, then try again.'), findsOneWidget);
     expect(find.byType(FieldWarning), findsOneWidget);
+  });
+
+  group('a correct check opens the app whatever order the phone reports things in', () {
+    const away = ['inactive', 'hidden', 'paused'], back = ['hidden', 'inactive', 'resumed'];
+    for (final (name, before, after) in [
+      ('answer first, return after', away, back),
+      ('return first, answer after', [...away, ...back], <String>[]),
+      ('answer while still coming back', [...away, 'hidden'], ['inactive', 'resumed']),
+    ]) {
+      testWidgets(name, (t) async {
+        phone.whileAway = () => go(t, before);
+        await pumpApp(t, device: phone, lock: lock(true));
+        await t.tapOn('Unlock');
+        go(t, after);
+        await t.pumpAndSettle();
+        expect(find.text('Locked'), findsNothing);
+        expect(find.text('Overview'), findsOneWidget);
+      });
+    }
+  });
+
+  testWidgets('records are covered before the app is drawn again', (t) async {
+    await pumpApp(t, device: phone, lock: lock(true));
+    await t.tapOn('Unlock');
+    leave(t);
+    go(t, ['hidden', 'inactive']);
+    await t.pump();
+    expectHidden(t);
+  });
+
+  testWidgets('walking away from an open prompt still locks', (t) async {
+    await pumpApp(t, device: phone, lock: lock(true));
+    await t.tapOn('Unlock');
+    await t.tapLabel('Account and settings');
+    phone
+      ..auth = AuthResult.cancelled
+      ..whileAway = () {
+        leave(t);
+        clock += const Duration(hours: 1);
+        go(t, ['hidden', 'inactive', 'resumed']);
+      };
+    await t.tapOn('App Lock');
+    expect(find.text('Locked'), findsOneWidget);
+  });
+
+  testWidgets('pages do not follow a back swipe under the lock', (t) async {
+    await pumpApp(t, device: phone, lock: lock(false));
+    final builder = appTheme().pageTransitionsTheme.builders[TargetPlatform.android];
+    expect(builder, isNot(isA<PredictiveBackPageTransitionsBuilder>()));
+    expect(builder, isNotNull);
   });
 }

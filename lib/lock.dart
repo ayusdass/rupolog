@@ -1,29 +1,56 @@
+import 'dart:ffi';
+import 'dart:io';
 import 'dart:math';
 
+import 'package:ffi/ffi.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'device.dart';
 import 'look.dart';
 
-/// Whether an app left at [left] must be locked again. A clock moved back
-/// counts as too long, so changing the time cannot keep it open.
-bool shouldLock(LockSetting s, {required DateTime left, required DateTime now}) {
-  final away = now.difference(left);
+final class _Timespec extends Struct {
+  @Long()
+  external int seconds;
+  @Long()
+  external int nanoseconds;
+}
+
+final _clockGettime = DynamicLibrary.process().lookupFunction<Int32 Function(Int32, Pointer<_Timespec>), int Function(int, Pointer<_Timespec>)>(
+  'clock_gettime',
+);
+
+/// Time since the phone started, sleep included. Unlike the date and time,
+/// nobody can set it to make the app think it was left only a moment ago.
+Duration sinceBoot() {
+  final t = calloc<_Timespec>();
+  try {
+    // CLOCK_BOOTTIME on Android, CLOCK_MONOTONIC on Apple systems.
+    if (_clockGettime(Platform.isAndroid || Platform.isLinux ? 7 : 6, t) != 0) throw StateError('no system timer');
+    return Duration(seconds: t.ref.seconds, microseconds: t.ref.nanoseconds ~/ 1000);
+  } finally {
+    calloc.free(t);
+  }
+}
+
+/// Whether an app left at [left] must be locked again. Both are times since
+/// the phone started.
+bool shouldLock(LockSetting s, {required Duration left, required Duration now}) {
+  final away = now - left;
   return s.on && (away.isNegative || away >= Duration(minutes: s.minutes));
 }
 
 /// Locks the app, and opens it with the phone's own check.
 class AppLock extends ChangeNotifier {
-  AppLock(this._device, this._setting, {DateTime Function()? now}) : _now = now ?? DateTime.now, _locked = _setting.on {
+  AppLock(this._device, this._setting, {this._now = sinceBoot}) : _locked = _setting.on {
     if (_setting.on) _device.hidePreview(true);
   }
 
   final Device _device;
-  final DateTime Function() _now;
+  final Duration Function() _now;
   LockSetting _setting;
   bool _locked;
   AuthResult? _problem;
-  DateTime? _left;
+  Duration? _left;
   var _asking = false, _visiting = false, _leftOnVisit = false;
 
   LockSetting get setting => _setting;
@@ -34,7 +61,7 @@ class AppLock extends ChangeNotifier {
 
   Future<AuthResult> _ask(String reason) async {
     if (_asking) return AuthResult.cancelled;
-    _asking = true; // the phone's prompt covers the app; that is not leaving it
+    _asking = true;
     try {
       return await _device.authenticate(reason);
     } finally {
@@ -45,10 +72,7 @@ class AppLock extends ChangeNotifier {
   Future<void> unlock() async {
     final r = await _ask('Unlock your records');
     _problem = r == AuthResult.ok || r == AuthResult.cancelled ? null : r;
-    if (r == AuthResult.ok) {
-      _locked = false;
-      _left = null;
-    }
+    if (r == AuthResult.ok) _locked = false;
     notifyListeners();
   }
 
@@ -67,7 +91,8 @@ class AppLock extends ChangeNotifier {
   }
 
   /// Runs something that briefly opens another part of the phone for the app,
-  /// such as the contact picker. Coming straight back does not lock.
+  /// such as the contact picker. Coming straight back does not lock, but
+  /// staying away does. The phone's own check is treated the same way.
   Future<T> visit<T>(Future<T> Function() trip) async {
     _visiting = true;
     try {
@@ -78,11 +103,13 @@ class AppLock extends ChangeNotifier {
   }
 
   void left() {
-    if (_asking || _left != null) return;
+    if (_left != null) return;
     _left = _now();
-    _leftOnVisit = _visiting;
+    // Phones differ in whether the answer or the return is reported first.
+    _leftOnVisit = _visiting || _asking;
   }
 
+  /// Safe to call more than once, and before the app is drawn again.
   void returned() {
     final left = _left;
     _left = null;

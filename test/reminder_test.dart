@@ -26,6 +26,10 @@ void main() {
     expect(toggleUpi(toggleUpi(edited, upi), upi), edited);
     expect(toggleUpi('Pay me soon', upi), 'Pay me soon You can pay me on UPI at $upi.');
     expect(toggleUpi('Send to $upi today', upi), isNot(contains(upi)));
+    // The user's own wording about the ID goes as a whole sentence.
+    const dotted = 'a.b@ok';
+    expect(toggleUpi('Hi. Please pay me on UPI at $dotted. Thanks!', dotted), 'Hi. Thanks!');
+    expect(toggleUpi('Hi!\nMy UPI is $dotted\nThanks!', dotted), 'Hi!\nThanks!');
   });
 
   test('UPI IDs look like name@bank', () {
@@ -42,7 +46,8 @@ void main() {
       expect(internationalNumber(s), '+919855501001', reason: s);
     }
     expect(internationalNumber('+44 20 7946 0958'), '+442079460958');
-    for (final bad in ['', '123', '98555', '+12', 'none', '9855501001234567']) {
+    expect(internationalNumber('+44 (0)20 7946 0958'), '+442079460958');
+    for (final bad in ['+91 98555 0100', '+91 98555 010011', '447911123456', '', '123', '98555', '+12', 'none', '9855501001234567']) {
       expect(internationalNumber(bad), isNull, reason: bad);
     }
   });

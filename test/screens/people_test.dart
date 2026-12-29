@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:expensetracker/ledger.dart';
 import 'package:expensetracker/look.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -135,5 +137,20 @@ void main() {
     await t.tapOn('Choose from phone contacts');
     expect(find.text('That contact could not be read. Type the name instead.'), findsOneWidget);
     expect(find.text('Dev'), findsOneWidget);
+  });
+
+  testWidgets('a double tap opens the contact picker once', (t) async {
+    final device = FakeDevice()
+      ..picking = Completer()
+      ..contact = (name: 'Tom', phone: '+44 (0)20 7946 0958');
+    await pumpApp(t, people: [], device: device);
+    await t.tab('People');
+    await t.tapLabel('Add person');
+    await t.tapOn('Choose from phone contacts');
+    await t.tapOn('Choose from phone contacts');
+    expect(device.picks, 1);
+    device.picking!.complete();
+    await t.pumpAndSettle();
+    expect(find.text('+44 20 7946 0958'), findsOneWidget);
   });
 }

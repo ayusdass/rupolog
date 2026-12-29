@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:expensetracker/app.dart';
 import 'package:expensetracker/device.dart';
 import 'package:expensetracker/ledger.dart';
@@ -71,11 +73,14 @@ extension Steps on WidgetTester {
 /// A phone that does what the test says and remembers what it was asked.
 class FakeDevice implements Device {
   ({String name, String phone})? contact;
-  var contactFails = false;
+  var contactFails = false, picks = 0;
+
+  /// Holds the contact picker open until completed.
+  Completer<void>? picking;
   var missing = <Channel>{};
   final chats = <(Channel, String, String)>[];
   var auth = AuthResult.ok;
-  var prompts = 0, settingsOpened = 0;
+  var prompts = 0, settingsOpened = 0, leftApp = 0;
   bool? previewHidden;
   LockSetting? saved;
 
@@ -84,6 +89,8 @@ class FakeDevice implements Device {
 
   @override
   Future<({String name, String phone})?> pickContact() async {
+    picks++;
+    await picking?.future;
     whileAway?.call();
     if (contactFails) throw Exception('unreadable');
     return contact;
@@ -105,6 +112,8 @@ class FakeDevice implements Device {
 
   @override
   Future<void> hidePreview(bool hide) async => previewHidden = hide;
+  @override
+  Future<void> leaveApp() async => leftApp++;
   @override
   Future<void> openSecuritySettings() async => settingsOpened++;
   @override

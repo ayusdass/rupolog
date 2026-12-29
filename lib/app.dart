@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'device.dart';
@@ -70,8 +69,9 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.hidden) widget.lock.left();
+    // Drawing starts again at inactive, before the app is resumed.
+    if (state == AppLifecycleState.inactive || state == AppLifecycleState.resumed) widget.lock.returned();
     if (state != AppLifecycleState.resumed) return;
-    widget.lock.returned();
     final now = widget.today().substring(0, 7);
     if (_month.value == _current) _month.value = now;
     setState(() => _current = now);
@@ -82,7 +82,7 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
   @override
   Future<bool> didPopRoute() async {
     if (!widget.lock.locked) return false;
-    await SystemNavigator.pop();
+    await widget.device.leaveApp();
     return true;
   }
 

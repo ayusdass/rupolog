@@ -34,7 +34,12 @@ Future<void> remind(BuildContext context, Person person) async {
         final number = internationalNumber(needsNumber ? phone.text : person.phone);
         setState(() {
           problem = null;
-          numberError = number == null ? 'Enter a phone number with at least 10 digits.' : null;
+          final digits = phone.text.replaceAll(RegExp(r'\D'), '').length;
+          numberError = number != null
+              ? null
+              : digits < 10
+              ? 'Enter a phone number with at least 10 digits.'
+              : 'Start with + and the country code for numbers outside India.';
         });
         if (number == null) return;
         if (message.text.trim().isEmpty) return setState(() => problem = 'Write a message first.');
