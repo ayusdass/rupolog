@@ -8,17 +8,18 @@ import '../money.dart';
 import 'calculator.dart';
 import 'common.dart';
 import 'people.dart';
+import 'split.dart';
 import 'transaction.dart';
 
 /// Opens the form. Returns true when [existing] was deleted.
-Future<bool?> openEntry(BuildContext context, {Tx? existing, TxType? type, String? personId, int? paise, String? note, String? wishId}) =>
-    openPage<bool>(context, EntryForm(existing: existing, type: type, personId: personId, paise: paise, note: note, wishId: wishId));
+Future<bool?> openEntry(BuildContext context, {Tx? existing, TxType? type, String? personId, int? paise, String? note, String? category, String? wishId}) =>
+    openPage<bool>(context, EntryForm(existing: existing, type: type, personId: personId, paise: paise, note: note, category: category, wishId: wishId));
 
 class EntryForm extends StatefulWidget {
-  const EntryForm({super.key, this.existing, this.type, this.personId, this.paise, this.note, this.wishId});
+  const EntryForm({super.key, this.existing, this.type, this.personId, this.paise, this.note, this.category, this.wishId});
   final Tx? existing;
   final TxType? type;
-  final String? personId, note, wishId;
+  final String? personId, note, category, wishId;
   final int? paise;
 
   @override
@@ -37,12 +38,14 @@ class _EntryFormState extends State<EntryForm> {
     },
   );
   late final _note = TextEditingController(text: _old?.note ?? widget.note);
+  late var _category = [_old?.category ?? '', widget.category ?? '', 'Other'].firstWhere((c) => c.isNotEmpty);
+  BillSplit _split = noSplit;
   String _date = '';
   String? _refused, _error;
   var _busy = false;
-  (TxType, String, String, String?, String, String)? _start;
+  Object? _start;
 
-  (TxType, String, String, String?, String, String) get _now => (_type, _amount.text, _date, _personId, _merchant.text, _note.text);
+  Object get _now => (_type, _amount.text, _date, _personId, _merchant.text, _note.text, _category, _split.friends.join(' '), _split.payer);
 
   @override
   void didChangeDependencies() {
@@ -99,6 +102,21 @@ class _EntryFormState extends State<EntryForm> {
     }
   }
 
+  Future<void> _pickCategory() async {
+    final c = await pickCategory(context, _category);
+    if (c != null && mounted) setState(() => _category = c);
+  }
+
+  Future<void> _editSplit() async {
+    final s = await editSplit(context, paise: parsePaise(_amount.text), current: _split);
+    if (s != null && mounted) {
+      setState(() {
+        _split = s;
+        _error = null;
+      });
+    }
+  }
+
   Future<void> _pickDate() async {
     final last = DateTime.parse(Scope.today(context)), now = DateTime.parse(_date);
     final d = await showDatePicker(context: context, initialDate: now.isAfter(last) ? last : now, firstDate: DateTime(2000), lastDate: last);
@@ -142,8 +160,20 @@ class _EntryFormState extends State<EntryForm> {
       merchant: _type.needsPerson ? '' : _merchant.text.trim(),
       note: _note.text.trim(),
       createdAt: _old?.createdAt ?? DateTime.now().millisecondsSinceEpoch,
+      category: _type == TxType.personal ? _category : '',
+      billPaise: _old?.billPaise,
+      billWays: _old?.billWays,
+      subscriptionId: _type == TxType.personal ? _old?.subscriptionId : null,
     );
     var entries = [draft];
+    final splitting = _type == TxType.personal && _split.friends.isNotEmpty;
+    if (splitting) {
+      entries = splitBill(draft, friends: _split.friends, payer: _split.payer, newId: data.newId);
+      if (entries.isEmpty) {
+        setState(() => _error = 'That amount is too small to split.');
+        return false;
+      }
+    }
     if (_type == TxType.repaymentReceived || _type == TxType.loanRepayment) {
       final room = repaymentRoom(data.txs, _type, _personId!, exceptId: id);
       if (paise > room) {
@@ -165,15 +195,17 @@ class _EntryFormState extends State<EntryForm> {
       }
     }
     if (!mounted) return false;
+    final others = data.txs.where((t) => t.id != id), month = Scope.today(context).substring(0, 7);
+    final alert = budgetAlert(before: spentIn(data.txs, month), after: spentIn(others.followedBy(entries), month), budget: data.budget);
+    final saved = _old != null
+        ? 'Changes saved'
+        : splitting
+        ? 'Split saved. Your share is ${rupees(entries.first.paise)}'
+        : entries.length > 1
+        ? 'Saved as two entries'
+        : 'Saved';
     data.saveTxs(entries, removeWishId: widget.wishId);
-    toast(
-      context,
-      _old != null
-          ? 'Changes saved'
-          : entries.length > 1
-          ? 'Saved as two entries'
-          : 'Saved',
-    );
+    toast(context, [saved, ?alert].join('. '));
     Navigator.pop(context);
     return true;
   }
@@ -246,6 +278,7 @@ class _EntryFormState extends State<EntryForm> {
       border: Border(bottom: BorderSide(color: Color(0x8000766C))),
     );
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4);
+    const arrow = AppIcon('right', size: 20, color: navy, stroke: 2);
     // Very large text needs the name on its own line.
     final stacked = MediaQuery.textScalerOf(context).scale(10) > 14;
     final sideLabel = ExcludeSemantics(child: Text('$side ', style: type(18.5, weight: 600)));
@@ -392,6 +425,16 @@ class _EntryFormState extends State<EntryForm> {
               ],
             ),
           ],
+          if (_type == TxType.personal) ...[
+            const SizedBox(height: 12),
+            SolidList(
+              children: [
+                RowTile(leading: const AppIcon('tag'), title: _category, sub: 'Category', end: arrow, onTap: _pickCategory),
+                if (_old == null)
+                  RowTile(leading: const AppIcon('users'), title: 'Split with friends', sub: _splitNow(data.people), end: arrow, onTap: _editSplit),
+              ],
+            ),
+          ],
           LabeledField(label: 'Note', hint: 'What was it for?', controller: _note, maxLength: 120, outlined: false),
           if (_error != null) FieldWarning(_error!),
         ],
@@ -410,6 +453,11 @@ class _EntryFormState extends State<EntryForm> {
     final fit = (width - 8) / painter.width; // room for the cursor
     painter.dispose();
     return at(fit < 1 ? 55 * fit : 55);
+  }
+
+  String _splitNow(List<Person> people) {
+    final friends = people.where((p) => _split.friends.contains(p.id)), payer = friends.where((p) => p.id == _split.payer).firstOrNull;
+    return friends.isEmpty ? 'Share the bill equally' : 'With ${joinNames(friends.map((p) => p.name))}${payer == null ? '' : '. ${payer.name} paid'}';
   }
 
   String _standingNow(List<Tx> txs, String id) {
