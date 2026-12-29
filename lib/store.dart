@@ -63,11 +63,13 @@ class AppData extends ChangeNotifier {
   DocumentReference<_Json> _doc(String kind, String id) => _home.collection(kind).doc(id);
 
   void _listen(String kind, void Function(List<QueryDocumentSnapshot<_Json>>) read) {
-    _subs.add(_home.collection(kind).snapshots().listen((s) {
-      read(s.docs);
-      _seen.add(kind);
-      notifyListeners();
-    }, onError: _fail));
+    _subs.add(
+      _home.collection(kind).snapshots().listen((s) {
+        read(s.docs);
+        _seen.add(kind);
+        notifyListeners();
+      }, onError: _fail),
+    );
   }
 
   void _watch(Future<void> write) => unawaited(write.catchError(_fail));
@@ -94,14 +96,16 @@ class AppData extends ChangeNotifier {
   }
 
   static Tx _tx(QueryDocumentSnapshot<_Json> d) => Tx(
-      id: d.id,
-      type: TxType.values.byName(d['type'] as String),
-      paise: d['paise'] as int,
-      date: d['date'] as String,
-      personId: d['personId'] as String?,
-      merchant: d['merchant'] as String,
-      note: d['note'] as String,
-      createdAt: d['createdAt'] as int);
-  static Person _person(QueryDocumentSnapshot<_Json> d) => Person(id: d.id, name: d['name'] as String, phone: d['phone'] as String, archived: d['archived'] as bool);
+    id: d.id,
+    type: TxType.values.byName(d['type'] as String),
+    paise: d['paise'] as int,
+    date: d['date'] as String,
+    personId: d['personId'] as String?,
+    merchant: d['merchant'] as String,
+    note: d['note'] as String,
+    createdAt: d['createdAt'] as int,
+  );
+  static Person _person(QueryDocumentSnapshot<_Json> d) =>
+      Person(id: d.id, name: d['name'] as String, phone: d['phone'] as String, archived: d['archived'] as bool);
   static Wish _wish(QueryDocumentSnapshot<_Json> d) => Wish(id: d.id, name: d['name'] as String, paise: d['paise'] as int);
 }

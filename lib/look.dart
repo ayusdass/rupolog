@@ -12,20 +12,22 @@ const muted = Color(0xFF4B5D70), hairline = Color(0xFFD3E0E6);
 const _tealInk = Color(0xFF00695F), _white = Color(0xFFFBFDFE);
 
 TextStyle type(double size, {int weight = 400, Color color = navy, double tight = 0, double? height}) => TextStyle(
-    fontFamily: 'Inter',
-    fontSize: size,
-    fontWeight: FontWeight.values[weight ~/ 100 - 1],
-    fontVariations: [FontVariation('wght', weight.toDouble())],
-    letterSpacing: size * tight,
-    height: height,
-    color: color);
+  fontFamily: 'Inter',
+  fontSize: size,
+  fontWeight: FontWeight.values[weight ~/ 100 - 1],
+  fontVariations: [FontVariation('wght', weight.toDouble())],
+  letterSpacing: size * tight,
+  height: height,
+  color: color,
+);
 
 ThemeData appTheme() => ThemeData(
-    fontFamily: 'Inter',
-    scaffoldBackgroundColor: mist,
-    colorScheme: ColorScheme.fromSeed(seedColor: teal, primary: teal, onSurface: navy, surface: _white, error: red),
-    splashFactory: NoSplash.splashFactory,
-    textSelectionTheme: const TextSelectionThemeData(cursorColor: teal));
+  fontFamily: 'Inter',
+  scaffoldBackgroundColor: mist,
+  colorScheme: ColorScheme.fromSeed(seedColor: teal, primary: teal, onSurface: navy, surface: _white, error: red),
+  splashFactory: NoSplash.splashFactory,
+  textSelectionTheme: const TextSelectionThemeData(cursorColor: teal),
+);
 
 class AppIcon extends StatelessWidget {
   const AppIcon(this.name, {super.key, this.size = 30, this.color = teal, this.stroke = 1.8});
@@ -35,11 +37,12 @@ class AppIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SvgPicture.string(
-      '<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="$stroke" stroke-linecap="round" stroke-linejoin="round">${iconPaths[name]}</svg>',
-      width: size,
-      height: size,
-      colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-      excludeFromSemantics: true);
+    '<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="$stroke" stroke-linecap="round" stroke-linejoin="round">${iconPaths[name]}</svg>',
+    width: size,
+    height: size,
+    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+    excludeFromSemantics: true,
+  );
 }
 
 /// Every tappable thing: a tiny press and release, and a stable touch target.
@@ -62,23 +65,27 @@ class _PressableState extends State<Pressable> {
     final still = MediaQuery.disableAnimationsOf(context);
     final body = widget.semanticLabel == null ? widget.child : ExcludeSemantics(child: widget.child);
     return Semantics(
-        button: true,
-        enabled: widget.onTap != null,
-        label: widget.semanticLabel,
-        child: AnimatedScale(
-            scale: _down && !still ? 0.98 : 1,
-            duration: still ? Duration.zero : const Duration(milliseconds: 110),
-            curve: Curves.easeOut,
-            child: Material(
-                type: MaterialType.transparency,
-                child: InkWell(
-                    onTap: widget.onTap,
-                    onHighlightChanged: (v) => setState(() => _down = v),
-                    borderRadius: BorderRadius.circular(widget.radius),
-                    highlightColor: const Color(0x14FFFFFF),
-                    hoverColor: Colors.transparent,
-                    focusColor: const Color(0x2600766C),
-                    child: body))));
+      button: true,
+      enabled: widget.onTap != null,
+      label: widget.semanticLabel,
+      child: AnimatedScale(
+        scale: _down && !still ? 0.98 : 1,
+        duration: still ? Duration.zero : const Duration(milliseconds: 110),
+        curve: Curves.easeOut,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: widget.onTap,
+            onHighlightChanged: (v) => setState(() => _down = v),
+            borderRadius: BorderRadius.circular(widget.radius),
+            highlightColor: const Color(0x14FFFFFF),
+            hoverColor: Colors.transparent,
+            focusColor: const Color(0x2600766C),
+            child: body,
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -91,7 +98,16 @@ class IconAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Pressable(
-      onTap: onTap, semanticLabel: label, radius: 24, child: SizedBox.square(dimension: 48, child: Center(child: AppIcon(icon, size: size, color: color))));
+    onTap: onTap,
+    semanticLabel: label,
+    radius: 24,
+    child: SizedBox.square(
+      dimension: 48,
+      child: Center(
+        child: AppIcon(icon, size: size, color: color),
+      ),
+    ),
+  );
 }
 
 enum PillKind { primary, plain, glass }
@@ -109,25 +125,48 @@ class PillButton extends StatelessWidget {
     final color = kind == PillKind.primary ? Colors.white : _tealInk;
     final radius = big ? 30.0 : 17.0;
     return Opacity(
-        opacity: onTap == null ? .45 : 1,
-        child: DecoratedBox(
-            decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(radius),
-                gradient: kind == PillKind.primary ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF078577), _tealInk]) : null,
-                color: switch (kind) { PillKind.primary => null, PillKind.plain => _white, PillKind.glass => const Color(0x59FFFFFF) },
-                border: kind == PillKind.glass ? Border.all(color: const Color(0xD9FFFFFF), width: 1.5) : null,
-                boxShadow: kind == PillKind.glass ? null : [BoxShadow(color: kind == PillKind.primary ? const Color(0x3800766C) : const Color(0x264B9AA8), blurRadius: 18, offset: const Offset(0, 7))]),
-            child: Pressable(
-                onTap: onTap,
-                radius: radius,
-                child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: big ? 58 : 52),
-                    child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          if (icon != null) ...[AppIcon(icon!, size: 23, color: color, stroke: 2), const SizedBox(width: 10)],
-                          Flexible(child: Text(label, textAlign: TextAlign.center, style: type(big ? 19 : 17.5, weight: 600, color: color))),
-                        ]))))));
+      opacity: onTap == null ? .45 : 1,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(radius),
+          gradient: kind == PillKind.primary
+              ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF078577), _tealInk])
+              : null,
+          color: switch (kind) {
+            PillKind.primary => null,
+            PillKind.plain => _white,
+            PillKind.glass => const Color(0x59FFFFFF),
+          },
+          border: kind == PillKind.glass ? Border.all(color: const Color(0xD9FFFFFF), width: 1.5) : null,
+          boxShadow: kind == PillKind.glass
+              ? null
+              : [BoxShadow(color: kind == PillKind.primary ? const Color(0x3800766C) : const Color(0x264B9AA8), blurRadius: 18, offset: const Offset(0, 7))],
+        ),
+        child: Pressable(
+          onTap: onTap,
+          radius: radius,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: big ? 58 : 52),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (icon != null) ...[AppIcon(icon!, size: 23, color: color, stroke: 2), const SizedBox(width: 10)],
+                  Flexible(
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: type(big ? 19 : 17.5, weight: 600, color: color),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -138,15 +177,23 @@ class GlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-      painter: const _GlassShadow(),
-      child: Container(
-          width: double.infinity,
-          padding: padding,
-          decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xD9FFFFFF), width: 1.5),
-              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x8CFFFFFF), Color(0x29FFFFFF), Color(0x40FFFFFF)], stops: [0, .55, 1])),
-          child: child));
+    painter: const _GlassShadow(),
+    child: Container(
+      width: double.infinity,
+      padding: padding,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xD9FFFFFF), width: 1.5),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0x8CFFFFFF), Color(0x29FFFFFF), Color(0x40FFFFFF)],
+          stops: [0, .55, 1],
+        ),
+      ),
+      child: child,
+    ),
+  );
 }
 
 /// A shadow only outside the card, so the glass itself stays clear.
@@ -158,7 +205,12 @@ class _GlassShadow extends CustomPainter {
     canvas
       ..save()
       ..clipPath(Path.combine(PathOperation.difference, Path()..addRect((Offset.zero & size).inflate(50)), Path()..addRRect(card)))
-      ..drawRRect(card.shift(const Offset(0, 13)), Paint()..color = const Color(0x2E3F9AA5)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 13))
+      ..drawRRect(
+        card.shift(const Offset(0, 13)),
+        Paint()
+          ..color = const Color(0x2E3F9AA5)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 13),
+      )
       ..restore();
   }
 
@@ -170,8 +222,14 @@ class _GlassShadow extends CustomPainter {
 class WavePainter extends CustomPainter {
   const WavePainter();
 
-  static Path _outer() => Path()..moveTo(150, 272)..cubicTo(215, 264, 262, 240, 284, 212)..cubicTo(312, 176, 312, 122, 393, 113);
-  static Path _inner() => Path()..moveTo(252, 290)..cubicTo(272, 262, 282, 194, 350, 191)..quadraticBezierTo(374, 191, 393, 209);
+  static Path _outer() => Path()
+    ..moveTo(150, 272)
+    ..cubicTo(215, 264, 262, 240, 284, 212)
+    ..cubicTo(312, 176, 312, 122, 393, 113);
+  static Path _inner() => Path()
+    ..moveTo(252, 290)
+    ..cubicTo(272, 262, 282, 194, 350, 191)
+    ..quadraticBezierTo(374, 191, 393, 209);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -184,20 +242,49 @@ class WavePainter extends CustomPainter {
       final box = body.getBounds(), rim = edge.getBounds();
       canvas
         ..drawPath(body, Paint()..shader = LinearGradient(begin: from, end: to, colors: colors, stops: stops).createShader(box))
-        ..drawPath(edge, Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = line
-          ..shader = const LinearGradient(colors: [Color(0x00FFFFFF), Colors.white], stops: [0, .5]).createShader(rim));
+        ..drawPath(
+          edge,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = line
+            ..shader = const LinearGradient(colors: [Color(0x00FFFFFF), Colors.white], stops: [0, .5]).createShader(rim),
+        );
     }
 
-    ribbon(_outer(), _outer()..lineTo(393, 330)..cubicTo(330, 300, 240, 290, 150, 272), Alignment.topRight, const Alignment(-.7, 1),
-        const [Color(0xFF4FD6C6), Color(0xE67FE3D8), Color(0x00BFEEEA)], const [0, .45, 1], 2);
-    ribbon(_inner(), _inner()..lineTo(393, 350)..cubicTo(350, 330, 300, 310, 252, 290), const Alignment(.5, -1), const Alignment(-.3, 1),
-        const [Color(0xFF1FB5A3), Color(0xCC6BDACD), Color(0x00C9F1EE)], const [0, .5, 1], 1.5);
+    ribbon(
+      _outer(),
+      _outer()
+        ..lineTo(393, 330)
+        ..cubicTo(330, 300, 240, 290, 150, 272),
+      Alignment.topRight,
+      const Alignment(-.7, 1),
+      const [Color(0xFF4FD6C6), Color(0xE67FE3D8), Color(0x00BFEEEA)],
+      const [0, .45, 1],
+      2,
+    );
+    ribbon(
+      _inner(),
+      _inner()
+        ..lineTo(393, 350)
+        ..cubicTo(350, 330, 300, 310, 252, 290),
+      const Alignment(.5, -1),
+      const Alignment(-.3, 1),
+      const [Color(0xFF1FB5A3), Color(0xCC6BDACD), Color(0x00C9F1EE)],
+      const [0, .5, 1],
+      1.5,
+    );
     canvas
-      ..drawRect(area, Paint()
-        ..blendMode = BlendMode.dstIn
-        ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black, Color(0x00000000)], stops: [.58, .84]).createShader(area))
+      ..drawRect(
+        area,
+        Paint()
+          ..blendMode = BlendMode.dstIn
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.black, Color(0x00000000)],
+            stops: [.58, .84],
+          ).createShader(area),
+      )
       ..restore()
       ..restore();
   }
@@ -211,19 +298,32 @@ class Backdrop extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) => DecoratedBox(
-      decoration: const BoxDecoration(
-          gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFFEEFAFD), Color(0xFFDCF4F5), Color(0xFFCDEBEE), Color(0xFFE3F4F7), Color(0xFFE6F5F9)],
-              stops: [0, .24, .42, .58, 1])),
-      child: child);
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFFEEFAFD), Color(0xFFDCF4F5), Color(0xFFCDEBEE), Color(0xFFE3F4F7), Color(0xFFE6F5F9)],
+        stops: [0, .24, .42, .58, 1],
+      ),
+    ),
+    child: child,
+  );
 }
 
 /// A screen: header, wave, content that scrolls, and an optional button that
 /// sits at the bottom when there is room.
 class AppPage extends StatelessWidget {
-  const AppPage({super.key, required this.title, required this.children, this.onTitle, this.trailing, this.back = true, this.wave = true, this.bottom, this.bottomSpace = 28});
+  const AppPage({
+    super.key,
+    required this.title,
+    required this.children,
+    this.onTitle,
+    this.trailing,
+    this.back = true,
+    this.wave = true,
+    this.bottom,
+    this.bottomSpace = 28,
+  });
   final String title;
   final VoidCallback? onTitle;
   final Widget? trailing, bottom;
@@ -233,24 +333,37 @@ class AppPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Backdrop(
-      child: SafeArea(
-          bottom: false,
-          child: LayoutBuilder(
-              builder: (context, box) => SingleChildScrollView(
-                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                  child: ConstrainedBox(
-                      constraints: BoxConstraints(minHeight: box.maxHeight),
-                      child: CustomPaint(
-                          painter: wave ? const WavePainter() : null,
-                          child: Padding(
-                              padding: EdgeInsets.fromLTRB(16, 0, 16, bottomSpace + MediaQuery.paddingOf(context).bottom),
-                              child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                                Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                                  PageHeader(title: title, onTitle: onTitle, trailing: trailing, back: back),
-                                  ...children,
-                                ]),
-                                if (bottom != null) Padding(padding: const EdgeInsets.only(top: 26), child: bottom),
-                              ]))))))));
+    child: SafeArea(
+      bottom: false,
+      child: LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: box.maxHeight),
+            child: CustomPaint(
+              painter: wave ? const WavePainter() : null,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(16, 0, 16, bottomSpace + MediaQuery.paddingOf(context).bottom),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        PageHeader(title: title, onTitle: onTitle, trailing: trailing, back: back),
+                        ...children,
+                      ],
+                    ),
+                    if (bottom != null) Padding(padding: const EdgeInsets.only(top: 26), child: bottom),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class PageHeader extends StatelessWidget {
@@ -264,24 +377,39 @@ class PageHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Text(title, style: type(back ? (title.length > 16 ? 25 : 32) : 34, weight: 700, tight: -.03, height: 1.1));
     return ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 84),
-        child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: back ? 0 : 6, vertical: 10),
-            child: Row(children: [
-              if (back) ...[IconAction('back', label: 'Back', color: navy, onTap: () => Navigator.maybePop(context)), const SizedBox(width: 4)],
-              Expanded(
-                  child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: onTitle == null
-                          ? Semantics(header: true, child: text)
-                          : Pressable(
-                              onTap: onTitle,
-                              semanticLabel: '$title. Switch between money out and money in',
-                              child: ConstrainedBox(
-                                  constraints: const BoxConstraints(minHeight: 48),
-                                  child: Row(mainAxisSize: MainAxisSize.min, children: [Flexible(child: text), const SizedBox(width: 8), const AppIcon('chev', size: 22, color: navy, stroke: 2.4)]))))),
-              ?trailing,
-            ])));
+      constraints: const BoxConstraints(minHeight: 84),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: back ? 0 : 6, vertical: 10),
+        child: Row(
+          children: [
+            if (back) ...[IconAction('back', label: 'Back', color: navy, onTap: () => Navigator.maybePop(context)), const SizedBox(width: 4)],
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: onTitle == null
+                    ? Semantics(header: true, child: text)
+                    : Pressable(
+                        onTap: onTitle,
+                        semanticLabel: '$title. Switch between money out and money in',
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(child: text),
+                              const SizedBox(width: 8),
+                              const AppIcon('chev', size: 22, color: navy, stroke: 2.4),
+                            ],
+                          ),
+                        ),
+                      ),
+              ),
+            ),
+            ?trailing,
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -291,10 +419,19 @@ class SectionTitle extends StatelessWidget {
   final Widget? trailing;
   @override
   Widget build(BuildContext context) => Padding(
-      padding: const EdgeInsets.fromLTRB(6, 20, 4, 8),
-      child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Row(children: [Expanded(child: Semantics(header: true, child: Text(text, style: type(23, weight: 700, tight: -.02)))), ?trailing])));
+    padding: const EdgeInsets.fromLTRB(6, 20, 4, 8),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(header: true, child: Text(text, style: type(23, weight: 700, tight: -.02))),
+          ),
+          ?trailing,
+        ],
+      ),
+    ),
+  );
 }
 
 /// Solid, readable rows on white. [bleed] runs edge to edge, as on Home.
@@ -305,18 +442,29 @@ class SolidList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rows = Column(children: [
-      for (final (i, c) in children.indexed) ...[if (i > 0) const Divider(height: 1, thickness: 1, color: hairline), c],
-    ]);
+    final rows = Column(
+      children: [
+        for (final (i, c) in children.indexed) ...[if (i > 0) const Divider(height: 1, thickness: 1, color: hairline), c],
+      ],
+    );
     if (!bleed) {
       return DecoratedBox(
-          decoration: BoxDecoration(color: _white, borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: Color(0x1F4B9AA8), blurRadius: 20, offset: Offset(0, 8))]),
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 15), child: rows));
+        decoration: BoxDecoration(
+          color: _white,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: const [BoxShadow(color: Color(0x1F4B9AA8), blurRadius: 20, offset: Offset(0, 8))],
+        ),
+        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 15), child: rows),
+      );
     }
     final wide = MediaQuery.sizeOf(context).width;
     return SizedBox(
-        width: double.infinity,
-        child: CustomPaint(painter: _Bleed(wide), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: rows)));
+      width: double.infinity,
+      child: CustomPaint(
+        painter: _Bleed(wide),
+        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: rows),
+      ),
+    );
   }
 }
 
@@ -339,29 +487,49 @@ class RowTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final row = ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 65),
-        child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(children: [
-              if (leading != null) ...[leading!, const SizedBox(width: 18)],
-              Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, maxLines: 3, overflow: TextOverflow.ellipsis, style: type(17.5, weight: 600)),
-                if (sub?.isNotEmpty ?? false) Text(sub!, maxLines: 3, overflow: TextOverflow.ellipsis, style: type(14.5, color: muted, height: 1.35)),
-              ])),
-              if (amount != null)
-                Padding(
-                    padding: const EdgeInsets.only(left: 10),
-                    child: ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .4),
-                        child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                              Text(amount!, style: type(17.5, weight: 600)),
-                              if (amountSub != null) Text(amountSub!, style: type(14.5, color: muted, height: 1.35)),
-                            ])))),
-              ?end,
-            ])));
+      constraints: const BoxConstraints(minHeight: 65),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            if (leading != null) ...[leading!, const SizedBox(width: 18)],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, maxLines: 3, overflow: TextOverflow.ellipsis, style: type(17.5, weight: 600)),
+                  if (sub?.isNotEmpty ?? false)
+                    Text(
+                      sub!,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: type(14.5, color: muted, height: 1.35),
+                    ),
+                ],
+              ),
+            ),
+            if (amount != null)
+              Padding(
+                padding: const EdgeInsets.only(left: 10),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .4),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(amount!, style: type(17.5, weight: 600)),
+                        if (amountSub != null) Text(amountSub!, style: type(14.5, color: muted, height: 1.35)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ?end,
+          ],
+        ),
+      ),
+    );
     return onTap == null ? row : Pressable(onTap: onTap, semanticLabel: label, child: row);
   }
 }
@@ -372,12 +540,18 @@ class Avatar extends StatelessWidget {
   final double size;
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-      child: Container(
-          width: size,
-          height: size,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(color: Color(0xFFBFE9E4), shape: BoxShape.circle),
-          child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(), textScaler: TextScaler.noScaling, style: type(size * .45, weight: 600, color: const Color(0xFF005F57)))));
+    child: Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(color: Color(0xFFBFE9E4), shape: BoxShape.circle),
+      child: Text(
+        name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+        textScaler: TextScaler.noScaling,
+        style: type(size * .45, weight: 600, color: const Color(0xFF005F57)),
+      ),
+    ),
+  );
 }
 
 /// One choice in a list of options.
@@ -389,18 +563,25 @@ class OptionRow extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Semantics(
-      inMutuallyExclusiveGroup: true,
-      checked: selected,
-      child: RowTile(
-          title: label,
-          sub: sub,
-          leading: icon == null ? null : AppIcon(icon!),
-          onTap: onTap,
-          end: Container(
-              width: 24,
-              height: 24,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: selected ? teal : null, border: Border.all(color: selected ? teal : const Color(0xFF7E8E9B), width: 1.6)),
-              child: selected ? const Center(child: AppIcon('check', size: 16, color: Colors.white, stroke: 2.6)) : null)));
+    inMutuallyExclusiveGroup: true,
+    checked: selected,
+    child: RowTile(
+      title: label,
+      sub: sub,
+      leading: icon == null ? null : AppIcon(icon!),
+      onTap: onTap,
+      end: Container(
+        width: 24,
+        height: 24,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: selected ? teal : null,
+          border: Border.all(color: selected ? teal : const Color(0xFF7E8E9B), width: 1.6),
+        ),
+        child: selected ? const Center(child: AppIcon('check', size: 16, color: Colors.white, stroke: 2.6)) : null,
+      ),
+    ),
+  );
 }
 
 /// A red message, announced as soon as it appears.
@@ -409,17 +590,34 @@ class FieldWarning extends StatelessWidget {
   final String text;
   @override
   Widget build(BuildContext context) => Semantics(
-      liveRegion: true,
-      child: Container(
-          width: double.infinity,
-          margin: const EdgeInsets.only(top: 8),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          decoration: BoxDecoration(color: const Color(0xFFFFF5F4), borderRadius: BorderRadius.circular(12), border: Border.all(color: red, width: 1.5)),
-          child: Text(text, style: type(15, weight: 600, color: red))));
+    liveRegion: true,
+    child: Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF5F4),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: red, width: 1.5),
+      ),
+      child: Text(text, style: type(15, weight: 600, color: red)),
+    ),
+  );
 }
 
 class LabeledField extends StatelessWidget {
-  const LabeledField({super.key, required this.label, required this.controller, this.hint, this.keyboard, this.maxLength = 60, this.formatters, this.warning, this.onChanged, this.autofocus = false});
+  const LabeledField({
+    super.key,
+    required this.label,
+    required this.controller,
+    this.hint,
+    this.keyboard,
+    this.maxLength = 60,
+    this.formatters,
+    this.warning,
+    this.onChanged,
+    this.autofocus = false,
+  });
   final String label;
   final String? hint, warning;
   final TextEditingController controller;
@@ -431,69 +629,122 @@ class LabeledField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        ExcludeSemantics(child: Padding(padding: const EdgeInsets.only(left: 4, bottom: 8), child: Text(label, style: type(16, color: muted)))),
+    padding: const EdgeInsets.only(top: 16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ExcludeSemantics(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 8),
+            child: Text(label, style: type(16, color: muted)),
+          ),
+        ),
         Semantics(
-            label: label,
-            child: TextField(
-                controller: controller,
-                autofocus: autofocus,
-                keyboardType: keyboard,
-                onChanged: onChanged,
-                textCapitalization: keyboard == null ? TextCapitalization.sentences : TextCapitalization.none,
-                inputFormatters: [...?formatters, LengthLimitingTextInputFormatter(maxLength)],
-                style: type(17),
-                decoration: InputDecoration(
-                    hintText: hint,
-                    hintStyle: type(17, color: const Color(0xFF5F7283)),
-                    filled: true,
-                    fillColor: _white,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFB9CCD4))),
-                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: teal, width: 2))))),
+          label: label,
+          child: TextField(
+            controller: controller,
+            autofocus: autofocus,
+            keyboardType: keyboard,
+            onChanged: onChanged,
+            textCapitalization: keyboard == null ? TextCapitalization.sentences : TextCapitalization.none,
+            inputFormatters: [...?formatters, LengthLimitingTextInputFormatter(maxLength)],
+            style: type(17),
+            decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: type(17, color: const Color(0xFF5F7283)),
+              filled: true,
+              fillColor: _white,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: const BorderSide(color: Color(0xFFB9CCD4)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: const BorderSide(color: teal, width: 2),
+              ),
+            ),
+          ),
+        ),
         if (warning != null) FieldWarning(warning!),
-      ]));
+      ],
+    ),
+  );
 }
 
 /// A panel from the bottom of the screen. Swiping it away means Cancel.
-Future<T?> showSheet<T>(BuildContext context, {required String title, String? text, required List<Widget> Function(BuildContext context, StateSetter setState) children}) => showModalBottomSheet<T>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: const Color(0xFFF6FBFC),
-    barrierColor: const Color(0x5910233D),
-    sheetAnimationStyle: MediaQuery.disableAnimationsOf(context) ? AnimationStyle.noAnimation : const AnimationStyle(duration: Duration(milliseconds: 240)),
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
-    builder: (context) => StatefulBuilder(
-        builder: (context, setState) => SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(20, 24, 20, 24 + MediaQuery.viewInsetsOf(context).bottom + MediaQuery.paddingOf(context).bottom),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Semantics(header: true, child: Text(title, style: type(23, weight: 700, tight: -.02))),
-              if (text != null) Padding(padding: const EdgeInsets.only(top: 6, bottom: 10), child: Text(text, style: type(16, color: muted, height: 1.4))),
-              ...children(context, setState),
-            ]))));
+Future<T?> showSheet<T>(
+  BuildContext context, {
+  required String title,
+  String? text,
+  required List<Widget> Function(BuildContext context, StateSetter setState) children,
+}) => showModalBottomSheet<T>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  backgroundColor: const Color(0xFFF6FBFC),
+  barrierColor: const Color(0x5910233D),
+  sheetAnimationStyle: MediaQuery.disableAnimationsOf(context) ? AnimationStyle.noAnimation : const AnimationStyle(duration: Duration(milliseconds: 240)),
+  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+  builder: (context) => StatefulBuilder(
+    builder: (context, setState) => SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(20, 24, 20, 24 + MediaQuery.viewInsetsOf(context).bottom + MediaQuery.paddingOf(context).bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(header: true, child: Text(title, style: type(23, weight: 700, tight: -.02))),
+          if (text != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 10),
+              child: Text(text, style: type(16, color: muted, height: 1.4)),
+            ),
+          ...children(context, setState),
+        ],
+      ),
+    ),
+  ),
+);
 
 /// A question with one action and a way out. True only when confirmed.
-Future<bool> confirm(BuildContext context, {required String title, String? text, required String yes, String no = 'Cancel', List<Widget> extra = const []}) async =>
-    await showSheet<bool>(context, title: title, text: text, children: (context, _) => [
-          ...extra,
-          const SizedBox(height: 10),
-          PillButton(label: yes, onTap: () => Navigator.pop(context, true)),
-          const SizedBox(height: 10),
-          PillButton(label: no, kind: PillKind.plain, onTap: () => Navigator.pop(context, false)),
-        ]) ??
+Future<bool> confirm(
+  BuildContext context, {
+  required String title,
+  String? text,
+  required String yes,
+  String no = 'Cancel',
+  List<Widget> extra = const [],
+}) async =>
+    await showSheet<bool>(
+      context,
+      title: title,
+      text: text,
+      children: (context, _) => [
+        ...extra,
+        const SizedBox(height: 10),
+        PillButton(label: yes, onTap: () => Navigator.pop(context, true)),
+        const SizedBox(height: 10),
+        PillButton(label: no, kind: PillKind.plain, onTap: () => Navigator.pop(context, false)),
+      ],
+    ) ??
     false;
 
 void toast(BuildContext context, String text) => ScaffoldMessenger.of(context)
   ..hideCurrentSnackBar()
-  ..showSnackBar(SnackBar(
-      content: Text(text, textAlign: TextAlign.center, style: type(15, color: Colors.white)),
+  ..showSnackBar(
+    SnackBar(
+      content: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: type(15, color: Colors.white),
+      ),
       behavior: SnackBarBehavior.floating,
       backgroundColor: navy,
       margin: const EdgeInsets.fromLTRB(40, 0, 40, 96),
       shape: const StadiumBorder(),
-      duration: const Duration(milliseconds: 2400)));
+      duration: const Duration(milliseconds: 2400),
+    ),
+  );
 
 /// The floating glass dock with its separate + button.
 class Dock extends StatelessWidget {
@@ -506,57 +757,100 @@ class Dock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final still = MediaQuery.disableAnimationsOf(context);
-    return Row(children: [
-      Expanded(
+    return Row(
+      children: [
+        Expanded(
           child: DecoratedBox(
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(36), boxShadow: const [BoxShadow(color: Color(0x2E3F9AA5), blurRadius: 24, offset: Offset(0, 10))]),
-              child: ClipRRect(
-                  borderRadius: BorderRadius.circular(36),
-                  child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                      child: Container(
-                          height: 70,
-                          padding: const EdgeInsets.all(5),
-                          decoration: BoxDecoration(color: const Color(0xC2E9F8FA), borderRadius: BorderRadius.circular(36), border: Border.all(color: const Color(0xE6FFFFFF), width: 1.5)),
-                          child: Stack(children: [
-                            AnimatedAlign(
-                                alignment: Alignment(-1 + index * 2 / (tabs.length - 1), 0),
-                                duration: still ? Duration.zero : const Duration(milliseconds: 260),
-                                curve: Curves.easeOutCubic,
-                                child: FractionallySizedBox(
-                                    widthFactor: 1 / tabs.length,
-                                    heightFactor: 1,
-                                    child: DecoratedBox(decoration: BoxDecoration(color: const Color(0x66FFFFFF), borderRadius: BorderRadius.circular(30))))),
-                            Row(children: [
-                              for (final (i, (icon, label)) in tabs.indexed)
-                                Expanded(
-                                    child: MergeSemantics(
-                                        child: Semantics(
-                                            selected: i == index,
-                                            child: Pressable(
-                                                onTap: () => onTab(i),
-                                                radius: 30,
-                                                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                                  AppIcon(icon, size: 26, stroke: 1.7, color: i == index ? teal : const Color(0xFF33475A)),
-                                                  const SizedBox(height: 3),
-                                                  Padding(
-                                                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                                                      child: FittedBox(
-                                                          fit: BoxFit.scaleDown,
-                                                          child: Text(label, maxLines: 1, textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3), style: type(13, weight: i == index ? 600 : 500, color: i == index ? teal : const Color(0xFF33475A))))),
-                                                ]))))),
-                            ]),
-                          ])))))),
-      const SizedBox(width: 9),
-      Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(36),
+              boxShadow: const [BoxShadow(color: Color(0x2E3F9AA5), blurRadius: 24, offset: Offset(0, 10))],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(36),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                child: Container(
+                  height: 70,
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xC2E9F8FA),
+                    borderRadius: BorderRadius.circular(36),
+                    border: Border.all(color: const Color(0xE6FFFFFF), width: 1.5),
+                  ),
+                  child: Stack(
+                    children: [
+                      AnimatedAlign(
+                        alignment: Alignment(-1 + index * 2 / (tabs.length - 1), 0),
+                        duration: still ? Duration.zero : const Duration(milliseconds: 260),
+                        curve: Curves.easeOutCubic,
+                        child: FractionallySizedBox(
+                          widthFactor: 1 / tabs.length,
+                          heightFactor: 1,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(color: const Color(0x66FFFFFF), borderRadius: BorderRadius.circular(30)),
+                          ),
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          for (final (i, (icon, label)) in tabs.indexed)
+                            Expanded(
+                              child: MergeSemantics(
+                                child: Semantics(
+                                  selected: i == index,
+                                  child: Pressable(
+                                    onTap: () => onTab(i),
+                                    radius: 30,
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        AppIcon(icon, size: 26, stroke: 1.7, color: i == index ? teal : const Color(0xFF33475A)),
+                                        const SizedBox(height: 3),
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: Text(
+                                              label,
+                                              maxLines: 1,
+                                              textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+                                              style: type(13, weight: i == index ? 600 : 500, color: i == index ? teal : const Color(0xFF33475A)),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 9),
+        Container(
           width: 66,
           height: 66,
           decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const RadialGradient(center: Alignment(-.3, -.5), radius: .9, colors: [Color(0xFF19A08F), teal, Color(0xFF005A52)], stops: [0, .5, 1]),
-              border: Border.all(color: const Color(0xFFD3F4F0), width: 2.5),
-              boxShadow: const [BoxShadow(color: Color(0x4D00766C), blurRadius: 20, offset: Offset(0, 8))]),
-          child: Pressable(onTap: onAdd, semanticLabel: 'Add transaction', radius: 33, child: const Center(child: AppIcon('plus', color: Colors.white)))),
-    ]);
+            shape: BoxShape.circle,
+            gradient: const RadialGradient(center: Alignment(-.3, -.5), radius: .9, colors: [Color(0xFF19A08F), teal, Color(0xFF005A52)], stops: [0, .5, 1]),
+            border: Border.all(color: const Color(0xFFD3F4F0), width: 2.5),
+            boxShadow: const [BoxShadow(color: Color(0x4D00766C), blurRadius: 20, offset: Offset(0, 8))],
+          ),
+          child: Pressable(
+            onTap: onAdd,
+            semanticLabel: 'Add transaction',
+            radius: 33,
+            child: const Center(child: AppIcon('plus', color: Colors.white)),
+          ),
+        ),
+      ],
+    );
   }
 }

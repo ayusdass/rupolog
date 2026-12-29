@@ -17,7 +17,16 @@ enum TxType {
 }
 
 class Tx {
-  const Tx({required this.id, required this.type, required this.paise, required this.date, required this.createdAt, this.personId, this.merchant = '', this.note = ''});
+  const Tx({
+    required this.id,
+    required this.type,
+    required this.paise,
+    required this.date,
+    required this.createdAt,
+    this.personId,
+    this.merchant = '',
+    this.note = '',
+  });
   final String id;
   final TxType type;
   final int paise;
@@ -44,8 +53,7 @@ class Wish {
 int balanceOf(Iterable<Tx> txs, String personId, {String? exceptId}) =>
     txs.fold(0, (sum, t) => t.personId == personId && t.id != exceptId ? sum + t.type.sign * t.paise : sum);
 
-int spentIn(Iterable<Tx> txs, String month) =>
-    txs.fold(0, (sum, t) => t.type == TxType.personal && t.date.startsWith(month) ? sum + t.paise : sum);
+int spentIn(Iterable<Tx> txs, String month) => txs.fold(0, (sum, t) => t.type == TxType.personal && t.date.startsWith(month) ? sum + t.paise : sum);
 
 Map<String, int> _balances(Iterable<Tx> txs) {
   final all = <String, int>{};
@@ -83,12 +91,12 @@ List<({Tx loan, int left})> openLoans(Iterable<Tx> txs, String personId) {
 }
 
 /// The most a repayment can be before it would push the balance through zero.
-int repaymentRoom(Iterable<Tx> txs, TxType type, String personId, {String? exceptId}) =>
-    max(0, -type.sign * balanceOf(txs, personId, exceptId: exceptId));
+int repaymentRoom(Iterable<Tx> txs, TxType type, String personId, {String? exceptId}) => max(0, -type.sign * balanceOf(txs, personId, exceptId: exceptId));
 
 /// Settles the balance with [draft] and records the rest as a new debt.
 List<Tx> splitOverpayment(Tx draft, int room, String excessId) {
-  Tx copy(String id, TxType type, int paise) => Tx(id: id, type: type, paise: paise, date: draft.date, personId: draft.personId, note: draft.note, createdAt: draft.createdAt);
+  Tx copy(String id, TxType type, int paise) =>
+      Tx(id: id, type: type, paise: paise, date: draft.date, personId: draft.personId, note: draft.note, createdAt: draft.createdAt);
   final excess = draft.type == TxType.repaymentReceived ? TxType.borrowed : TxType.lent;
   if (room == 0) return [copy(draft.id, excess, draft.paise)];
   return [copy(draft.id, draft.type, room), copy(excessId, excess, draft.paise - room)];

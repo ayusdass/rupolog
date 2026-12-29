@@ -1,0 +1,60 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../app.dart';
+import '../ledger.dart';
+import '../look.dart';
+import '../money.dart';
+import 'common.dart';
+import 'entry_form.dart';
+
+class TransactionScreen extends StatelessWidget {
+  const TransactionScreen(this.id, {super.key});
+  final String id;
+
+  @override
+  Widget build(BuildContext context) {
+    final data = Scope.of(context), tx = data.txs.where((t) => t.id == id).firstOrNull;
+    if (tx == null) return const AppPage(title: 'Transaction', children: [EmptyNote('This transaction was deleted.')]);
+    final person = data.person(tx.personId), who = person?.name ?? tx.merchant;
+    Future<void> edit() async {
+      final deleted = await openEntry(context, existing: tx);
+      if (deleted == true && context.mounted) Navigator.pop(context);
+    }
+
+    return AppPage(
+      title: 'Transaction',
+      trailing: IconAction('pen', label: 'Edit transaction', onTap: edit),
+      bottom: PillButton(label: 'Edit', big: true, onTap: edit),
+      children: [
+        GlassCard(
+          padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(who.isEmpty ? tx.type.label : '${tx.type.incoming ? 'Received from' : 'Paid to'} $who', style: type(18.5, weight: 600)),
+              BigAmount(rupees(tx.paise)),
+              Text(
+                dayLabel(tx.date, today: Scope.today(context)),
+                style: type(15.5, color: muted),
+              ),
+            ],
+          ),
+        ),
+        const SectionTitle('Details'),
+        SolidList(
+          children: [
+            RowTile(leading: AppIcon(typeIcon(tx.type)), title: tx.type.label, sub: 'Payment type'),
+            if (tx.note.isNotEmpty) RowTile(leading: const AppIcon('pen'), title: tx.note, sub: 'Note'),
+            if (person != null) PersonRow(person),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+String typeIcon(TxType t) => switch (t) {
+  TxType.personal => 'bag',
+  TxType.lent || TxType.borrowed => 'users',
+  _ => 'coins',
+};
