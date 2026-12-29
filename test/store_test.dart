@@ -120,4 +120,14 @@ void main() {
     await pumpEventQueue();
     expect((a.txs.single.paise, a.subscriptions.single.next), (450, '2027-01-30'));
   });
+
+  test('the budget and UPI ID do not erase each other, and stay in one account', () async {
+    a.saveBudget(500);
+    a.saveUpi('me@bank');
+    a.saveBudget(700);
+    final b = AppData(db, 'B');
+    await pumpEventQueue();
+    expect((a.budget, a.upi, b.budget, b.upi), (700, 'me@bank', 0, ''));
+    b.dispose();
+  });
 }

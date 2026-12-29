@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:expensetracker/ledger.dart';
 import 'package:expensetracker/look.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -109,5 +111,54 @@ void main() {
     await t.tapOn('Save');
     expect(find.text('Restore from archive'), findsOneWidget);
     expect((d.person('neha')!.name, d.person('neha')!.archived), ('Neha S', true));
+  });
+
+  testWidgets('a phone contact fills the form to check before saving', (t) async {
+    final device = FakeDevice()..contact = (name: 'Ananya Rao', phone: '(98555) 02001');
+    final d = await pumpApp(t, people: [], device: device);
+    await t.tab('People');
+    await t.tapLabel('Add person');
+    await t.tapOn('Choose from phone contacts');
+    expect(find.text('Ananya Rao'), findsOneWidget);
+    expect(d.people, isEmpty);
+    await t.tapOn(find.widgetWithText(PillButton, 'Add person'));
+    expect((d.people.single.name, d.people.single.phone), ('Ananya Rao', '98555 02001'));
+  });
+
+  testWidgets('backing out of contacts keeps what was typed, and trouble is explained', (t) async {
+    final device = FakeDevice();
+    await pumpApp(t, people: [], device: device);
+    await t.tab('People');
+    await t.tapLabel('Add person');
+    await t.fill('Name', 'Dev');
+    await t.tapOn('Choose from phone contacts');
+    expect(find.text('Dev'), findsOneWidget);
+    expect(find.text('No contact came back. If you picked someone, please try once more.'), findsOneWidget);
+    device.contactFails = true;
+    await t.tapOn('Choose from phone contacts');
+    expect(find.text('That contact could not be read. Type the name instead.'), findsOneWidget);
+    device
+      ..contactFails = false
+      ..contact = (name: 'Sana', phone: '');
+    await t.tapOn('Choose from phone contacts');
+    expect(find.textContaining('came back'), findsNothing);
+    expect(find.text('Sana'), findsOneWidget);
+    await t.fill('Name', 'Dev');
+    expect(find.text('Dev'), findsOneWidget);
+  });
+
+  testWidgets('a double tap opens the contact picker once', (t) async {
+    final device = FakeDevice()
+      ..picking = Completer()
+      ..contact = (name: 'Tom', phone: '+44 (0)20 7946 0958');
+    await pumpApp(t, people: [], device: device);
+    await t.tab('People');
+    await t.tapLabel('Add person');
+    await t.tapOn('Choose from phone contacts');
+    await t.tapOn('Choose from phone contacts');
+    expect(device.picks, 1);
+    device.picking!.complete();
+    await t.pumpAndSettle();
+    expect(find.text('+44 20 7946 0958'), findsOneWidget);
   });
 }

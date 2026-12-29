@@ -20,4 +20,6 @@ const iconPaths = {
   'loop': '<path d="M4 11a8 8 0 0 1 14-4.500L20 8.500M20 4v4.500h-4.500M20 13a8 8 0 0 1-14 4.500L4 15.500M4 20v-4.500h4.500"/>',
   'goal': '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12h.01"/>',
   'warn': '<path d="M12 3.500l9.500 16.500h-19zM12 10v4.500M12 17.300h.01"/>',
+  'lock': '<rect x="4.500" y="10.500" width="15" height="10.500" rx="3"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3"/>',
+  'upi': '<rect x="3" y="5.500" width="18" height="13" rx="3"/><path d="M3 10h18M7 14.500h4"/>',
 };

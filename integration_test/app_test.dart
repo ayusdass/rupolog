@@ -1,5 +1,7 @@
 import 'package:expensetracker/app.dart';
+import 'package:expensetracker/device.dart';
 import 'package:expensetracker/ledger.dart';
+import 'package:expensetracker/lock.dart';
 import 'package:expensetracker/look.dart';
 import 'package:expensetracker/main.dart' as app;
 import 'package:expensetracker/store.dart';
@@ -13,6 +15,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('lend, repay, edit, buy and reopen', (t) async {
+    final device = PhoneDevice();
     var data = await app.connect();
     Future<void> settle() => t.pumpAndSettle(const Duration(milliseconds: 50), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 20));
     Future<void> tapOn(Finder f) async {
@@ -42,7 +45,7 @@ void main() {
 
     Future<void> tab(String name) => tapOn(find.descendant(of: find.byType(Dock), matching: find.text(name)));
     Future<void> start(AppData data) async {
-      await t.pumpWidget(ExpenseApp(key: UniqueKey(), data: data, today: () => '2026-12-29'));
+      await t.pumpWidget(ExpenseApp(key: UniqueKey(), data: data, today: () => '2026-12-29', device: device, lock: AppLock(device, const LockSetting())));
       for (var i = 0; i < 100 && !data.loaded; i++) {
         await t.pump(const Duration(milliseconds: 100));
       }

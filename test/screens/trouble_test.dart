@@ -1,5 +1,7 @@
 import 'package:expensetracker/app.dart';
+import 'package:expensetracker/device.dart';
 import 'package:expensetracker/ledger.dart';
+import 'package:expensetracker/lock.dart';
 import 'package:expensetracker/store.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,7 +17,7 @@ void main() {
     await bad.set(broken);
     final data = AppData(db, 'A');
     addTearDown(data.dispose);
-    await t.pumpWidget(ExpenseApp(data: data, today: () => '2026-12-29'));
+    await t.pumpWidget(ExpenseApp(data: data, today: () => '2026-12-29', device: FakeDevice(), lock: AppLock(FakeDevice(), const LockSetting())));
     await t.pumpAndSettle();
     expect(find.text('Your records could not be loaded.'), findsOneWidget);
     expect(find.text('Overview'), findsNothing);
@@ -35,7 +37,7 @@ void main() {
     final db = FakeFirebaseFirestore(), bad = db.doc('users/A/transactions/bad');
     final data = AppData(db, 'A')..savePerson(const Person(id: 'p', name: 'Rahul'));
     addTearDown(data.dispose);
-    await t.pumpWidget(ExpenseApp(data: data, today: () => '2026-12-29'));
+    await t.pumpWidget(ExpenseApp(data: data, today: () => '2026-12-29', device: FakeDevice(), lock: AppLock(FakeDevice(), const LockSetting())));
     await t.pumpAndSettle();
     await t.tab('People');
     await t.tapOn('Rahul');

@@ -26,6 +26,10 @@ ThemeData appTheme() => ThemeData(
   scaffoldBackgroundColor: mist,
   colorScheme: ColorScheme.fromSeed(seedColor: teal, primary: teal, onSurface: navy, surface: _white, error: red),
   splashFactory: NoSplash.splashFactory,
+  // Android's default follows a back swipe even under the lock screen.
+  pageTransitionsTheme: PageTransitionsTheme(
+    builders: {...const PageTransitionsTheme().builders, TargetPlatform.android: const FadeForwardsPageTransitionsBuilder()},
+  ),
   textSelectionTheme: const TextSelectionThemeData(cursorColor: teal),
 );
 
@@ -622,6 +626,7 @@ class LabeledField extends StatelessWidget {
     this.onChanged,
     this.autofocus = false,
     this.outlined = true,
+    this.lines = 1,
   });
   final String label;
   final String? hint, warning;
@@ -634,6 +639,7 @@ class LabeledField extends StatelessWidget {
 
   /// Needed on white panels; the Add expense screen has none in the design.
   final bool outlined;
+  final int lines;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -653,6 +659,8 @@ class LabeledField extends StatelessWidget {
             controller: controller,
             autofocus: autofocus,
             keyboardType: keyboard,
+            minLines: 1,
+            maxLines: lines,
             onChanged: onChanged,
             textCapitalization: keyboard == null ? TextCapitalization.sentences : TextCapitalization.none,
             inputFormatters: [...?formatters, LengthLimitingTextInputFormatter(maxLength)],
@@ -865,4 +873,37 @@ class Dock extends StatelessWidget {
       ],
     );
   }
+}
+
+/// A setting that is on or off.
+class SwitchRow extends StatelessWidget {
+  const SwitchRow({super.key, required this.label, required this.on, required this.onTap, this.sub, this.icon});
+  final String label;
+  final String? sub, icon;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    toggled: on,
+    child: RowTile(
+      title: label,
+      sub: sub,
+      leading: icon == null ? null : AppIcon(icon!),
+      onTap: onTap,
+      end: AnimatedContainer(
+        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 150),
+        width: 50,
+        height: 30,
+        margin: const EdgeInsets.only(left: 10),
+        padding: const EdgeInsets.all(3),
+        alignment: on ? Alignment.centerRight : Alignment.centerLeft,
+        decoration: BoxDecoration(color: on ? teal : const Color(0xFF7A8A97), borderRadius: BorderRadius.circular(16)),
+        child: const DecoratedBox(
+          decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+          child: SizedBox.square(dimension: 24),
+        ),
+      ),
+    ),
+  );
 }
