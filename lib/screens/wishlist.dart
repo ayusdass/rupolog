@@ -1,0 +1,112 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../app.dart';
+import '../ledger.dart';
+import '../look.dart';
+import '../money.dart';
+import 'common.dart';
+import 'entry_form.dart';
+
+class WishlistScreen extends StatelessWidget {
+  const WishlistScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final wishes = Scope.of(context).wishes;
+    return AppPage(
+      title: 'Wishlist',
+      back: false,
+      bottomSpace: dockSpace,
+      bottom: PillButton(label: 'Add item', icon: 'plus', kind: PillKind.glass, big: true, onTap: () => _edit(context)),
+      children: [
+        GlassCard(
+          padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Planned to buy', style: type(18.5, weight: 600)),
+              BigAmount(rupees(wishes.fold(0, (a, w) => a + w.paise)), size: 47),
+              Text('Not counted in your spending', style: type(15.5, color: muted)),
+            ],
+          ),
+        ),
+        const SectionTitle('Items'),
+        if (wishes.isEmpty)
+          const EmptyNote('Add something you want to buy later.')
+        else
+          SolidList(
+            children: [
+              for (final w in wishes) RowTile(leading: const AppIcon('heart'), title: w.name, amount: rupees(w.paise), onTap: () => _edit(context, w)),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+Future<void> _edit(BuildContext context, [Wish? wish]) async {
+  final data = Scope.read(context);
+  final name = TextEditingController(text: wish?.name), price = TextEditingController(text: wish == null ? '' : plain(wish.paise));
+  String? nameError, priceError;
+  final bought = await showSheet<bool>(
+    context,
+    title: wish?.name ?? 'Add to wishlist',
+    children: (context, setState) {
+      void save() {
+        final n = name.text.trim(), p = parsePaise(price.text);
+        if (n.isEmpty || p == null) {
+          return setState(() {
+            nameError = n.isEmpty ? 'Enter what you want to buy.' : null;
+            priceError = p == null ? 'Enter a price above ₹0.' : null;
+          });
+        }
+        data.saveWish(Wish(id: wish?.id ?? data.newId(), name: n, paise: p));
+        Navigator.pop(context);
+      }
+
+      return [
+        if (wish != null) ...[
+          const SizedBox(height: 10),
+          PillButton(label: 'I bought it', icon: 'bag', onTap: () => Navigator.pop(context, true)),
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text('This opens Add expense, filled in for you.', style: type(14.5, color: muted)),
+          ),
+        ],
+        LabeledField(
+          label: 'What do you want to buy?',
+          hint: 'Jeans',
+          controller: name,
+          warning: nameError,
+          onChanged: (_) => nameError == null ? null : setState(() => nameError = null),
+        ),
+        LabeledField(
+          label: 'Price in rupees',
+          hint: '0',
+          controller: price,
+          keyboard: const TextInputType.numberWithOptions(decimal: true),
+          warning: priceError,
+          formatters: [AmountFormatter((m) => m == priceError ? null : setState(() => priceError = m))],
+        ),
+        const SizedBox(height: 18),
+        PillButton(label: wish == null ? 'Add item' : 'Save changes', kind: wish == null ? PillKind.primary : PillKind.plain, onTap: save),
+        if (wish != null) ...[
+          const SizedBox(height: 10),
+          PillButton(
+            label: 'Remove from list',
+            kind: PillKind.plain,
+            onTap: () {
+              data.deleteWish(wish.id);
+              Navigator.pop(context);
+            },
+          ),
+        ],
+        const SizedBox(height: 10),
+        PillButton(label: 'Cancel', kind: PillKind.plain, onTap: () => Navigator.pop(context)),
+      ];
+    },
+  );
+  if (bought == true && wish != null && context.mounted) {
+    await openEntry(context, paise: wish.paise, note: wish.name, wishId: wish.id);
+  }
+}
