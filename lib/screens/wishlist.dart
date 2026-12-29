@@ -48,7 +48,10 @@ Future<void> _edit(BuildContext context, [Wish? wish]) async {
   final data = Scope.read(context);
   final name = TextEditingController(text: wish?.name), price = TextEditingController(text: wish == null ? '' : plain(wish.paise));
   String? nameError, priceError;
-  final bought = await showSheet<bool>(
+
+  /// What the fields say now, falling back to what was saved.
+  Wish typed(Wish w) => Wish(id: w.id, name: name.text.trim().isEmpty ? w.name : name.text.trim(), paise: parsePaise(price.text) ?? w.paise);
+  final bought = await showSheet<Wish>(
     context,
     title: wish?.name ?? 'Add to wishlist',
     children: (context, setState) {
@@ -67,7 +70,7 @@ Future<void> _edit(BuildContext context, [Wish? wish]) async {
       return [
         if (wish != null) ...[
           const SizedBox(height: 10),
-          PillButton(label: 'I bought it', icon: 'bag', onTap: () => Navigator.pop(context, true)),
+          PillButton(label: 'I bought it', icon: 'bag', onTap: () => Navigator.pop(context, typed(wish))),
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text('This opens Add expense, filled in for you.', style: type(14.5, color: muted)),
@@ -106,7 +109,7 @@ Future<void> _edit(BuildContext context, [Wish? wish]) async {
       ];
     },
   );
-  if (bought == true && wish != null && context.mounted) {
-    await openEntry(context, paise: wish.paise, note: wish.name, wishId: wish.id);
+  if (bought != null && context.mounted) {
+    await openEntry(context, paise: bought.paise, note: bought.name, wishId: bought.id);
   }
 }

@@ -18,8 +18,8 @@ class AppData extends ChangeNotifier {
 
   void _connect() {
     _listen('transactions', (docs) => _txs = docs.map(_tx).toList());
-    _listen('people', (docs) => _people = docs.map(_person).toList());
-    _listen('wishes', (docs) => _wishes = docs.map(_wish).toList());
+    _listen('people', (docs) => _people = docs.map(_person).toList()..sort((a, b) => _byName(a.name, b.name)));
+    _listen('wishes', (docs) => _wishes = docs.map(_wish).toList()..sort((a, b) => _byName(a.name, b.name)));
   }
 
   /// Hides the error and listens again: Firestore stops a listener after an error.
@@ -108,6 +108,8 @@ class AppData extends ChangeNotifier {
     }
     super.dispose();
   }
+
+  static int _byName(String a, String b) => a.toLowerCase().compareTo(b.toLowerCase());
 
   static Tx _tx(QueryDocumentSnapshot<_Json> d) => Tx(
     id: d.id,

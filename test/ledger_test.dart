@@ -105,4 +105,10 @@ void main() {
     expect(monthLabel('2026-11', today: '2026-12-29'), 'Nov');
     expect(monthLabel('2025-11', today: '2026-12-29'), 'Nov 2025');
   });
+
+  test('reports a settled person who would owe or be owed again', () {
+    final l = [tx(TxType.lent, 100, '2026-12-01', who: 'a', id: 'x'), tx(TxType.repaymentReceived, 100, '2026-12-02', who: 'a')];
+    expect(flips(l, [l.last]), [(personId: 'a', before: 0, after: -10000)]);
+    expect(flips(l, l), isEmpty);
+  });
 }

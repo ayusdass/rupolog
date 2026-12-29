@@ -102,12 +102,12 @@ List<Tx> splitOverpayment(Tx draft, int room, String excessId) {
   return [copy(draft.id, draft.type, room), copy(excessId, excess, draft.paise - room)];
 }
 
-/// People for whom a change would switch who owes whom.
+/// People for whom a change would switch who owes whom, or unsettle them.
 List<({String personId, int before, int after})> flips(Iterable<Tx> before, Iterable<Tx> after) {
   final a = _balances(before), b = _balances(after);
   return [
     for (final MapEntry(:key, :value) in a.entries)
-      if (value.sign * (b[key] ?? 0).sign < 0) (personId: key, before: value, after: b[key]!),
+      if (value.sign * (b[key] ?? 0).sign < 0 || value == 0 && (b[key] ?? 0) != 0) (personId: key, before: value, after: b[key]!),
   ];
 }
 

@@ -20,8 +20,10 @@ Future<int?> showCalculator(BuildContext context, {int? start}) {
         if (sum.isNotEmpty) sum = sum.substring(0, sum.length - 1);
       case '=':
         final v = calculate(sum);
-        if (v != null && v > 0) sum = plain(v);
-        fresh = true;
+        if (v != null && v > 0) {
+          sum = plain(v);
+          fresh = true;
+        }
       case '+' || '-' || '*' || '/':
         if (sum.isNotEmpty) sum = sum.replaceFirst(RegExp(r'[-+*/.]$'), '') + key;
       default:

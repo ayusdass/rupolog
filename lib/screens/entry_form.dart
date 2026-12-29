@@ -51,7 +51,7 @@ class _EntryFormState extends State<EntryForm> {
     _date = _old?.date ?? Scope.today(context);
     _start = _now;
     for (final c in [_merchant, _amount, _note]) {
-      c.addListener(() => setState(() {}));
+      c.addListener(() => setState(() => _error = null));
     }
   }
 

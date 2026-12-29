@@ -52,12 +52,6 @@ Differences from the images:
 - iPhone. The `ios` folder has not been built.
 - Real sign-in, more than one device, and the release APK. These belong to later stages.
 
-## Known small issues, not fixed yet
+## Small issues found in review
 
-- Deleting a loan that was fully repaid changes Settled to You owe without asking first. If the person is archived, they then have a balance.
-- "I bought it" uses the saved wishlist price, not a price just typed in the same panel.
-- In the calculator, pressing = on a total below zero makes the next digit start a new sum.
-- The person picker and Wishlist are not sorted.
-- Renaming an archived person closes their page.
-- "Enter an amount above ₹0." stays until the next Save, even after an amount is typed.
-- The "Saved" message briefly covers part of Wishlist's Add item button.
+Seven small issues were found and all were fixed at the start of stage 2, each with a failing test first.

@@ -72,4 +72,10 @@ void main() {
     await t.tapOn('Cancel');
     expect(typed(t), '100');
   });
+
+  testWidgets('= on a total below zero keeps the sum going', (t) async {
+    await open(t);
+    await keys(t, '5-9=0');
+    expect(find.text('5 − 90'), findsOneWidget);
+  });
 }
