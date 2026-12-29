@@ -2,7 +2,7 @@
 
 A personal expense and lending tracker for Android, with iPhone to follow. It is being built in stages; see [the brief](Product-Brief-v2.md), the plans in `docs/superpowers/plans/` and the checks in `docs/`. The approved clickable demo is `demo/index.html`.
 
-**Where it stands:** stage 3. The app works with test data on a virtual phone. It has no real account service yet, so do not enter real records.
+**Where it stands:** stage 4, with receipts shared from other apps. The app works with test data on a virtual phone. It has no real account service yet, so do not enter real records.
 
 ## What you need
 
