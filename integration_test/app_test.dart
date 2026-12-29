@@ -1,9 +1,12 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:expensetracker/app.dart';
 import 'package:expensetracker/device.dart';
 import 'package:expensetracker/ledger.dart';
 import 'package:expensetracker/lock.dart';
 import 'package:expensetracker/look.dart';
 import 'package:expensetracker/main.dart' as app;
+import 'package:expensetracker/root.dart';
+import 'package:expensetracker/session.dart';
 import 'package:expensetracker/store.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,7 +19,11 @@ void main() {
 
   testWidgets('lend, repay, edit, buy and reopen', (t) async {
     final device = PhoneDevice();
-    var data = await app.connect();
+    final accounts = await app.connect();
+    if (await accounts.current.first == null) await accounts.signIn('Aarav');
+    final account = (await accounts.current.first)!;
+    final session = Session(account: account, accounts: accounts, signOut: () async {});
+    var data = app.openData(account);
     Future<void> settle() => t.pumpAndSettle(const Duration(milliseconds: 50), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 20));
     Future<void> tapOn(Finder f) async {
       if (f.hitTestable().evaluate().isEmpty) {
@@ -46,7 +53,7 @@ void main() {
     Future<void> tab(String name) => tapOn(find.descendant(of: find.byType(Dock), matching: find.text(name)));
     Future<void> start(AppData data) async {
       await t.pumpWidget(
-        ExpenseApp(key: UniqueKey(), session: testSession, data: data, today: () => '2026-12-29', device: device, lock: AppLock(device, const LockSetting())),
+        ExpenseApp(key: UniqueKey(), session: session, data: data, today: () => '2026-12-29', device: device, lock: AppLock(device, const LockSetting())),
       );
       for (var i = 0; i < 100 && !data.loaded; i++) {
         await t.pump(const Duration(milliseconds: 100));
@@ -155,12 +162,97 @@ void main() {
     final before = {for (final x in data.txs) x.id: x.paise};
     await t.pumpWidget(const SizedBox());
     data.dispose();
-    data = await app.connect();
+    data = app.openData(account);
     await start(data);
     expect({for (final x in data.txs) x.id: x.paise}, before);
     await shows('+₹2,200');
     expect((data.budget, data.subscriptions.length), (100000, 1));
     await t.pumpWidget(const SizedBox());
     data.dispose();
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  testWidgets('two accounts, signing out, restoring and working offline', (t) async {
+    final accounts = await app.connect(), device = PhoneDevice();
+    await accounts.signOut();
+    final shop = 'Shop ${DateTime.now().millisecondsSinceEpoch}', offline = '$shop offline';
+    Future<void> until(Finder f, {bool gone = false}) async {
+      for (var i = 0; i < 150 && f.evaluate().isEmpty != gone; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(f, gone ? findsNothing : findsWidgets);
+      await t.pump(const Duration(milliseconds: 600));
+    }
+
+    Future<void> tap(Finder f) async {
+      await until(f);
+      await t.ensureVisible(f.last);
+      await t.pump(const Duration(milliseconds: 300));
+      await t.tap(f.hitTestable().last);
+      await t.pump(const Duration(milliseconds: 600));
+    }
+
+    Finder label(String s) => find.bySemanticsLabel(RegExp('^${RegExp.escape(s)}'));
+    Future<void> buy(String name) async {
+      await tap(label('Add transaction'));
+      await until(find.text('Save expense'));
+      await t.enterText(label('Paid to').last, name);
+      await t.enterText(label('Amount in rupees').last, '50');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tap(find.text('Save expense'));
+      await until(find.text(name));
+    }
+
+    Future<void> signIn(String name) async {
+      await tap(find.text('Continue as $name (test)'));
+      await until(find.text('Overview'));
+    }
+
+    Future<void> signOut() async {
+      await tap(label('Account and settings'));
+      await until(find.text('Everything is saved to your account'));
+      await tap(find.text('Sign out'));
+      await until(find.text('Sign out?'));
+      await tap(find.text('Sign out'));
+      await until(find.text('Continue as Meera (test)'));
+    }
+
+    await t.pumpWidget(Root(accounts: accounts, open: app.openData, today: () => '2026-12-30', device: device, lock: AppLock(device, const LockSetting())));
+    await signIn('Meera');
+    final meera = (await accounts.current.first)!;
+    await buy(shop);
+
+    // Nothing of Meera's is left on the phone, or shown to Aarav.
+    await signOut();
+    expect(await accounts.current.first, isNull);
+    final copy = await FirebaseFirestore.instance.collection('users/${meera.uid}/transactions').get(const GetOptions(source: Source.cache));
+    expect(copy.docs, isEmpty);
+    await signIn('Aarav');
+    await until(find.text(shop), gone: true);
+    await signOut();
+
+    // Signing in again brings it back from the account.
+    await signIn('Meera');
+    await until(find.text(shop));
+
+    // Offline: saved here, said to be waiting, and sent once afterwards.
+    await FirebaseFirestore.instance.disableNetwork();
+    await buy(offline);
+    await tap(label('Account and settings'));
+    await until(find.text('Some changes are waiting for the internet'));
+    await tap(find.text('Sign out'));
+    await until(find.text('Some changes are not in your account yet'));
+    await tap(find.text('Stay signed in'));
+    await FirebaseFirestore.instance.enableNetwork();
+    await until(find.text('Everything is saved to your account'));
+    await tap(label('Back'));
+    await signOut();
+    await signIn('Meera');
+    await until(find.text(offline));
+    final saved = await FirebaseFirestore.instance
+        .collection('users/${meera.uid}/transactions')
+        .where('merchant', isEqualTo: offline)
+        .get(const GetOptions(source: Source.server));
+    expect(saved.docs, hasLength(1));
+    await t.pumpWidget(const SizedBox());
   }, timeout: const Timeout(Duration(minutes: 3)));
 }
