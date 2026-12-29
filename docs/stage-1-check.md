@@ -35,12 +35,14 @@ Differences from the images:
 
 ## Verified
 
-- 67 unit and screen tests, and 5 privacy rule tests, pass. One account cannot read or change another's records.
+- 73 unit and screen tests, and 5 privacy rule tests, pass. One account cannot read or change another's records.
 - The acceptance test passes on the virtual phone with the real Firebase libraries: lend ₹1,000 and receive ₹400, borrow ₹250, lend ₹900, see +₹1,500 and −₹250, change the loan to ₹1,200, repay Priya until Settled, add a purchase with the calculator, then reopen with every record unchanged.
 - **Offline:** a ₹600 purchase saved in airplane mode appeared at once, and reached the database exactly once after reconnecting.
 - **Reopening:** records were still there after the app was force-closed.
 - **Large text:** Home, People, contact and Add expense were readable at 200% text size, with animations turned off.
+- **Blocked database:** with access refused, the app kept showing saved records under a clear message, and one tap reconnected it.
 - The number keypad opens for amounts.
+- An independent code review found nothing critical. Its three important findings, and one it rated minor, were fixed with a failing test first.
 
 ## Not verified
 
@@ -49,3 +51,13 @@ Differences from the images:
 - Android versions other than 17.
 - iPhone. The `ios` folder has not been built.
 - Real sign-in, more than one device, and the release APK. These belong to later stages.
+
+## Known small issues, not fixed yet
+
+- Deleting a loan that was fully repaid changes Settled to You owe without asking first. If the person is archived, they then have a balance.
+- "I bought it" uses the saved wishlist price, not a price just typed in the same panel.
+- In the calculator, pressing = on a total below zero makes the next digit start a new sum.
+- The person picker and Wishlist are not sorted.
+- Renaming an archived person closes their page.
+- "Enter an amount above ₹0." stays until the next Save, even after an amount is typed.
+- The "Saved" message briefly covers part of Wishlist's Add item button.
