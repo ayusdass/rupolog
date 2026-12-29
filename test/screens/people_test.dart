@@ -133,9 +133,17 @@ void main() {
     await t.fill('Name', 'Dev');
     await t.tapOn('Choose from phone contacts');
     expect(find.text('Dev'), findsOneWidget);
+    expect(find.text('No contact came back. If you picked someone, please try once more.'), findsOneWidget);
     device.contactFails = true;
     await t.tapOn('Choose from phone contacts');
     expect(find.text('That contact could not be read. Type the name instead.'), findsOneWidget);
+    device
+      ..contactFails = false
+      ..contact = (name: 'Sana', phone: '');
+    await t.tapOn('Choose from phone contacts');
+    expect(find.textContaining('came back'), findsNothing);
+    expect(find.text('Sana'), findsOneWidget);
+    await t.fill('Name', 'Dev');
     expect(find.text('Dev'), findsOneWidget);
   });
 

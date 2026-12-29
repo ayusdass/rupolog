@@ -127,6 +127,8 @@ Future<Person?> editPerson(BuildContext context, {Person? existing}) {
   final settled = existing != null && balanceOf(data.txs, existing.id) == 0;
   String? nameError, phoneError;
   String? contactError;
+  // Google's Contacts app loses the first pick after it is first opened.
+  var cameBackEmpty = false;
   var picking = false;
   final device = Scope.deviceOf(context), lock = Scope.lockOf(context);
   return showSheet<Person>(
@@ -155,6 +157,7 @@ Future<Person?> editPerson(BuildContext context, {Person? existing}) {
         if (!context.mounted) return;
         setState(() {
           contactError = trouble;
+          cameBackEmpty = c == null && trouble == null;
           if (c == null) return;
           name.text = c.name.trim();
           phone.text = c.phone.replaceAll('(0)', '').replaceAll(RegExp(r'[^\d+\s-]'), '').trim();
@@ -167,7 +170,10 @@ Future<Person?> editPerson(BuildContext context, {Person? existing}) {
         PillButton(label: 'Choose from phone contacts', kind: existing == null ? PillKind.primary : PillKind.plain, onTap: fromPhone),
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text('The app sees only the person you pick.', style: type(14.5, color: muted)),
+          child: Text(
+            cameBackEmpty ? 'No contact came back. If you picked someone, please try once more.' : 'The app sees only the person you pick.',
+            style: type(14.5, weight: cameBackEmpty ? 600 : 400, color: cameBackEmpty ? navy : muted),
+          ),
         ),
         if (contactError != null) FieldWarning(contactError!),
         LabeledField(label: 'Name', controller: name, warning: nameError, onChanged: (_) => nameError == null ? null : setState(() => nameError = null)),
