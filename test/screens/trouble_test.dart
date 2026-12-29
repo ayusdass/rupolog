@@ -20,6 +20,8 @@ void main() {
     expect(find.text('Your records could not be loaded.'), findsOneWidget);
     expect(find.text('Overview'), findsNothing);
     expect(find.textContaining('No transactions yet'), findsNothing);
+    await t.tapLabel('Add transaction');
+    expect(find.text('Add expense'), findsNothing, reason: 'balances are not known yet');
     await t.tapOn('Try again');
     expect(find.text('Your records could not be loaded.'), findsOneWidget, reason: 'still broken, so still says so');
     await bad.delete();

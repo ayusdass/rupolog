@@ -140,7 +140,7 @@ class _ShellState extends State<Shell> {
               left: 16,
               right: 16,
               bottom: 18 + MediaQuery.paddingOf(context).bottom,
-              child: Dock(index: _tab, onTab: _go, onAdd: () => openEntry(context)),
+              child: Dock(index: _tab, onTab: _go, onAdd: () => data.loaded ? openEntry(context) : null),
             ),
           ],
         ),
