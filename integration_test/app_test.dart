@@ -57,7 +57,11 @@ void main() {
     for (final w in data.wishes.toList()) {
       data.deleteWish(w.id);
     }
-    await until(() => data.txs.isEmpty && data.wishes.isEmpty, 'an empty account');
+    data.saveBudget(0);
+    for (final s in data.subscriptions.toList()) {
+      data.deleteSubscription(s.id);
+    }
+    await until(() => data.txs.isEmpty && data.wishes.isEmpty && data.subscriptions.isEmpty && data.budget == 0, 'an empty account');
 
     // Sample dates in the past are set through the store; the rest by hand.
     data
@@ -122,6 +126,26 @@ void main() {
     await shows('+₹1,700');
     await shows('₹245.50');
 
+    // Stage 2: a budget, a bill split with Kabir, and a subscription that is overdue.
+    data.saveBudget(100000);
+    await shows('₹754.50 left of ₹1,000');
+    await tapOn(label('Add transaction'));
+    await fill('Amount in rupees', '1000.01');
+    await tapOn(find.text('Split with friends'));
+    await tapOn(find.text('Kabir'));
+    await tapOn(find.text('Done'));
+    await tapOn(find.text('Save expense'));
+    await until(() => data.txs.length == 8, 'both halves of the split');
+    expect(balanceOf(data.txs, 'kabir'), 140000);
+    await shows('₹254.49 left of ₹1,000');
+    data.saveSubscription(const Subscription(id: 'rent', name: 'Rent', paise: 50000, next: '2026-11-29', day: 29, category: 'Bills'));
+    await until(() => data.txs.length == 10, 'two overdue payments');
+    expect(data.subscriptions.single.next, '2027-01-29');
+    await shows('Over your ₹1,000 budget by ₹245.51');
+    await tab('Activity');
+    await fill('Search transactions', 'rent nov');
+    await shows('1 found');
+
     // Reopen: a fresh connection finds the same records.
     final before = {for (final x in data.txs) x.id: x.paise};
     await t.pumpWidget(const SizedBox());
@@ -129,7 +153,8 @@ void main() {
     data = await app.connect();
     await start(data);
     expect({for (final x in data.txs) x.id: x.paise}, before);
-    await shows('+₹1,700');
+    await shows('+₹2,200');
+    expect((data.budget, data.subscriptions.length), (100000, 1));
     await t.pumpWidget(const SizedBox());
     data.dispose();
   }, timeout: const Timeout(Duration(minutes: 3)));
