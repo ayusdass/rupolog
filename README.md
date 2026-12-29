@@ -1,17 +1,68 @@
-# expensetracker
+# Expense Tracker
 
-A new Flutter project.
+A personal expense and lending tracker for Android, with iPhone to follow. It is being built in stages; see [the brief](Product-Brief-v2.md) and [the stage 1 plan](docs/superpowers/plans/2026-12-29-android-stage-1.md). The approved clickable demo is `demo/index.html`.
 
-## Getting Started
+**Where it stands:** stage 1. The app works with test data on a virtual phone. It has no real account service yet, so do not enter real records.
 
-This project is a starting point for a Flutter application.
+## What you need
 
-A few resources to get you started if this is your first Flutter project:
+- Flutter 3.50 or newer, Android Studio with an Android virtual phone, and the Firebase command-line tools (`brew install --cask flutter`, `brew install firebase-cli`).
+- Java, which Android Studio includes:
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+```bash
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Run it on Android
+
+1. Start the test database and sign-in service, and leave them running. Records are lost when they stop.
+
+```bash
+PATH="$JAVA_HOME/bin:$PATH" firebase emulators:start --only auth,firestore --project demo-expense
+```
+
+2. Start a virtual phone from Android Studio, then:
+
+```bash
+flutter run
+```
+
+A physical phone cannot reach the test database yet. Real sign-in comes in stage 5 and the APK for friends in stage 6.
+
+## Run it on iPhone
+
+The iPhone version is stage 7. The `ios` folder exists but has not been built or tested.
+
+## Tests
+
+```bash
+flutter test
+```
+
+The full acceptance test needs the emulators and the virtual phone running:
+
+```bash
+flutter test integration_test/app_test.dart
+```
+
+The account privacy rules need Node 20 or newer. Run `npm --prefix test/rules install` once, then:
+
+```bash
+firebase emulators:exec --only firestore --project demo-expense "npm --prefix test/rules test"
+```
+
+## How it is put together
+
+| Part | What it does |
+|---|---|
+| `lib/money.dart` | Reads and shows rupees, and does the calculator sums |
+| `lib/ledger.dart` | Every lending and spending rule |
+| `lib/store.dart` | Saves and loads one account's records |
+| `lib/look.dart` | The approved design |
+| `lib/screens/` | The screens |
+| `firestore.rules` | Stops one account from reading another's records |
+
+## Settings that will change
+
+- The app ID `dev.placeholder.expensetracker` is in `android/app/build.gradle.kts`, `ios/Runner.xcodeproj` and the Kotlin folder name. Choose the real one before stage 5; it is hard to change later.
+- The Firebase values in `lib/main.dart` are placeholders for the local emulators, not secrets.

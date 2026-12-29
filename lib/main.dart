@@ -27,11 +27,13 @@ Future<void> main() async {
 
 /// Signs in to the local emulators on the computer running them.
 Future<AppData> connect() async {
-  await Firebase.initializeApp(options: _demo);
-  // 10.0.2.2 is how the Android virtual phone reaches its computer.
-  final host = defaultTargetPlatform == TargetPlatform.android ? '10.0.2.2' : 'localhost';
-  await FirebaseAuth.instance.useAuthEmulator(host, 9099);
-  FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
+  if (Firebase.apps.isEmpty) {
+    await Firebase.initializeApp(options: _demo);
+    // 10.0.2.2 is how the Android virtual phone reaches its computer.
+    final host = defaultTargetPlatform == TargetPlatform.android ? '10.0.2.2' : 'localhost';
+    await FirebaseAuth.instance.useAuthEmulator(host, 9099);
+    FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
+  }
   final user = FirebaseAuth.instance.currentUser ?? (await FirebaseAuth.instance.signInAnonymously().timeout(const Duration(seconds: 15))).user!;
   return AppData(FirebaseFirestore.instance, user.uid);
 }
