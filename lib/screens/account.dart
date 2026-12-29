@@ -12,13 +12,33 @@ class AccountScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final upi = Scope.of(context).upi, lock = Scope.lockOf(context);
+    final upi = Scope.of(context).upi, lock = Scope.lockOf(context), account = Scope.sessionOf(context).account;
     const arrow = AppIcon('right', size: 20, color: navy, stroke: 2);
     return ListenableBuilder(
       listenable: lock,
       builder: (context, _) => AppPage(
         title: 'Account',
+        bottom: const _SignOut(),
         children: [
+          GlassCard(
+            child: Row(
+              children: [
+                ExcludeSemantics(child: Avatar(account.label)),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(account.label, style: type(20, weight: 700)),
+                      if (account.name.isNotEmpty) Text(account.email, style: type(14.5, color: muted, height: 1.35)),
+                      const SizedBox(height: 6),
+                      const _Sent(),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
           const SectionTitle('Settings'),
           SolidList(
             children: [
@@ -81,6 +101,66 @@ class AccountScreen extends StatelessWidget {
         toast(context, 'That did not work. Please try again.');
     }
   }
+}
+
+/// Whether this phone's changes have reached the account.
+class _Sent extends StatefulWidget {
+  const _Sent();
+  @override
+  State<_Sent> createState() => _SentState();
+}
+
+class _SentState extends State<_Sent> {
+  Future<bool>? _sent;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Asks again whenever the records change, as they do when one is sent.
+    Scope.of(context);
+    _sent = Scope.sessionOf(context).accounts.allSent();
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+    future: _sent,
+    builder: (context, s) => Text(switch (s.data) {
+      null => 'Checking…',
+      true => 'Everything is saved to your account',
+      false => 'Some changes are waiting for the internet',
+    }, style: type(14.5, weight: 600, height: 1.35)),
+  );
+}
+
+class _SignOut extends StatefulWidget {
+  const _SignOut();
+  @override
+  State<_SignOut> createState() => _SignOutState();
+}
+
+class _SignOutState extends State<_SignOut> {
+  var _busy = false;
+
+  Future<void> _ask() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final session = Scope.sessionOf(context), sent = await session.accounts.allSent();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    final yes = await (sent
+        ? confirm(context, title: 'Sign out?', text: 'Your records stay in your account. The copy on this phone is removed.', yes: 'Sign out')
+        : confirm(
+            context,
+            title: 'Some changes are not in your account yet',
+            text: 'Connect to the internet and wait a moment, so nothing is lost.',
+            yes: 'Sign out and lose them',
+            no: 'Stay signed in',
+          ));
+    if (yes) await session.signOut();
+  }
+
+  @override
+  Widget build(BuildContext context) => PillButton(label: _busy ? 'Checking…' : 'Sign out', kind: PillKind.glass, big: true, onTap: _ask);
 }
 
 /// Sets or removes the UPI ID that goes into reminders. Returns the new one.

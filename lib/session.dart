@@ -1,0 +1,108 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+
+class Account {
+  const Account({required this.uid, required this.name, required this.email});
+  final String uid, name, email;
+
+  /// Some Google accounts have no name.
+  String get label => name.isNotEmpty ? name : email;
+}
+
+enum SignInResult { ok, cancelled, offline, failed }
+
+/// Who is signed in on this phone.
+abstract interface class Accounts {
+  /// The account now, then every change. Null when nobody is signed in.
+  Stream<Account?> get current;
+
+  /// Made-up accounts to sign in with instead of Google. Only for testing.
+  List<String> get testNames;
+  Future<SignInResult> signIn([String? testName]);
+
+  /// Whether every change has reached the account. False if that is not known
+  /// within a few seconds.
+  Future<bool> allSent();
+
+  /// Also removes this phone's copy of the records.
+  Future<void> signOut();
+}
+
+/// One signed-in account, for the screens inside the app.
+class Session {
+  const Session({required this.account, required this.accounts, required this.signOut});
+  final Account account;
+  final Accounts accounts;
+  final Future<void> Function() signOut;
+}
+
+class FirebaseAccounts implements Accounts {
+  /// With [test], made-up accounts on the local emulators replace Google.
+  FirebaseAccounts({this.test = false, this.serverClientId});
+  final bool test;
+
+  /// The project's web client ID, which Google sign-in needs on Android.
+  final String? serverClientId;
+  Future<void>? _ready;
+
+  FirebaseAuth get _auth => FirebaseAuth.instance;
+  FirebaseFirestore get _db => FirebaseFirestore.instance;
+
+  @override
+  Stream<Account?> get current => _auth.authStateChanges().map((u) => u == null ? null : Account(uid: u.uid, name: u.displayName ?? '', email: u.email ?? ''));
+
+  @override
+  List<String> get testNames => test ? const ['Aarav', 'Meera'] : const [];
+
+  @override
+  Future<SignInResult> signIn([String? testName]) async {
+    try {
+      final token = test ? _testToken(testName ?? testNames.first) : await _googleToken();
+      await _auth.signInWithCredential(GoogleAuthProvider.credential(idToken: token));
+      return SignInResult.ok;
+    } on GoogleSignInException catch (e) {
+      debugPrint('Google sign-in stopped: ${e.code.name}');
+      return e.code == GoogleSignInExceptionCode.canceled || e.code == GoogleSignInExceptionCode.interrupted ? SignInResult.cancelled : SignInResult.failed;
+    } on FirebaseAuthException catch (e) {
+      debugPrint('Sign-in failed: ${e.code}');
+      return e.code == 'network-request-failed' ? SignInResult.offline : SignInResult.failed;
+    } catch (e) {
+      debugPrint('Sign-in failed: ${e.runtimeType}');
+      return SignInResult.failed;
+    }
+  }
+
+  Future<String?> _googleToken() async {
+    await (_ready ??= GoogleSignIn.instance.initialize(serverClientId: serverClientId));
+    return (await GoogleSignIn.instance.authenticate()).authentication.idToken;
+  }
+
+  /// Only the emulator accepts this.
+  static String _testToken(String name) =>
+      jsonEncode({'sub': name.toLowerCase(), 'name': name, 'email': '${name.toLowerCase()}@example.com', 'email_verified': true});
+
+  @override
+  Future<bool> allSent() async {
+    try {
+      await _db.waitForPendingWrites().timeout(const Duration(seconds: 4));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// The copy goes first: if this stops halfway, the user is still signed in
+  /// and the records simply load again.
+  @override
+  Future<void> signOut() async {
+    await _db.terminate();
+    await _db.clearPersistence();
+    if (!test) await (_ready ??= GoogleSignIn.instance.initialize(serverClientId: serverClientId)).then((_) => GoogleSignIn.instance.signOut());
+    await _auth.signOut();
+  }
+}

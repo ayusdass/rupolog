@@ -12,18 +12,28 @@ import 'screens/home.dart';
 import 'screens/import.dart';
 import 'screens/people.dart';
 import 'screens/wishlist.dart';
+import 'session.dart';
 import 'store.dart';
 
 /// Gives every screen the records, today's date and the chosen month.
 class Scope extends InheritedNotifier<AppData> {
-  Scope({super.key, required AppData data, required this.clock, required this.month, required this.device, required this.lock, required super.child})
-    : _day = clock(),
-      super(notifier: data);
+  Scope({
+    super.key,
+    required AppData data,
+    required this.clock,
+    required this.month,
+    required this.device,
+    required this.lock,
+    required this.session,
+    required super.child,
+  }) : _day = clock(),
+       super(notifier: data);
   final String Function() clock;
   final String _day;
   final ValueNotifier<String> month;
   final Device device;
   final AppLock lock;
+  final Session session;
 
   static Scope _of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<Scope>()!;
   static AppData of(BuildContext context) => _of(context).notifier!;
@@ -32,6 +42,8 @@ class Scope extends InheritedNotifier<AppData> {
   static Device deviceOf(BuildContext context) => _of(context).device;
   static AppLock lockOf(BuildContext context) => _of(context).lock;
 
+  static Session sessionOf(BuildContext context) => _of(context).session;
+
   @override
   bool updateShouldNotify(Scope oldWidget) => super.updateShouldNotify(oldWidget) || _day != oldWidget._day;
 
@@ -39,8 +51,10 @@ class Scope extends InheritedNotifier<AppData> {
   static AppData read(BuildContext context) => context.getInheritedWidgetOfExactType<Scope>()!.notifier!;
 }
 
+/// The app for one signed-in account.
 class ExpenseApp extends StatefulWidget {
-  const ExpenseApp({super.key, required this.data, required this.today, required this.device, required this.lock});
+  const ExpenseApp({super.key, required this.session, required this.data, required this.today, required this.device, required this.lock});
+  final Session session;
   final AppData data;
   final String Function() today;
   final Device device;
@@ -141,6 +155,7 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
       month: _month,
       device: widget.device,
       lock: widget.lock,
+      session: widget.session,
       child: LockGate(
         lock: widget.lock,
         device: widget.device,
@@ -191,6 +206,15 @@ class _ShellState extends State<Shell> {
                             ],
                           ),
                         ),
+                ),
+              )
+            else if (!data.confirmed && data.txs.isEmpty && data.people.isEmpty && data.wishes.isEmpty && data.subscriptions.isEmpty)
+              const Backdrop(
+                child: Center(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(32, 0, 32, dockSpace),
+                    child: EmptyNote('Waiting for the internet. Records saved to your account will appear here.'),
+                  ),
                 ),
               )
             else

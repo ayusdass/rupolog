@@ -3,6 +3,8 @@ import 'package:expensetracker/store.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'harness.dart';
+
 void main() {
   late FakeFirebaseFirestore db;
   late AppData a;
@@ -110,6 +112,25 @@ void main() {
     expect(a.addDueSubscriptions('2026-12-31'), 0);
     await pumpEventQueue();
     expect(a.txs.single.id, 's_2026-12-30');
+  });
+
+  test('due payments wait until the server has confirmed the records', () async {
+    final old = StaleData(db, 'A')..saveSubscription(const Subscription(id: 's', name: 'Rent', paise: 500, next: '2026-12-30', day: 30, category: 'Bills'));
+    addTearDown(old.dispose);
+    await pumpEventQueue();
+    expect((old.loaded, old.confirmed), (true, false));
+    expect(old.addDueSubscriptions('2026-12-31'), 0);
+    await pumpEventQueue();
+    expect(old.txs, isEmpty);
+    old.stale = false;
+    old.saveTxs([lunch]);
+    old.saveBudget(1);
+    old.savePerson(const Person(id: 'p', name: 'P'));
+    old.saveWish(const Wish(id: 'w', name: 'W', paise: 1));
+    old.saveSubscription(const Subscription(id: 's', name: 'Rent', paise: 501, next: '2026-12-30', day: 30, category: 'Bills'));
+    await pumpEventQueue();
+    expect(old.confirmed, isTrue);
+    expect(old.addDueSubscriptions('2026-12-31'), 1);
   });
 
   test('an entry already added and edited is not overwritten', () async {

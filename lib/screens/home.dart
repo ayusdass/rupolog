@@ -31,7 +31,7 @@ class HomeScreen extends StatelessWidget {
         onTap: () => openPage(context, const AccountScreen()),
         semanticLabel: 'Account and settings',
         radius: 24,
-        child: const SizedBox.square(dimension: 48, child: Center(child: Avatar('A', size: 44))),
+        child: SizedBox.square(dimension: 48, child: Center(child: Avatar(Scope.sessionOf(context).account.label, size: 44))),
       ),
       bottomSpace: dockSpace,
       children: [

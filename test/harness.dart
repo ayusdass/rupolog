@@ -5,8 +5,10 @@ import 'package:expensetracker/device.dart';
 import 'package:expensetracker/ledger.dart';
 import 'package:expensetracker/lock.dart';
 import 'package:expensetracker/look.dart';
+import 'package:expensetracker/session.dart';
 import 'package:expensetracker/receipt.dart';
 import 'package:expensetracker/store.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' show SnapshotMetadata;
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,7 +43,9 @@ Future<AppData> pumpApp(
   subscriptions.forEach(data.saveSubscription);
   addTearDown(data.dispose);
   final phone = device ?? FakeDevice();
-  await t.pumpWidget(ExpenseApp(data: data, today: today ?? () => sample.today, device: phone, lock: lock ?? AppLock(phone, const LockSetting())));
+  await t.pumpWidget(
+    ExpenseApp(session: testSession, data: data, today: today ?? () => sample.today, device: phone, lock: lock ?? AppLock(phone, const LockSetting())),
+  );
   await t.pumpAndSettle();
   return data;
 }
@@ -69,6 +73,49 @@ extension Steps on WidgetTester {
   }
 
   int balance(AppData d, String who) => balanceOf(d.txs, who);
+}
+
+const aarav = Account(uid: 'A', name: 'Aarav', email: 'aarav@example.com');
+const meera = Account(uid: 'B', name: 'Meera', email: 'meera@example.com');
+final testSession = Session(account: aarav, accounts: FakeAccounts(), signOut: () async {});
+
+/// Accounts that do what the test says.
+class FakeAccounts implements Accounts {
+  FakeAccounts([this.now]);
+  Account? now;
+  Account next = aarav;
+  var result = SignInResult.ok, sent = true, signOutFails = false;
+  final _changes = StreamController<Account?>.broadcast();
+
+  @override
+  Stream<Account?> get current async* {
+    yield now;
+    yield* _changes.stream;
+  }
+
+  @override
+  List<String> get testNames => const [];
+  @override
+  Future<SignInResult> signIn([String? testName]) async {
+    if (result == SignInResult.ok) _changes.add(now = next);
+    return result;
+  }
+
+  @override
+  Future<bool> allSent() async => sent;
+  @override
+  Future<void> signOut() async {
+    if (signOutFails) throw Exception('no');
+    _changes.add(now = null);
+  }
+}
+
+/// Records the server has not confirmed yet.
+class StaleData extends AppData {
+  StaleData(super.db, super.uid);
+  var stale = true;
+  @override
+  bool fromCache(SnapshotMetadata m) => stale;
 }
 
 /// A phone that does what the test says and remembers what it was asked.

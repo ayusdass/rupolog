@@ -45,7 +45,9 @@ void main() {
 
     Future<void> tab(String name) => tapOn(find.descendant(of: find.byType(Dock), matching: find.text(name)));
     Future<void> start(AppData data) async {
-      await t.pumpWidget(ExpenseApp(key: UniqueKey(), data: data, today: () => '2026-12-29', device: device, lock: AppLock(device, const LockSetting())));
+      await t.pumpWidget(
+        ExpenseApp(key: UniqueKey(), session: testSession, data: data, today: () => '2026-12-29', device: device, lock: AppLock(device, const LockSetting())),
+      );
       for (var i = 0; i < 100 && !data.loaded; i++) {
         await t.pump(const Duration(milliseconds: 100));
       }

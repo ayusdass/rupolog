@@ -6,50 +6,68 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'app.dart';
 import 'device.dart';
 import 'ledger.dart';
 import 'lock.dart';
 import 'look.dart';
+import 'root.dart';
+import 'session.dart';
 import 'store.dart';
 
-/// Placeholders for the local emulators, not secrets. Stage 5 replaces them
-/// with a real project's configuration.
+/// Placeholders for the local emulators, not secrets.
 const _demo = FirebaseOptions(apiKey: 'demo', appId: '1:1:android:1', messagingSenderId: '1', projectId: 'demo-expense');
+
+/// The real project's settings, once it exists. They identify the project and
+/// are not secret: the database rules protect the records.
+const FirebaseOptions? _real = null;
+const String? _webClientId = null;
+
+/// Development builds use the local emulators and made-up accounts.
+const testDatabase = bool.fromEnvironment('TEST_DATABASE', defaultValue: !kReleaseMode);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (kReleaseMode) return runApp(const _Message('This build has no account service yet. Real sign-in arrives in stage 5.'));
+  if (!testDatabase && _real == null) return runApp(const _Message('This build is not connected to an account service yet.'));
   runApp(const _Message(null));
   try {
     final device = PhoneDevice(), lock = AppLock(device, await device.readLock());
-    runApp(ExpenseApp(data: await connect(), today: () => isoDate(DateTime.now()), device: device, lock: lock));
+    runApp(Root(accounts: await connect(), open: openData, today: () => isoDate(DateTime.now()), device: device, lock: lock));
   } catch (e) {
     debugPrint('Startup failed: ${e.runtimeType}');
-    runApp(const _Message('Could not reach the test database. Start the Firebase emulators, then open the app again.'));
+    runApp(const _Message('The app could not start. Please close it and open it again.'));
   }
 }
 
-/// Signs in to the local emulators on the computer running them.
-Future<AppData> connect() async {
+AppData openData(Account account) => AppData(FirebaseFirestore.instance, account.uid);
+
+Future<Accounts> connect() async {
   if (Firebase.apps.isEmpty) {
-    await Firebase.initializeApp(options: _demo);
-    // 10.0.2.2 is how the Android virtual phone reaches its computer.
-    final host = defaultTargetPlatform == TargetPlatform.android ? '10.0.2.2' : 'localhost';
-    await FirebaseAuth.instance.useAuthEmulator(host, 9099);
-    FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
+    await Firebase.initializeApp(options: testDatabase ? _demo : _real);
+    if (testDatabase) {
+      // 10.0.2.2 is how the Android virtual phone reaches its computer.
+      final host = defaultTargetPlatform == TargetPlatform.android ? '10.0.2.2' : 'localhost';
+      await FirebaseAuth.instance.useAuthEmulator(host, 9099);
+      FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
+    }
+    // Left behind if a sign-out was stopped halfway.
+    if (FirebaseAuth.instance.currentUser == null) {
+      await FirebaseFirestore.instance.clearPersistence().catchError((Object e) => debugPrint('Clearing failed: ${e.runtimeType}'));
+    }
   }
+  if (testDatabase) await _forgetLostTestAccount();
+  return FirebaseAccounts(test: testDatabase, serverClientId: _webClientId);
+}
+
+/// The test accounts disappear when the emulators restart.
+Future<void> _forgetLostTestAccount() async {
   final auth = FirebaseAuth.instance;
   try {
     await auth.currentUser?.reload().timeout(const Duration(seconds: 5));
   } on FirebaseAuthException catch (e) {
-    // The test accounts disappear when the emulators restart.
     if (e.code == 'user-not-found' || e.code == 'user-token-expired') await auth.signOut();
   } on TimeoutException {
     // Offline: keep the account and its saved records.
   }
-  final user = auth.currentUser ?? (await auth.signInAnonymously().timeout(const Duration(seconds: 15))).user!;
-  return AppData(FirebaseFirestore.instance, user.uid);
 }
 
 class _Message extends StatelessWidget {

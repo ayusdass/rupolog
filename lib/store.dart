@@ -42,7 +42,7 @@ class AppData extends ChangeNotifier {
   final FirebaseFirestore _db;
   final DocumentReference<_Json> _home;
   final _subs = <StreamSubscription<Object?>>[];
-  final _seen = <String>{};
+  final _seen = <String>{}, _stale = <String>{};
 
   List<Tx>? _txs;
   List<Person>? _people;
@@ -63,6 +63,10 @@ class AppData extends ChangeNotifier {
   /// The user's own UPI ID for reminders, or empty.
   String get upi => _upi;
   bool get loaded => _seen.length == 5;
+
+  /// Whether the records are up to date with the account, not just this
+  /// phone's copy, which may be old or missing.
+  bool get confirmed => loaded && _stale.isEmpty;
   Object? get error => _error;
 
   Person? person(String? id) => people.where((p) => p.id == id).firstOrNull;
@@ -89,8 +93,11 @@ class AppData extends ChangeNotifier {
   void saveSubscription(Subscription s) => _watch(_doc('subscriptions', s.id).set(_subscriptionJson(s)));
   void deleteSubscription(String id) => _watch(_doc('subscriptions', id).delete());
 
-  /// Records every subscription payment due by [today]. Returns how many.
+  /// Records every subscription payment due by [today]. Returns how many. Old
+  /// records could bring back one deleted on another phone, so it waits until
+  /// they are [confirmed].
   int addDueSubscriptions(String today) {
+    if (!confirmed) return 0;
     final batch = _db.batch();
     var added = 0;
     for (final s in subscriptions) {
@@ -111,17 +118,21 @@ class AppData extends ChangeNotifier {
 
   void _listen(String kind, void Function(List<QueryDocumentSnapshot<_Json>>) read) {
     _subs.add(
-      _home.collection(kind).snapshots().listen((s) {
+      _home.collection(kind).snapshots(includeMetadataChanges: true).listen((s) {
         try {
           read(s.docs);
         } catch (e) {
           return _fail(e); // an unreadable record must not pass for missing ones
         }
         _seen.add(kind);
+        fromCache(s.metadata) ? _stale.add(kind) : _stale.remove(kind);
         notifyListeners();
       }, onError: _fail),
     );
   }
+
+  @visibleForTesting
+  bool fromCache(SnapshotMetadata m) => m.isFromCache;
 
   void _watch(Future<void> write) => unawaited(write.catchError(_fail));
 
