@@ -14,3 +14,4 @@ GoogleService-Info.plist
 .idea/
 *.iml
 android/.kotlin/
+dist/
