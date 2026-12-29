@@ -284,4 +284,14 @@ void main() {
     expect(tops, [...tops]..sort());
     expect(tops.toSet().length, 4);
   });
+
+  testWidgets('the keyboard stays away after choosing from a panel', (t) async {
+    await pumpApp(t);
+    await t.tapLabel('Add transaction');
+    await t.fill(amount, '250');
+    expect(t.testTextInput.isVisible, isTrue);
+    await t.tapOn('Category');
+    await t.tapOn('Food');
+    expect(t.testTextInput.isVisible, isFalse);
+  });
 }

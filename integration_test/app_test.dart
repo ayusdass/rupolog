@@ -16,11 +16,11 @@ void main() {
     var data = await app.connect();
     Future<void> settle() => t.pumpAndSettle(const Duration(milliseconds: 50), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 20));
     Future<void> tapOn(Finder f) async {
-      final shown = f.hitTestable();
-      final target = shown.evaluate().isEmpty ? f.last : shown.last;
-      await t.ensureVisible(target);
-      await settle();
-      await t.tap(target);
+      if (f.hitTestable().evaluate().isEmpty) {
+        await t.ensureVisible(f.last);
+        await settle();
+      }
+      await t.tap(f.hitTestable().last);
       await settle();
     }
 
