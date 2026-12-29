@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, setDoc, deleteDoc } from 'firebase/firestore';
 
 let env;
 const good = { type: 'lent', paise: 100000, date: '2026-12-05', personId: 'p1', merchant: '', note: '', createdAt: 1 };
@@ -33,6 +33,29 @@ test('bad amounts and types are refused', async () => {
     await assertFails(setDoc(tx(as('A')), { ...good, ...bad }));
   }
   await assertFails(setDoc(doc(as('A'), 'users/A/wishes/w2'), { name: 'Jeans', paise: -1 }));
+});
+test('stage 2 records: the owner only, and only sensible values', async () => {
+  const sub = { name: 'Rent', paise: 500000, next: '2026-12-31', day: 31, category: 'Bills' };
+  const at = (uid, path) => doc(as(uid), `users/A/${path}`);
+  await assertSucceeds(setDoc(at('A', 'settings/main'), { budget: 1500000 }));
+  await assertSucceeds(setDoc(at('A', 'settings/main'), { budget: 0 }));
+  await assertSucceeds(setDoc(at('A', 'subscriptions/s'), sub));
+  await assertSucceeds(setDoc(tx(as('A')), { ...good, type: 'personal', personId: null, category: 'Food', billPaise: 90000, billWays: 3, subscriptionId: null }));
+  await assertFails(getDoc(at('B', 'settings/main')));
+  await assertFails(setDoc(at('B', 'subscriptions/s'), sub));
+  await assertFails(setDoc(at('A', 'settings/main'), { budget: -1 }));
+  for (const bad of [{ day: 32 }, { day: 0 }, { paise: 0 }, { category: 'Yachts' }, { next: 'soon' }, { name: '' }]) {
+    await assertFails(setDoc(at('A', 'subscriptions/s'), { ...sub, ...bad }));
+  }
+  await assertFails(setDoc(tx(as('A')), { ...good, type: 'personal', personId: null, category: 'Yachts' }));
+});
+test('the owner can list everything the app loads, and nobody else can', async () => {
+  // The app listens to whole collections; one refusal here stops it opening.
+  for (const kind of ['transactions', 'people', 'wishes', 'subscriptions', 'settings']) {
+    await assertSucceeds(getDocs(collection(as('A'), `users/A/${kind}`)));
+    await assertFails(getDocs(collection(as('B'), `users/A/${kind}`)));
+  }
+  await assertFails(setDoc(doc(as('A'), 'users/A/settings/other'), { budget: 5 }));
 });
 test('places the app does not use are closed', async () => {
   await assertFails(setDoc(doc(as('A'), 'users/A/other/x'), { a: 1 }));

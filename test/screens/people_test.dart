@@ -95,4 +95,19 @@ void main() {
     expect(d.person('rahul')!.name, 'Rahul Sen');
     expect(find.text('Rahul Sen owes you'), findsOneWidget);
   });
+
+  testWidgets('renaming an archived person keeps their page open', (t) async {
+    final d = await pumpApp(
+      t,
+      people: const [Person(id: 'neha', name: 'Neha', archived: true)],
+      txs: [],
+    );
+    await t.tab('People');
+    await t.tapOn('Neha');
+    await t.tapLabel('Edit contact');
+    await t.fill('Name', 'Neha S');
+    await t.tapOn('Save');
+    expect(find.text('Restore from archive'), findsOneWidget);
+    expect((d.person('neha')!.name, d.person('neha')!.archived), ('Neha S', true));
+  });
 }

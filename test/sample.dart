@@ -4,8 +4,30 @@ const today = '2026-12-29';
 var _i = 0;
 Tx _t(TxType type, num rupees, String date, {String? who, String shop = '', String note = ''}) {
   _i++;
-  return Tx(id: 't$_i', type: type, paise: (rupees * 100).round(), date: date, personId: who, merchant: shop, note: note, createdAt: _i);
+  return Tx(
+    id: 't$_i',
+    type: type,
+    paise: (rupees * 100).round(),
+    date: date,
+    personId: who,
+    merchant: shop,
+    note: note,
+    category: type == TxType.personal ? _categories[shop]! : '',
+    createdAt: _i,
+  );
 }
+
+const _categories = {
+  'Electricity bill': 'Bills',
+  'Green Basket': 'Groceries',
+  'Train tickets': 'Travel',
+  'Metro card': 'Travel',
+  'Shoe Street': 'Shopping',
+  'City Pharmacy': 'Health',
+  'Star Cinema': 'Fun',
+  'Corner Cafe': 'Food',
+  'Book Nook': 'Gifts',
+};
 
 /// The same sample records as the approved demo.
 final sampleTxs = [

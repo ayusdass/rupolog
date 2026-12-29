@@ -45,6 +45,14 @@ class TransactionScreen extends StatelessWidget {
           children: [
             RowTile(leading: AppIcon(typeIcon(tx.type)), title: tx.type.label, sub: 'Payment type'),
             if (tx.note.isNotEmpty) RowTile(leading: const AppIcon('pen'), title: tx.note, sub: 'Note'),
+            if (tx.type == TxType.personal) RowTile(leading: const AppIcon('tag'), title: tx.category.isEmpty ? 'Other' : tx.category, sub: 'Category'),
+            if (tx.billPaise case final bill?)
+              RowTile(
+                leading: const AppIcon('users'),
+                title: 'Split ${tx.billWays} ways',
+                sub: 'Whole bill ${rupees(bill)}. Editing this entry does not change the others.',
+              ),
+            if (tx.subscriptionId != null) const RowTile(leading: AppIcon('loop'), title: 'Added by a subscription'),
             if (person != null) PersonRow(person),
           ],
         ),

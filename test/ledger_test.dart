@@ -105,4 +105,125 @@ void main() {
     expect(monthLabel('2026-11', today: '2026-12-29'), 'Nov');
     expect(monthLabel('2025-11', today: '2026-12-29'), 'Nov 2025');
   });
+
+  test('reports a settled person who would owe or be owed again', () {
+    final l = [tx(TxType.lent, 100, '2026-12-01', who: 'a', id: 'x'), tx(TxType.repaymentReceived, 100, '2026-12-02', who: 'a')];
+    expect(flips(l, [l.last]), [(personId: 'a', before: 0, after: -10000)]);
+    expect(flips(l, l), isEmpty);
+  });
+
+  group('stage 2', () {
+    var n = 0;
+    String id() => 'n${++n}';
+    Tx bill(int paise, {String merchant = 'Pizza Place', String note = ''}) =>
+        Tx(id: 'd', type: TxType.personal, paise: paise, date: '2026-12-29', merchant: merchant, note: note, category: 'Food', createdAt: 1);
+
+    test('categories are grouped for one month, largest first', () {
+      final l = [
+        const Tx(id: '1', type: TxType.personal, paise: 100, date: '2026-12-01', category: 'Food', createdAt: 1),
+        const Tx(id: '2', type: TxType.personal, paise: 500, date: '2026-12-02', category: 'Bills', createdAt: 1),
+        const Tx(id: '3', type: TxType.personal, paise: 50, date: '2026-12-03', category: 'Food', createdAt: 1),
+        const Tx(id: '4', type: TxType.personal, paise: 900, date: '2026-11-03', category: 'Food', createdAt: 1),
+        const Tx(id: '5', type: TxType.lent, paise: 900, date: '2026-12-03', personId: 'a', createdAt: 1),
+        const Tx(id: '6', type: TxType.personal, paise: 10, date: '2026-12-03', createdAt: 1),
+      ];
+      expect(byCategory(l, '2026-12'), [(category: 'Bills', paise: 500), (category: 'Food', paise: 150), (category: 'Other', paise: 10)]);
+    });
+
+    test('a bill I paid is shared equally and I take the odd paise', () {
+      final l = splitBill(bill(100000), friends: ['rahul', 'priya'], payer: null, newId: id);
+      expect(
+        [for (final t in l) (t.type, t.paise, t.personId)],
+        [(TxType.personal, 33334, null), (TxType.lent, 33333, 'rahul'), (TxType.lent, 33333, 'priya')],
+      );
+      expect(l.fold(0, (a, t) => a + t.paise), 100000);
+      expect((l.first.id, l.first.category, l.first.merchant), ('d', 'Food', 'Pizza Place'));
+      expect({for (final t in l) t.id}.length, 3);
+      expect({for (final t in l) (t.billPaise, t.billWays)}, {(100000, 3)});
+      expect(l.last.note, 'Pizza Place');
+      expect(spentIn(l, '2026-12'), 33334);
+    });
+
+    test('when a friend paid, I spend my share and owe it to them', () {
+      final l = splitBill(
+        bill(90000, note: 'Dinner'),
+        friends: ['rahul', 'kabir'],
+        payer: 'kabir',
+        newId: id,
+      );
+      expect(
+        [for (final t in l) (t.type, t.paise, t.personId, t.note)],
+        [(TxType.personal, 30000, null, 'Dinner'), (TxType.borrowed, 30000, 'kabir', 'Dinner')],
+      );
+    });
+
+    test('a bill too small to share gives nothing to save', () {
+      expect(splitBill(bill(2), friends: ['a', 'b'], payer: null, newId: id), isEmpty);
+    });
+
+    test('monthly dates return to the 31st after short months', () {
+      expect(nextMonthly('2026-12-31', 31), '2027-01-31');
+      expect(nextMonthly('2027-01-31', 31), '2027-02-28');
+      expect(nextMonthly('2027-02-28', 31), '2027-03-31');
+      expect(nextMonthly('2028-01-30', 30), '2028-02-29');
+    });
+
+    test('every missed month is added once, with an ID that cannot repeat', () {
+      const s = Subscription(id: 's1', name: 'Rent', paise: 500000, next: '2026-10-31', day: 31, category: 'Bills');
+      final due = dueEntries(s, '2026-12-31', 9);
+      expect(
+        [for (final t in due.entries) (t.id, t.date, t.paise, t.merchant, t.category, t.subscriptionId)],
+        [
+          ('s1_2026-10-31', '2026-10-31', 500000, 'Rent', 'Bills', 's1'),
+          ('s1_2026-11-30', '2026-11-30', 500000, 'Rent', 'Bills', 's1'),
+          ('s1_2026-12-31', '2026-12-31', 500000, 'Rent', 'Bills', 's1'),
+        ],
+      );
+      expect(due.subscription.next, '2027-01-31');
+      expect(dueEntries(due.subscription, '2026-12-31', 9).entries, isEmpty);
+    });
+
+    test('budget levels and the moments that warn', () {
+      expect(
+        [
+          for (final s in [0, 11999, 12000, 15000, 15001]) budgetLevel(s, 15000),
+        ],
+        [BudgetLevel.fine, BudgetLevel.fine, BudgetLevel.close, BudgetLevel.close, BudgetLevel.over],
+      );
+      expect(budgetAlert(before: 11000, after: 12100, budget: 15000), 'You have used 80% of this month’s budget');
+      expect(budgetAlert(before: 12100, after: 12200, budget: 15000), isNull);
+      expect(budgetAlert(before: 12200, after: 15100, budget: 15000), 'You are now over this month’s budget');
+      expect(budgetAlert(before: 0, after: 15100, budget: 15000), 'You are now over this month’s budget');
+      expect(budgetAlert(before: 15100, after: 12000, budget: 15000), isNull);
+      expect(budgetAlert(before: 0, after: 500, budget: 0), isNull);
+    });
+
+    test('search matches every word in any part', () {
+      final l = [
+        tx(TxType.lent, 1000, '2026-12-05', who: 'r', id: 'loan'),
+        tx(TxType.repaymentReceived, 400, '2026-12-10', who: 'r', id: 'back'),
+        const Tx(
+          id: 'book',
+          type: TxType.personal,
+          paise: 245000,
+          date: '2026-12-26',
+          merchant: 'Book Nook',
+          note: 'Gifts <3',
+          category: 'Gifts',
+          createdAt: 1,
+        ),
+      ];
+      List<String> find(String q) => [for (final t in search(l, q, nameOf: (_) => 'Rahul', today: '2026-12-29')) t.id];
+      expect(find(' '), ['book', 'back', 'loan']);
+      expect(find('RAHUL'), ['back', 'loan']);
+      expect(find('repayment rahul'), ['back']);
+      for (final q in ['₹2,450', '2,450', '2450', '₹2450', '26 dec', 'gifts', '<3', 'nook dec']) {
+        expect(find(q), ['book'], reason: q);
+      }
+      for (final q in ['december', 'dec 2026', '26 december 2026', 'book,nook', 'book, gifts']) {
+        expect(find(q), contains('book'), reason: q);
+      }
+      expect(find('zzz'), isEmpty);
+    });
+  });
 }

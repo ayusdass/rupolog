@@ -5,6 +5,8 @@ service cloud.firestore {
       function mine() { return request.auth != null && request.auth.uid == uid; }
       function text(v, most) { return v is string && v.size() <= most; }
       function amount(v) { return v is int && v > 0; }
+      function date(v) { return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+      function category(v) { return v in ['Food', 'Groceries', 'Travel', 'Shopping', 'Bills', 'Health', 'Fun', 'Gifts', 'Other']; }
 
       match /transactions/{id} {
         allow read, delete: if mine();
@@ -12,15 +14,33 @@ service cloud.firestore {
         function valid(t) {
           return t.type in ['personal', 'lent', 'loanRepayment', 'borrowed', 'repaymentReceived']
             && amount(t.paise)
-            && t.date is string && t.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && date(t.date)
             && (t.type == 'personal' ? t.personId == null : (t.personId is string && t.personId.size() > 0))
-            && text(t.merchant, 200) && text(t.note, 500) && t.createdAt is int;
+            && text(t.merchant, 200) && text(t.note, 500) && t.createdAt is int
+            && (t.get('category', '') == '' || category(t.category))
+            && (t.get('billPaise', null) == null || amount(t.billPaise))
+            && (t.get('billWays', null) == null || (t.billWays is int && t.billWays > 1))
+            && (t.get('subscriptionId', null) == null || text(t.subscriptionId, 100));
         }
       }
       match /people/{id} {
         allow read, delete: if mine();
         allow create, update: if mine() && text(request.resource.data.name, 200) && request.resource.data.name.size() > 0
           && text(request.resource.data.phone, 40) && request.resource.data.archived is bool;
+      }
+      // Any ID can be read, because the app lists the collection; only main can be written.
+      match /settings/{id} {
+        allow read, delete: if mine();
+        allow create, update: if mine() && id == 'main' && request.resource.data.keys().hasOnly(['budget'])
+          && request.resource.data.budget is int && request.resource.data.budget >= 0;
+      }
+      match /subscriptions/{id} {
+        allow read, delete: if mine();
+        allow create, update: if mine() && monthly(request.resource.data);
+        function monthly(s) {
+          return text(s.name, 200) && s.name.size() > 0 && amount(s.paise) && date(s.next)
+            && s.day is int && s.day >= 1 && s.day <= 31 && category(s.category);
+        }
       }
       match /wishes/{id} {
         allow read, delete: if mine();

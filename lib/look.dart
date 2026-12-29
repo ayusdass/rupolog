@@ -556,19 +556,23 @@ class Avatar extends StatelessWidget {
 
 /// One choice in a list of options.
 class OptionRow extends StatelessWidget {
-  const OptionRow({super.key, required this.label, required this.selected, required this.onTap, this.icon, this.sub});
+  const OptionRow({super.key, required this.label, required this.selected, required this.onTap, this.icon, this.leading, this.sub, this.onlyOne = true});
   final String label;
+  final Widget? leading;
+
+  /// False when several rows can be chosen together.
+  final bool onlyOne;
   final String? icon, sub;
   final bool selected;
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Semantics(
-    inMutuallyExclusiveGroup: true,
+    inMutuallyExclusiveGroup: onlyOne,
     checked: selected,
     child: RowTile(
       title: label,
       sub: sub,
-      leading: icon == null ? null : AppIcon(icon!),
+      leading: leading ?? (icon == null ? null : AppIcon(icon!)),
       onTap: onTap,
       end: Container(
         width: 24,
@@ -682,33 +686,37 @@ Future<T?> showSheet<T>(
   required String title,
   String? text,
   required List<Widget> Function(BuildContext context, StateSetter setState) children,
-}) => showModalBottomSheet<T>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  backgroundColor: const Color(0xFFF6FBFC),
-  barrierColor: const Color(0x5910233D),
-  sheetAnimationStyle: MediaQuery.disableAnimationsOf(context) ? AnimationStyle.noAnimation : const AnimationStyle(duration: Duration(milliseconds: 240)),
-  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
-  builder: (context) => StatefulBuilder(
-    builder: (context, setState) => SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(20, 24, 20, 24 + MediaQuery.viewInsetsOf(context).bottom + MediaQuery.paddingOf(context).bottom),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(header: true, child: Text(title, style: type(23, weight: 700, tight: -.02))),
-          if (text != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 6, bottom: 10),
-              child: Text(text, style: type(16, color: muted, height: 1.4)),
-            ),
-          ...children(context, setState),
-        ],
+}) {
+  // Otherwise the keyboard returns when the panel closes and covers the form.
+  FocusManager.instance.primaryFocus?.unfocus();
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: const Color(0xFFF6FBFC),
+    barrierColor: const Color(0x5910233D),
+    sheetAnimationStyle: MediaQuery.disableAnimationsOf(context) ? AnimationStyle.noAnimation : const AnimationStyle(duration: Duration(milliseconds: 240)),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+    builder: (context) => StatefulBuilder(
+      builder: (context, setState) => SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(20, 24, 20, 24 + MediaQuery.viewInsetsOf(context).bottom + MediaQuery.paddingOf(context).bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(header: true, child: Text(title, style: type(23, weight: 700, tight: -.02))),
+            if (text != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6, bottom: 10),
+                child: Text(text, style: type(16, color: muted, height: 1.4)),
+              ),
+            ...children(context, setState),
+          ],
+        ),
       ),
     ),
-  ),
-);
+  );
+}
 
 /// A question with one action and a way out. True only when confirmed.
 Future<bool> confirm(
@@ -744,9 +752,9 @@ void toast(BuildContext context, String text) => ScaffoldMessenger.of(context)
       ),
       behavior: SnackBarBehavior.floating,
       backgroundColor: navy,
-      margin: const EdgeInsets.fromLTRB(40, 0, 40, 96),
-      shape: const StadiumBorder(),
-      duration: const Duration(milliseconds: 2400),
+      margin: const EdgeInsets.fromLTRB(40, 0, 40, 184), // clear of the dock and any button above it
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      duration: Duration(milliseconds: 2400 + 50 * (text.length - 20).clamp(0, 100)), // longer to read, longer on screen
     ),
   );
 

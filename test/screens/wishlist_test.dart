@@ -55,4 +55,29 @@ void main() {
     expect((x.type, x.paise, x.note), (TxType.personal, 180000, 'Jeans'));
     expect(spentIn(d.txs, '2026-12'), 1425000);
   });
+
+  testWidgets('buying uses a price just typed', (t) async {
+    await pumpApp(t);
+    await t.tab('Wishlist');
+    await t.tapOn('Jeans');
+    await t.fill('Price in rupees', '1800');
+    await t.tapOn('I bought it');
+    expect(find.text('1800'), findsOneWidget);
+  });
+
+  testWidgets('items are listed by name', (t) async {
+    await pumpApp(t);
+    await t.tab('Wishlist');
+    expect(t.getTopLeft(find.text('Backpack')).dy, lessThan(t.getTopLeft(find.text('Jeans')).dy));
+  });
+
+  testWidgets('the Saved message does not cover Add item', (t) async {
+    await pumpApp(t);
+    await t.tab('Wishlist');
+    await t.tapOn('Jeans');
+    await t.tapOn('I bought it');
+    await t.tapOn('Save expense');
+    expect(t.getRect(find.text('Saved')).overlaps(t.getRect(find.widgetWithText(PillButton, 'Add item'))), isFalse);
+    expect(find.text('Add item').hitTestable(), findsOneWidget);
+  });
 }

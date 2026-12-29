@@ -18,8 +18,10 @@ class AppData extends ChangeNotifier {
 
   void _connect() {
     _listen('transactions', (docs) => _txs = docs.map(_tx).toList());
-    _listen('people', (docs) => _people = docs.map(_person).toList());
-    _listen('wishes', (docs) => _wishes = docs.map(_wish).toList());
+    _listen('people', (docs) => _people = docs.map(_person).toList()..sort((a, b) => _byName(a.name, b.name)));
+    _listen('wishes', (docs) => _wishes = docs.map(_wish).toList()..sort((a, b) => _byName(a.name, b.name)));
+    _listen('subscriptions', (docs) => _subscriptions = docs.map(_subscription).toList()..sort((a, b) => a.next.compareTo(b.next)));
+    _listen('settings', (docs) => _budget = docs.where((d) => d.id == 'main').firstOrNull?.data()['budget'] as int? ?? 0);
   }
 
   /// Hides the error and listens again: Firestore stops a listener after an error.
@@ -41,12 +43,18 @@ class AppData extends ChangeNotifier {
   List<Tx>? _txs;
   List<Person>? _people;
   List<Wish>? _wishes;
+  List<Subscription>? _subscriptions;
+  var _budget = 0;
   Object? _error;
 
   List<Tx> get txs => _txs ?? const [];
   List<Person> get people => _people ?? const [];
   List<Wish> get wishes => _wishes ?? const [];
-  bool get loaded => _seen.length == 3;
+  List<Subscription> get subscriptions => _subscriptions ?? const [];
+
+  /// The monthly budget in paise, or 0 for none.
+  int get budget => _budget;
+  bool get loaded => _seen.length == 5;
   Object? get error => _error;
 
   Person? person(String? id) => people.where((p) => p.id == id).firstOrNull;
@@ -56,15 +64,7 @@ class AppData extends ChangeNotifier {
   void saveTxs(List<Tx> txs, {String? removeWishId}) {
     final batch = _db.batch();
     for (final t in txs) {
-      batch.set(_doc('transactions', t.id), {
-        'type': t.type.name,
-        'paise': t.paise,
-        'date': t.date,
-        'personId': t.personId,
-        'merchant': t.merchant,
-        'note': t.note,
-        'createdAt': t.createdAt,
-      });
+      batch.set(_doc('transactions', t.id), _txJson(t));
     }
     if (removeWishId != null) batch.delete(_doc('wishes', removeWishId));
     _watch(batch.commit());
@@ -74,6 +74,28 @@ class AppData extends ChangeNotifier {
   void savePerson(Person p) => _watch(_doc('people', p.id).set({'name': p.name, 'phone': p.phone, 'archived': p.archived}));
   void saveWish(Wish w) => _watch(_doc('wishes', w.id).set({'name': w.name, 'paise': w.paise}));
   void deleteWish(String id) => _watch(_doc('wishes', id).delete());
+
+  void saveBudget(int paise) => _watch(_doc('settings', 'main').set({'budget': paise}));
+  void saveSubscription(Subscription s) => _watch(_doc('subscriptions', s.id).set(_subscriptionJson(s)));
+  void deleteSubscription(String id) => _watch(_doc('subscriptions', id).delete());
+
+  /// Records every subscription payment due by [today]. Returns how many.
+  int addDueSubscriptions(String today) {
+    final batch = _db.batch();
+    var added = 0;
+    for (final s in subscriptions) {
+      final due = dueEntries(s, today, DateTime.now().millisecondsSinceEpoch);
+      if (due.entries.isEmpty) continue;
+      // One already there may have been changed since; only move past it.
+      for (final t in due.entries.where((t) => !txs.any((x) => x.id == t.id))) {
+        batch.set(_doc('transactions', t.id), _txJson(t));
+      }
+      batch.set(_doc('subscriptions', s.id), _subscriptionJson(due.subscription));
+      added += due.entries.length;
+    }
+    if (added > 0) _watch(batch.commit());
+    return added;
+  }
 
   DocumentReference<_Json> _doc(String kind, String id) => _home.collection(kind).doc(id);
 
@@ -109,15 +131,49 @@ class AppData extends ChangeNotifier {
     super.dispose();
   }
 
-  static Tx _tx(QueryDocumentSnapshot<_Json> d) => Tx(
+  static int _byName(String a, String b) => a.toLowerCase().compareTo(b.toLowerCase());
+
+  static _Json _txJson(Tx t) => {
+    'type': t.type.name,
+    'paise': t.paise,
+    'date': t.date,
+    'personId': t.personId,
+    'merchant': t.merchant,
+    'note': t.note,
+    'createdAt': t.createdAt,
+    'category': t.category,
+    'billPaise': t.billPaise,
+    'billWays': t.billWays,
+    'subscriptionId': t.subscriptionId,
+  };
+
+  static Tx _tx(QueryDocumentSnapshot<_Json> doc) {
+    final d = doc.data(), type = TxType.values.byName(d['type'] as String);
+    return Tx(
+      id: doc.id,
+      type: type,
+      paise: d['paise'] as int,
+      date: d['date'] as String,
+      personId: d['personId'] as String?,
+      merchant: d['merchant'] as String,
+      note: d['note'] as String,
+      createdAt: d['createdAt'] as int,
+      // Stage 1 records have none of these.
+      category: d['category'] as String? ?? (type == TxType.personal ? 'Other' : ''),
+      billPaise: d['billPaise'] as int?,
+      billWays: d['billWays'] as int?,
+      subscriptionId: d['subscriptionId'] as String?,
+    );
+  }
+
+  static _Json _subscriptionJson(Subscription s) => {'name': s.name, 'paise': s.paise, 'next': s.next, 'day': s.day, 'category': s.category};
+  static Subscription _subscription(QueryDocumentSnapshot<_Json> d) => Subscription(
     id: d.id,
-    type: TxType.values.byName(d['type'] as String),
+    name: d['name'] as String,
     paise: d['paise'] as int,
-    date: d['date'] as String,
-    personId: d['personId'] as String?,
-    merchant: d['merchant'] as String,
-    note: d['note'] as String,
-    createdAt: d['createdAt'] as int,
+    next: d['next'] as String,
+    day: d['day'] as int,
+    category: d['category'] as String,
   );
   static Person _person(QueryDocumentSnapshot<_Json> d) =>
       Person(id: d.id, name: d['name'] as String, phone: d['phone'] as String, archived: d['archived'] as bool);

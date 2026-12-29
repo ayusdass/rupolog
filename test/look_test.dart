@@ -67,4 +67,23 @@ void main() {
     await t.tap(find.text('Remind'));
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('a long message keeps its corners clear of the text and stays longer', (t) async {
+    late BuildContext context;
+    await t.pumpWidget(
+      host(
+        Builder(
+          builder: (c) {
+            context = c;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    toast(context, 'Split saved. Your share is ₹333.34. You are now over this month’s budget');
+    await t.pump();
+    final bar = t.widget<SnackBar>(find.byType(SnackBar));
+    expect(bar.shape, isA<RoundedRectangleBorder>());
+    expect(bar.duration, greaterThan(const Duration(seconds: 4)));
+  });
 }

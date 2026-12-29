@@ -203,7 +203,7 @@ void main() {
     final d = await pumpApp(t);
     d.savePerson(const Person(id: 'neha', name: 'Neha', archived: true));
     await t.tab('Activity');
-    await t.scrollUntilVisible(find.text('Money lent · 15 Nov'), 300);
+    await t.scrollUntilVisible(find.text('Money lent · 15 Nov'), 300, scrollable: find.byType(Scrollable).first);
     await t.tapOn('Money lent · 15 Nov');
     await t.tapOn('Edit');
     expect(find.text('Neha'), findsWidgets);
@@ -249,5 +249,49 @@ void main() {
       final box = find.descendant(of: find.bySemanticsLabel(RegExp('^$amount')), matching: find.byType(Scrollable)).first;
       expect(t.state<ScrollableState>(box).position.maxScrollExtent, 0, reason: typed);
     }
+  });
+
+  testWidgets('deleting a repaid loan asks before unsettling someone', (t) async {
+    final d = await pumpApp(t);
+    await t.tab('People');
+    await t.tapOn('Neha');
+    await t.tapOn('Money lent');
+    await t.tapOn('Edit');
+    await t.tapOn('Delete');
+    await t.tapOn(find.widgetWithText(PillButton, 'Delete'));
+    expect(find.text('This changes who owes whom'), findsOneWidget);
+    await t.tapOn('Cancel');
+    expect(t.balance(d, 'neha'), 0);
+  });
+
+  testWidgets('a message about the amount goes once it is fixed', (t) async {
+    await pumpApp(t);
+    await t.tapLabel('Add transaction');
+    await t.tapOn('Save expense');
+    expect(find.text('Enter an amount above ₹0.'), findsOneWidget);
+    await t.fill(amount, '5');
+    expect(find.text('Enter an amount above ₹0.'), findsNothing);
+  });
+
+  testWidgets('people are listed by name when choosing one', (t) async {
+    await pumpApp(t, people: [...sample.samplePeople.reversed]);
+    await t.tapLabel('Add transaction');
+    await t.tapOn('Money lent');
+    await t.tapOn('Choose person');
+    final tops = [
+      for (final n in ['Kabir', 'Neha', 'Priya', 'Rahul']) t.getTopLeft(find.text(n)).dy,
+    ];
+    expect(tops, [...tops]..sort());
+    expect(tops.toSet().length, 4);
+  });
+
+  testWidgets('the keyboard stays away after choosing from a panel', (t) async {
+    await pumpApp(t);
+    await t.tapLabel('Add transaction');
+    await t.fill(amount, '250');
+    expect(t.testTextInput.isVisible, isTrue);
+    await t.tapOn('Category');
+    await t.tapOn('Food');
+    expect(t.testTextInput.isVisible, isFalse);
   });
 }

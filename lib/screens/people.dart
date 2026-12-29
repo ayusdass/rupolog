@@ -12,7 +12,7 @@ class PeopleScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final people = Scope.of(context).people.toList()..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    final people = Scope.of(context).people;
     final shown = people.where((p) => !p.archived), archived = people.where((p) => p.archived);
     return AppPage(
       title: 'People',
@@ -50,7 +50,7 @@ class PersonScreen extends StatelessWidget {
         label: 'Edit contact',
         onTap: () async {
           final saved = await editPerson(context, existing: person);
-          if ((saved?.archived ?? false) && context.mounted) Navigator.pop(context);
+          if (!person.archived && (saved?.archived ?? false) && context.mounted) Navigator.pop(context);
         },
       ),
       bottom: person.archived

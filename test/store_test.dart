@@ -68,4 +68,56 @@ void main() {
   });
 
   test('new IDs are different', () => expect(a.newId(), isNot(a.newId())));
+
+  test('records from stage 1 still load, as Other', () async {
+    await db.doc('users/A/transactions/old').set({
+      'type': 'personal',
+      'paise': 500,
+      'date': '2026-12-01',
+      'personId': null,
+      'merchant': 'Tea',
+      'note': '',
+      'createdAt': 1,
+    });
+    await pumpEventQueue();
+    expect((a.txs.single.category, a.txs.single.billPaise, a.error), ('Other', null, null));
+  });
+
+  test('the new fields, budget and subscriptions read back the same', () async {
+    a.saveTxs([
+      const Tx(id: 't', type: TxType.personal, paise: 5, date: '2026-12-01', category: 'Food', billPaise: 15, billWays: 3, subscriptionId: 's', createdAt: 1),
+    ]);
+    a.saveBudget(1500000);
+    a.saveSubscription(const Subscription(id: 's', name: 'Rent', paise: 5, next: '2026-12-31', day: 31, category: 'Bills'));
+    await pumpEventQueue();
+    final t = a.txs.single, s = a.subscriptions.single;
+    expect((t.category, t.billPaise, t.billWays, t.subscriptionId, a.budget), ('Food', 15, 3, 's', 1500000));
+    expect((s.name, s.paise, s.next, s.day, s.category), ('Rent', 5, '2026-12-31', 31, 'Bills'));
+    a.saveBudget(0);
+    a.deleteSubscription('s');
+    await pumpEventQueue();
+    expect((a.budget, a.subscriptions.length), (0, 0));
+  });
+
+  test('due subscriptions are added once, and stay deleted or edited', () async {
+    a.saveSubscription(const Subscription(id: 's', name: 'Rent', paise: 500, next: '2026-11-30', day: 30, category: 'Bills'));
+    await pumpEventQueue();
+    expect(a.addDueSubscriptions('2026-12-31'), 2);
+    await pumpEventQueue();
+    expect((a.txs.length, a.subscriptions.single.next), (2, '2027-01-30'));
+    a.deleteTx('s_2026-11-30');
+    await pumpEventQueue();
+    expect(a.addDueSubscriptions('2026-12-31'), 0);
+    await pumpEventQueue();
+    expect(a.txs.single.id, 's_2026-12-30');
+  });
+
+  test('an entry already added and edited is not overwritten', () async {
+    a.saveSubscription(const Subscription(id: 's', name: 'Rent', paise: 500, next: '2026-12-30', day: 30, category: 'Bills'));
+    a.saveTxs([const Tx(id: 's_2026-12-30', type: TxType.personal, paise: 450, date: '2026-12-30', category: 'Bills', createdAt: 1)]);
+    await pumpEventQueue();
+    a.addDueSubscriptions('2026-12-31');
+    await pumpEventQueue();
+    expect((a.txs.single.paise, a.subscriptions.single.next), (450, '2027-01-30'));
+  });
 }

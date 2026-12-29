@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -34,7 +36,16 @@ Future<AppData> connect() async {
     await FirebaseAuth.instance.useAuthEmulator(host, 9099);
     FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
   }
-  final user = FirebaseAuth.instance.currentUser ?? (await FirebaseAuth.instance.signInAnonymously().timeout(const Duration(seconds: 15))).user!;
+  final auth = FirebaseAuth.instance;
+  try {
+    await auth.currentUser?.reload().timeout(const Duration(seconds: 5));
+  } on FirebaseAuthException catch (e) {
+    // The test accounts disappear when the emulators restart.
+    if (e.code == 'user-not-found' || e.code == 'user-token-expired') await auth.signOut();
+  } on TimeoutException {
+    // Offline: keep the account and its saved records.
+  }
+  final user = auth.currentUser ?? (await auth.signInAnonymously().timeout(const Duration(seconds: 15))).user!;
   return AppData(FirebaseFirestore.instance, user.uid);
 }
 
