@@ -31,8 +31,9 @@ service cloud.firestore {
       // Any ID can be read, because the app lists the collection; only main can be written.
       match /settings/{id} {
         allow read, delete: if mine();
-        allow create, update: if mine() && id == 'main' && request.resource.data.keys().hasOnly(['budget'])
-          && request.resource.data.budget is int && request.resource.data.budget >= 0;
+        allow create, update: if mine() && id == 'main' && request.resource.data.keys().hasOnly(['budget', 'upi'])
+          && request.resource.data.get('budget', 0) is int && request.resource.data.get('budget', 0) >= 0
+          && text(request.resource.data.get('upi', ''), 330);
       }
       match /subscriptions/{id} {
         allow read, delete: if mine();

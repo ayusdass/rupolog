@@ -6,6 +6,7 @@ import '../look.dart';
 import '../money.dart';
 import 'common.dart';
 import 'entry_form.dart';
+import 'remind.dart';
 
 class PeopleScreen extends StatelessWidget {
   const PeopleScreen({super.key});
@@ -96,9 +97,21 @@ class PersonScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 20),
-        PillButton(
-          label: 'Record payment',
-          onTap: balance == 0 ? null : () => openEntry(context, type: balance > 0 ? TxType.repaymentReceived : TxType.loanRepayment, personId: id),
+        Row(
+          children: [
+            Expanded(
+              flex: 13,
+              child: PillButton(
+                label: 'Record payment',
+                onTap: balance == 0 ? null : () => openEntry(context, type: balance > 0 ? TxType.repaymentReceived : TxType.loanRepayment, personId: id),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 10,
+              child: PillButton(label: 'Remind', kind: PillKind.plain, onTap: balance > 0 ? () => remind(context, person) : null),
+            ),
+          ],
         ),
         const SectionTitle('History'),
         if (txs.isEmpty) const EmptyNote('Nothing recorded yet.') else SolidList(children: [for (final t in txs) TxRow(t, inPerson: true)]),
@@ -113,6 +126,8 @@ Future<Person?> editPerson(BuildContext context, {Person? existing}) {
   final name = TextEditingController(text: existing?.name), phone = TextEditingController(text: existing?.phone);
   final settled = existing != null && balanceOf(data.txs, existing.id) == 0;
   String? nameError, phoneError;
+  String? contactError;
+  final device = Scope.deviceOf(context), lock = Scope.lockOf(context);
   return showSheet<Person>(
     context,
     title: existing == null ? 'Add person' : 'Edit contact',
@@ -125,14 +140,33 @@ Future<Person?> editPerson(BuildContext context, {Person? existing}) {
         Navigator.pop(context, p);
       }
 
+      Future<void> fromPhone() async {
+        ({String name, String phone})? c;
+        String? trouble;
+        try {
+          c = await lock.visit(device.pickContact);
+        } catch (_) {
+          trouble = 'That contact could not be read. Type the name instead.';
+        }
+        if (!context.mounted) return;
+        setState(() {
+          contactError = trouble;
+          if (c == null) return;
+          name.text = c.name.trim();
+          phone.text = c.phone.replaceAll(RegExp(r'[^\d+\s-]'), '').trim();
+          nameError = phoneError = null;
+        });
+      }
+
       return [
-        LabeledField(
-          label: 'Name',
-          controller: name,
-          warning: nameError,
-          autofocus: existing == null,
-          onChanged: (_) => nameError == null ? null : setState(() => nameError = null),
+        const SizedBox(height: 10),
+        PillButton(label: 'Choose from phone contacts', kind: existing == null ? PillKind.primary : PillKind.plain, onTap: fromPhone),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text('The app sees only the person you pick.', style: type(14.5, color: muted)),
         ),
+        if (contactError != null) FieldWarning(contactError!),
+        LabeledField(label: 'Name', controller: name, warning: nameError, onChanged: (_) => nameError == null ? null : setState(() => nameError = null)),
         LabeledField(
           label: 'Phone number (optional)',
           controller: phone,

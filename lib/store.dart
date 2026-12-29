@@ -21,7 +21,11 @@ class AppData extends ChangeNotifier {
     _listen('people', (docs) => _people = docs.map(_person).toList()..sort((a, b) => _byName(a.name, b.name)));
     _listen('wishes', (docs) => _wishes = docs.map(_wish).toList()..sort((a, b) => _byName(a.name, b.name)));
     _listen('subscriptions', (docs) => _subscriptions = docs.map(_subscription).toList()..sort((a, b) => a.next.compareTo(b.next)));
-    _listen('settings', (docs) => _budget = docs.where((d) => d.id == 'main').firstOrNull?.data()['budget'] as int? ?? 0);
+    _listen('settings', (docs) {
+      final main = docs.where((d) => d.id == 'main').firstOrNull?.data();
+      _budget = main?['budget'] as int? ?? 0;
+      _upi = main?['upi'] as String? ?? '';
+    });
   }
 
   /// Hides the error and listens again: Firestore stops a listener after an error.
@@ -45,6 +49,7 @@ class AppData extends ChangeNotifier {
   List<Wish>? _wishes;
   List<Subscription>? _subscriptions;
   var _budget = 0;
+  var _upi = '';
   Object? _error;
 
   List<Tx> get txs => _txs ?? const [];
@@ -54,6 +59,9 @@ class AppData extends ChangeNotifier {
 
   /// The monthly budget in paise, or 0 for none.
   int get budget => _budget;
+
+  /// The user's own UPI ID for reminders, or empty.
+  String get upi => _upi;
   bool get loaded => _seen.length == 5;
   Object? get error => _error;
 
@@ -75,7 +83,9 @@ class AppData extends ChangeNotifier {
   void saveWish(Wish w) => _watch(_doc('wishes', w.id).set({'name': w.name, 'paise': w.paise}));
   void deleteWish(String id) => _watch(_doc('wishes', id).delete());
 
-  void saveBudget(int paise) => _watch(_doc('settings', 'main').set({'budget': paise}));
+  void saveBudget(int paise) => _saveSetting('budget', paise);
+  void saveUpi(String upi) => _saveSetting('upi', upi);
+  void _saveSetting(String name, Object value) => _watch(_doc('settings', 'main').set({name: value}, SetOptions(merge: true)));
   void saveSubscription(Subscription s) => _watch(_doc('subscriptions', s.id).set(_subscriptionJson(s)));
   void deleteSubscription(String id) => _watch(_doc('subscriptions', id).delete());
 

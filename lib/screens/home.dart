@@ -4,6 +4,7 @@ import '../app.dart';
 import '../ledger.dart';
 import '../look.dart';
 import '../money.dart';
+import 'account.dart';
 import 'common.dart';
 import 'expenses.dart';
 
@@ -26,6 +27,12 @@ class HomeScreen extends StatelessWidget {
     return AppPage(
       title: 'Overview',
       back: false,
+      trailing: Pressable(
+        onTap: () => openPage(context, const AccountScreen()),
+        semanticLabel: 'Account and settings',
+        radius: 24,
+        child: const SizedBox.square(dimension: 48, child: Center(child: Avatar('A', size: 44))),
+      ),
       bottomSpace: dockSpace,
       children: [
         SpendingCard(

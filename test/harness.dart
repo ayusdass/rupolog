@@ -1,5 +1,7 @@
 import 'package:expensetracker/app.dart';
+import 'package:expensetracker/device.dart';
 import 'package:expensetracker/ledger.dart';
+import 'package:expensetracker/lock.dart';
 import 'package:expensetracker/look.dart';
 import 'package:expensetracker/store.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
@@ -15,6 +17,8 @@ Future<AppData> pumpApp(
   List<Person>? people,
   List<Wish>? wishes,
   int budget = 0,
+  FakeDevice? device,
+  AppLock? lock,
   List<Subscription> subscriptions = const [],
   String Function()? today,
   Size size = const Size(393, 852),
@@ -33,7 +37,8 @@ Future<AppData> pumpApp(
   if (budget > 0) data.saveBudget(budget);
   subscriptions.forEach(data.saveSubscription);
   addTearDown(data.dispose);
-  await t.pumpWidget(ExpenseApp(data: data, today: today ?? () => sample.today));
+  final phone = device ?? FakeDevice();
+  await t.pumpWidget(ExpenseApp(data: data, today: today ?? () => sample.today, device: phone, lock: lock ?? AppLock(phone, const LockSetting())));
   await t.pumpAndSettle();
   return data;
 }
@@ -61,4 +66,49 @@ extension Steps on WidgetTester {
   }
 
   int balance(AppData d, String who) => balanceOf(d.txs, who);
+}
+
+/// A phone that does what the test says and remembers what it was asked.
+class FakeDevice implements Device {
+  ({String name, String phone})? contact;
+  var contactFails = false;
+  var missing = <Channel>{};
+  final chats = <(Channel, String, String)>[];
+  var auth = AuthResult.ok;
+  var prompts = 0, settingsOpened = 0;
+  bool? previewHidden;
+  LockSetting? saved;
+
+  /// Runs while the phone's own prompt or picker covers the app.
+  void Function()? whileAway;
+
+  @override
+  Future<({String name, String phone})?> pickContact() async {
+    whileAway?.call();
+    if (contactFails) throw Exception('unreadable');
+    return contact;
+  }
+
+  @override
+  Future<bool> openChat(Channel channel, String number, String message) async {
+    if (missing.contains(channel)) return false;
+    chats.add((channel, number, message));
+    return true;
+  }
+
+  @override
+  Future<AuthResult> authenticate(String reason) async {
+    prompts++;
+    whileAway?.call();
+    return auth;
+  }
+
+  @override
+  Future<void> hidePreview(bool hide) async => previewHidden = hide;
+  @override
+  Future<void> openSecuritySettings() async => settingsOpened++;
+  @override
+  Future<LockSetting> readLock() async => saved ?? const LockSetting();
+  @override
+  Future<void> writeLock(LockSetting s) async => saved = s;
 }
