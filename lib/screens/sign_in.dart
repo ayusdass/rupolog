@@ -30,7 +30,7 @@ class _SignInScreenState extends State<SignInScreen> {
         // Google also reports a wrong setup as cancelled, so do not blame the user.
         SignInResult.cancelled => 'You are not signed in yet.',
         SignInResult.offline => 'No internet. Signing in the first time needs a connection.',
-        SignInResult.failed => 'Signing in did not work. Please try again.',
+        SignInResult.failed => 'Signing in did not work. Check your internet and try again.',
       };
     });
   }
@@ -48,7 +48,7 @@ class _SignInScreenState extends State<SignInScreen> {
               children: [
                 Semantics(
                   header: true,
-                  child: Text('Expense tracker', textAlign: TextAlign.center, style: type(34, weight: 700, tight: -.03)),
+                  child: Text('Rupolog', textAlign: TextAlign.center, style: type(34, weight: 700, tight: -.03)),
                 ),
                 const SizedBox(height: 6),
                 Text(

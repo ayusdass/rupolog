@@ -57,7 +57,7 @@ void main() {
 
   testWidgets('signs in and shows that account’s records', (t) async {
     await start(t);
-    expect(find.text('Expense tracker'), findsOneWidget);
+    expect(find.text('Rupolog'), findsOneWidget);
     expect(find.textContaining('could technically see'), findsOneWidget);
     expect(opened, isEmpty, reason: 'nothing is loaded before signing in');
     await t.tapOn(button);
@@ -74,7 +74,7 @@ void main() {
     for (final (result, text) in [
       (SignInResult.cancelled, 'You are not signed in yet.'),
       (SignInResult.offline, 'No internet. Signing in the first time needs a connection.'),
-      (SignInResult.failed, 'Signing in did not work. Please try again.'),
+      (SignInResult.failed, 'Signing in did not work. Check your internet and try again.'),
     ]) {
       accounts.result = result;
       await t.tapOn(button);
@@ -147,6 +147,7 @@ void main() {
     await askToLeave(t);
     await t.tapOn(find.text('Sign out'));
     expect(find.text('Cafe'), findsOneWidget);
+    expect(find.text('Signing out did not work. Please try again.'), findsOneWidget);
   });
 
   testWidgets('fits a small screen with very large text', (t) async {
@@ -156,5 +157,17 @@ void main() {
     await t.tapOn(button);
     await t.tapLabel('Account and settings');
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('App Lock covers the next sign-in after signing out', (t) async {
+    accounts.now = aarav;
+    await start(t, lock: AppLock(phone, const LockSetting(on: true)));
+    await t.tapOn('Unlock');
+    await askToLeave(t);
+    await t.tapOn(find.text('Sign out'));
+    await t.tapOn(button);
+    expect(find.text('Locked'), findsOneWidget);
+    expect(find.semantics.byLabel('Overview').evaluate(), isEmpty, reason: 'neither shown nor read aloud');
+    expect(find.text('Overview').hitTestable(), findsNothing);
   });
 }

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'device.dart';
 import 'lock.dart';
 import 'look.dart';
+import 'screens/account.dart';
 import 'screens/activity.dart';
 import 'screens/common.dart';
 import 'screens/entry_form.dart';
@@ -53,7 +54,8 @@ class Scope extends InheritedNotifier<AppData> {
 
 /// The app for one signed-in account.
 class ExpenseApp extends StatefulWidget {
-  const ExpenseApp({super.key, required this.session, required this.data, required this.today, required this.device, required this.lock});
+  const ExpenseApp({super.key, this.messenger, required this.session, required this.data, required this.today, required this.device, required this.lock});
+  final GlobalKey<ScaffoldMessengerState>? messenger;
   final Session session;
   final AppData data;
   final String Function() today;
@@ -121,7 +123,7 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     final now = widget.today().substring(0, 7);
     if (_month.value == _current) _month.value = now;
     setState(() => _current = now);
-    _addDue();
+    widget.data.refresh(); // and then adds what is due
     _lookForShared();
   }
 
@@ -145,7 +147,8 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Expense Tracker',
+    title: 'Rupolog',
+    scaffoldMessengerKey: widget.messenger,
     navigatorKey: _navigator,
     debugShowCheckedModeBanner: false,
     theme: appTheme(),
@@ -203,6 +206,8 @@ class _ShellState extends State<Shell> {
                               const FieldWarning('Your records could not be loaded.'),
                               const SizedBox(height: 16),
                               PillButton(label: 'Try again', onTap: data.retry),
+                              const SizedBox(height: 10),
+                              const _AccountButton(),
                             ],
                           ),
                         ),
@@ -213,7 +218,10 @@ class _ShellState extends State<Shell> {
                 child: Center(
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(32, 0, 32, dockSpace),
-                    child: EmptyNote('Waiting for the internet. Records saved to your account will appear here.'),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [EmptyNote('Waiting for the internet. Records saved to your account will appear here.'), _AccountButton()],
+                    ),
                   ),
                 ),
               )
@@ -224,6 +232,7 @@ class _ShellState extends State<Shell> {
                 2 => const PeopleScreen(),
                 _ => const WishlistScreen(),
               },
+            if (data.loaded && !data.confirmed) Positioned(left: 24, right: 24, bottom: 96 + MediaQuery.paddingOf(context).bottom, child: const _CopyOnly()),
             Positioned(
               left: 16,
               right: 16,
@@ -235,6 +244,58 @@ class _ShellState extends State<Shell> {
       ),
     );
   }
+}
+
+/// Home's way to Account, for when Home cannot be shown.
+class _AccountButton extends StatelessWidget {
+  const _AccountButton();
+  @override
+  Widget build(BuildContext context) => PillButton(label: 'Account', kind: PillKind.plain, onTap: () => openPage<void>(context, const AccountScreen()));
+}
+
+/// Says that the account has not answered. Waits a little first, as it often
+/// takes a moment.
+class _CopyOnly extends StatefulWidget {
+  const _CopyOnly();
+  @override
+  State<_CopyOnly> createState() => _CopyOnlyState();
+}
+
+class _CopyOnlyState extends State<_CopyOnly> {
+  var _shown = false;
+  late final _wait = Timer(const Duration(seconds: 4), () => setState(() => _shown = true));
+
+  @override
+  void initState() {
+    super.initState();
+    _wait;
+  }
+
+  @override
+  void dispose() {
+    _wait.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => !_shown
+      ? const SizedBox()
+      : Center(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: mist,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: hairline),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              child: Semantics(
+                liveRegion: true,
+                child: Text('No internet. Showing only what is saved on this phone.', textAlign: TextAlign.center, style: type(14, weight: 600)),
+              ),
+            ),
+          ),
+        );
 }
 
 /// Shows a failed save or load above whatever screen is open.

@@ -72,6 +72,14 @@ class AppLock extends ChangeNotifier {
     }
   }
 
+  /// Locks at once, if App Lock is on.
+  void relock() {
+    if (!_setting.on) return;
+    _locked = true;
+    _problem = null;
+    notifyListeners();
+  }
+
   Future<void> unlock() async {
     final r = await _ask('Unlock your records');
     _problem = r == AuthResult.ok || r == AuthResult.cancelled ? null : r;

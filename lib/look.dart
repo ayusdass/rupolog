@@ -749,7 +749,9 @@ Future<bool> confirm(
     ) ??
     false;
 
-void toast(BuildContext context, String text) => ScaffoldMessenger.of(context)
+void toast(BuildContext context, String text) => showToast(ScaffoldMessenger.of(context), text);
+
+void showToast(ScaffoldMessengerState messenger, String text) => messenger
   ..hideCurrentSnackBar()
   ..showSnackBar(
     SnackBar(

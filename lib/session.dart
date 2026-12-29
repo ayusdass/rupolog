@@ -77,8 +77,21 @@ class FirebaseAccounts implements Accounts {
     }
   }
 
+  Future<void> _start() => _ready ??= GoogleSignIn.instance.initialize(serverClientId: serverClientId);
+
+  /// Only lets the next person choose an account. Trouble here must not keep
+  /// anyone signed in.
+  Future<void> _forgetGoogle() async {
+    try {
+      await _start();
+      await GoogleSignIn.instance.signOut().timeout(const Duration(seconds: 5));
+    } catch (e) {
+      debugPrint('Google sign-out stopped: ${e.runtimeType}');
+    }
+  }
+
   Future<String?> _googleToken() async {
-    await (_ready ??= GoogleSignIn.instance.initialize(serverClientId: serverClientId));
+    await _start();
     return (await GoogleSignIn.instance.authenticate()).authentication.idToken;
   }
 
@@ -102,7 +115,7 @@ class FirebaseAccounts implements Accounts {
   Future<void> signOut() async {
     await _db.terminate();
     await _db.clearPersistence();
-    if (!test) await (_ready ??= GoogleSignIn.instance.initialize(serverClientId: serverClientId)).then((_) => GoogleSignIn.instance.signOut());
+    if (!test) await _forgetGoogle();
     await _auth.signOut();
   }
 }

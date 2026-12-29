@@ -28,21 +28,29 @@ class AppData extends ChangeNotifier {
     });
   }
 
-  /// Hides the error and listens again: Firestore stops a listener after an error.
-  void retry() {
+  /// Listens again, so that [confirmed] waits for the server's word. While the
+  /// app was away, what it has may have become old without it being told.
+  void refresh() {
     for (final s in _subs) {
       s.cancel();
     }
     _subs.clear();
-    _error = null;
+    _stale.addAll(_kinds);
     _connect();
+  }
+
+  /// Hides the error and listens again: Firestore stops a listener after an error.
+  void retry() {
+    _error = null;
+    refresh();
     notifyListeners();
   }
 
   final FirebaseFirestore _db;
   final DocumentReference<_Json> _home;
   final _subs = <StreamSubscription<Object?>>[];
-  final _seen = <String>{}, _stale = <String>{};
+  static const _kinds = {'transactions', 'people', 'wishes', 'subscriptions', 'settings'};
+  final _seen = <String>{}, _stale = {..._kinds};
 
   List<Tx>? _txs;
   List<Person>? _people;
@@ -62,7 +70,7 @@ class AppData extends ChangeNotifier {
 
   /// The user's own UPI ID for reminders, or empty.
   String get upi => _upi;
-  bool get loaded => _seen.length == 5;
+  bool get loaded => _seen.length == _kinds.length;
 
   /// Whether the records are up to date with the account, not just this
   /// phone's copy, which may be old or missing.

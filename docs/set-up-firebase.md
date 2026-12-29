@@ -1,5 +1,7 @@
 # Setting up the account service
 
+**Done on 30 December 2026** for the project `rupolog-eb04e`, app ID `com.ayus.rupolog`, database in Mumbai, free plan. These steps are kept in case it must be done again.
+
 This gives the app real Google sign-in and a private place to keep each person's records. It is free. Do not choose the "Blaze" plan and do not add a card.
 
 You do these steps yourself, signed in to your own Google account. It takes about ten minutes.
@@ -31,6 +33,7 @@ You do these steps yourself, signed in to your own Google account. It takes abou
 1. In **Project settings**, under **Your apps**, choose Android.
 2. Enter the app ID.
 3. Enter the SHA-1 fingerprint that Claude gives you. It tells Google which app may use the sign-in.
+   The app for friends will be signed with its own key in stage 6. Its fingerprint must be added here too, or Google sign-in will not work for them.
 4. Download `google-services.json` and tell Claude where it is. It holds settings, not passwords.
 
 **Then Claude** puts the settings in the app, and asks you before adding the privacy rules to the project.

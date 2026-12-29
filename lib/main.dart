@@ -17,17 +17,20 @@ import 'store.dart';
 /// Placeholders for the local emulators, not secrets.
 const _demo = FirebaseOptions(apiKey: 'demo', appId: '1:1:android:1', messagingSenderId: '1', projectId: 'demo-expense');
 
-/// The real project's settings, once it exists. They identify the project and
-/// are not secret: the database rules protect the records.
-const FirebaseOptions? _real = null;
-const String? _webClientId = null;
+/// The real project's settings. They identify the project and are not secret: the database rules protect the records.
+const _real = FirebaseOptions(
+  apiKey: 'AIzaSyBrzs1gdMmmUz4yfWfG2oPwCLKPJxVh8zE',
+  appId: '1:1059637096853:android:07eda4b919a0339eaf069c',
+  messagingSenderId: '1059637096853',
+  projectId: 'rupolog-eb04e',
+);
+const _webClientId = '1059637096853-7k2jebkrer8fiviobkp3sf803i8kqim2.apps.googleusercontent.com';
 
 /// Development builds use the local emulators and made-up accounts.
 const testDatabase = bool.fromEnvironment('TEST_DATABASE', defaultValue: !kReleaseMode);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (!testDatabase && _real == null) return runApp(const _Message('This build is not connected to an account service yet.'));
   runApp(const _Message(null));
   try {
     final device = PhoneDevice(), lock = AppLock(device, await device.readLock());

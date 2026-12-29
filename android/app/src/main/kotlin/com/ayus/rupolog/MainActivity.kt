@@ -1,4 +1,4 @@
-package dev.placeholder.expensetracker
+package com.ayus.rupolog
 
 import android.content.Intent
 import android.net.Uri

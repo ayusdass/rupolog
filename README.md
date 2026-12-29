@@ -1,8 +1,8 @@
-# Expense Tracker
+# Rupolog
 
 A personal expense and lending tracker for Android, with iPhone to follow. It is being built in stages; see [the brief](Product-Brief-v2.md), the plans in `docs/superpowers/plans/` and the checks in `docs/`. The approved clickable demo is `demo/index.html`.
 
-**Where it stands:** stage 4, with receipts shared from other apps. The app works with test data on a virtual phone. It has no real account service yet, so do not enter real records.
+**Where it stands:** stage 5, with Google sign-in and a real Firebase project. Development builds use made-up accounts on this computer; add `--dart-define=TEST_DATABASE=false` to use the real project.
 
 ## What you need
 
@@ -27,7 +27,13 @@ PATH="$JAVA_HOME/bin:$PATH" firebase emulators:start --only auth,firestore --pro
 flutter run
 ```
 
-A physical phone cannot reach the test database yet. Real sign-in comes in stage 5 and the APK for friends in stage 6.
+A physical phone cannot reach the test database. To try the real accounts:
+
+```bash
+flutter run --dart-define=TEST_DATABASE=false
+```
+
+The APK for friends comes in stage 6.
 
 ## Run it on iPhone
 
@@ -57,6 +63,7 @@ firebase emulators:exec --only firestore --project demo-expense "npm --prefix te
 |---|---|
 | `lib/money.dart` | Reads and shows rupees, and does the calculator sums |
 | `lib/ledger.dart` | Every lending and spending rule |
+| `lib/session.dart`, `lib/root.dart` | Signing in and out |
 | `lib/store.dart` | Saves and loads one account's records |
 | `lib/look.dart` | The approved design |
 | `lib/reminder.dart` | Reminder wording, UPI IDs and phone numbers |
@@ -67,5 +74,6 @@ firebase emulators:exec --only firestore --project demo-expense "npm --prefix te
 
 ## Settings that will change
 
-- The app ID `dev.placeholder.expensetracker` is in `android/app/build.gradle.kts`, `ios/Runner.xcodeproj` and the Kotlin folder name. Choose the real one before stage 5; it is hard to change later.
-- The Firebase values in `lib/main.dart` are placeholders for the local emulators, not secrets.
+- The app ID is `com.ayus.rupolog`. It cannot change without everyone installing a new app.
+- The Firebase values in `lib/main.dart` identify the project and are not secret. `firestore.rules` protects the records; publish it in the Firebase console after any change.
+- Google sign-in accepts only apps signed with a key whose SHA-1 is in the Firebase project. The key for friends' builds must be added before sharing the APK.

@@ -26,6 +26,7 @@ class Root extends StatefulWidget {
 class _RootState extends State<Root> {
   late final StreamSubscription<Account?> _changes;
   var _known = false;
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
   Account? _account;
   AppData? _data;
 
@@ -43,6 +44,8 @@ class _RootState extends State<Root> {
       _account = account;
       _data = account == null ? null : widget.open(account);
     });
+    // The next to sign in may be someone else, perhaps much later.
+    if (account == null) widget.lock.relock();
     // The screens still listen to it until they are gone.
     if (old != null) WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
   }
@@ -54,10 +57,13 @@ class _RootState extends State<Root> {
     await WidgetsBinding.instance.endOfFrame;
     old.dispose();
     try {
-      await widget.accounts.signOut();
+      await widget.accounts.signOut().timeout(const Duration(seconds: 20));
     } catch (e) {
       debugPrint('Sign-out failed: ${e.runtimeType}');
-      if (mounted && _account == account) setState(() => _data = widget.open(account));
+      if (!mounted || _account != account) return;
+      setState(() => _data = widget.open(account));
+      await WidgetsBinding.instance.endOfFrame;
+      if (_messenger.currentState case final m?) showToast(m, 'Signing out did not work. Please try again.');
     }
   }
 
@@ -74,6 +80,7 @@ class _RootState extends State<Root> {
     if (account != null && data != null) {
       return ExpenseApp(
         key: ValueKey(account.uid),
+        messenger: _messenger,
         session: Session(account: account, accounts: widget.accounts, signOut: _signOut),
         data: data,
         today: widget.today,
@@ -82,7 +89,7 @@ class _RootState extends State<Root> {
       );
     }
     return MaterialApp(
-      title: 'Expense Tracker',
+      title: 'Rupolog',
       debugShowCheckedModeBanner: false,
       theme: appTheme(),
       home: Scaffold(
