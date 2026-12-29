@@ -2,8 +2,8 @@ import 'package:expensetracker/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 var _n = 0;
-Tx tx(TxType type, int rupees, String date, {String? who, String? id, String merchant = '', int? at}) => Tx(
-    id: id ?? 't${++_n}', type: type, paise: rupees * 100, date: date, personId: who, merchant: merchant, createdAt: at ?? ++_n);
+Tx tx(TxType type, int rupees, String date, {String? who, String? id, String merchant = '', int? at}) =>
+    Tx(id: id ?? 't${++_n}', type: type, paise: rupees * 100, date: date, personId: who, merchant: merchant, createdAt: at ?? ++_n);
 
 void main() {
   final loan = tx(TxType.lent, 1000, '2026-12-05', who: 'rahul', id: 'loan');
@@ -75,7 +75,10 @@ void main() {
   });
 
   test('reports only changes that switch who owes whom', () {
-    final gone = [for (final t in sample) if (t.id != 'loan') t];
+    final gone = [
+      for (final t in sample)
+        if (t.id != 'loan') t,
+    ];
     expect(flips(sample, gone), [(personId: 'rahul', before: 60000, after: -40000)]);
     expect(flips(sample, replace(sample, tx(TxType.lent, 500, '2026-12-05', who: 'rahul', id: 'loan'))), isEmpty);
   });
@@ -88,7 +91,11 @@ void main() {
   });
 
   test('newest first uses the date, then when it was added', () {
-    final l = [tx(TxType.personal, 1, '2026-12-01', id: 'a', at: 1), tx(TxType.personal, 1, '2026-12-01', id: 'b', at: 2), tx(TxType.personal, 1, '2026-12-03', id: 'c', at: 0)];
+    final l = [
+      tx(TxType.personal, 1, '2026-12-01', id: 'a', at: 1),
+      tx(TxType.personal, 1, '2026-12-01', id: 'b', at: 2),
+      tx(TxType.personal, 1, '2026-12-03', id: 'c', at: 0),
+    ];
     expect([for (final t in newestFirst(l)) t.id], ['c', 'b', 'a']);
   });
 

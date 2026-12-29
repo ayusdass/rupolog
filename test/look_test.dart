@@ -3,8 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget host(Widget child, {bool still = false}) => MaterialApp(
-    theme: appTheme(),
-    home: MediaQuery(data: MediaQueryData(disableAnimations: still, size: const Size(393, 852)), child: Scaffold(body: Center(child: child))));
+  theme: appTheme(),
+  home: MediaQuery(
+    data: MediaQueryData(disableAnimations: still, size: const Size(393, 852)),
+    child: Scaffold(body: Center(child: child)),
+  ),
+);
 
 void main() {
   testWidgets('dock has the four tabs and the add button', (t) async {
@@ -26,7 +30,14 @@ void main() {
 
   testWidgets('a button presses in and comes back', (t) async {
     var taps = 0;
-    await t.pumpWidget(host(Pressable(onTap: () => taps++, child: const SizedBox(width: 80, height: 48, child: Text('Go')))));
+    await t.pumpWidget(
+      host(
+        Pressable(
+          onTap: () => taps++,
+          child: const SizedBox(width: 80, height: 48, child: Text('Go')),
+        ),
+      ),
+    );
     final g = await t.startGesture(t.getCenter(find.text('Go')));
     await t.pump(const Duration(milliseconds: 150));
     expect(scaleOf(t), 0.98);
@@ -36,7 +47,15 @@ void main() {
   });
 
   testWidgets('nothing moves when animations are off', (t) async {
-    await t.pumpWidget(host(Pressable(onTap: () {}, child: const SizedBox(width: 80, height: 48, child: Text('Go'))), still: true));
+    await t.pumpWidget(
+      host(
+        Pressable(
+          onTap: () {},
+          child: const SizedBox(width: 80, height: 48, child: Text('Go')),
+        ),
+        still: true,
+      ),
+    );
     final g = await t.startGesture(t.getCenter(find.text('Go')));
     await t.pump(const Duration(milliseconds: 150));
     expect(scaleOf(t), 1.0);

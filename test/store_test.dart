@@ -18,7 +18,10 @@ void main() {
     a.saveTxs([lunch]);
     await pumpEventQueue();
     final t = a.txs.single;
-    expect((t.id, t.type, t.paise, t.date, t.personId, t.merchant, t.note, t.createdAt), ('t1', TxType.personal, 24550, '2026-12-29', null, 'Cafe', 'Lunch', 7));
+    expect(
+      (t.id, t.type, t.paise, t.date, t.personId, t.merchant, t.note, t.createdAt),
+      ('t1', TxType.personal, 24550, '2026-12-29', null, 'Cafe', 'Lunch', 7),
+    );
     expect(a.loaded, isTrue);
   });
 

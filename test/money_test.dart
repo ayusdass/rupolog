@@ -48,8 +48,15 @@ void main() {
     late String? said;
     late AmountFormatter f;
     TextEditingValue type(String from, String to) => f.formatEditUpdate(
-        TextEditingValue(text: from, selection: TextSelection.collapsed(offset: from.length)),
-        TextEditingValue(text: to, selection: TextSelection.collapsed(offset: to.length)));
+      TextEditingValue(
+        text: from,
+        selection: TextSelection.collapsed(offset: from.length),
+      ),
+      TextEditingValue(
+        text: to,
+        selection: TextSelection.collapsed(offset: to.length),
+      ),
+    );
     setUp(() {
       said = 'untouched';
       f = AmountFormatter((m) => said = m);
