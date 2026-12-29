@@ -129,4 +129,33 @@ void main() {
     await t.tapOn('Remove');
     expect(d.upi, '');
   });
+
+  testWidgets('Account, reminders and contacts fit a small phone with large text', (t) async {
+    const name = 'Venkatanarasimharajuvaripeta Subrahmanyam Chandrasekharan Rao';
+    final d = await pumpApp(
+      t,
+      size: const Size(360, 640),
+      textScale: 2,
+      people: const [Person(id: 'x', name: name)],
+      txs: const [
+        Tx(id: '1', type: TxType.lent, paise: 99999999900, date: '2026-11-01', personId: 'x', createdAt: 1),
+        Tx(id: '2', type: TxType.lent, paise: 99999999900, date: '2026-12-01', personId: 'x', createdAt: 2),
+      ],
+    );
+    d.saveUpi('a.very.long.upi.name.that.goes.on.and.on@examplebank');
+    await t.pumpAndSettle();
+    await t.tapLabel('Account and settings');
+    expect(t.takeException(), isNull, reason: 'Account');
+    await t.tapOn('App Lock');
+    expect(t.takeException(), isNull, reason: 'lock on');
+    await t.tapLabel('Back');
+    await t.tab('People');
+    await t.tapOn(find.text(name));
+    expect(t.takeException(), isNull, reason: 'contact');
+    await t.tapLabel('Edit contact');
+    expect(t.takeException(), isNull, reason: 'edit contact');
+    await t.tapOn('Cancel');
+    await t.tapOn('Remind');
+    expect(t.takeException(), isNull, reason: 'remind');
+  });
 }
