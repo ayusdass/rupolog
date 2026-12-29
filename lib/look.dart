@@ -556,19 +556,23 @@ class Avatar extends StatelessWidget {
 
 /// One choice in a list of options.
 class OptionRow extends StatelessWidget {
-  const OptionRow({super.key, required this.label, required this.selected, required this.onTap, this.icon, this.sub});
+  const OptionRow({super.key, required this.label, required this.selected, required this.onTap, this.icon, this.leading, this.sub, this.onlyOne = true});
   final String label;
+  final Widget? leading;
+
+  /// False when several rows can be chosen together.
+  final bool onlyOne;
   final String? icon, sub;
   final bool selected;
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Semantics(
-    inMutuallyExclusiveGroup: true,
+    inMutuallyExclusiveGroup: onlyOne,
     checked: selected,
     child: RowTile(
       title: label,
       sub: sub,
-      leading: icon == null ? null : AppIcon(icon!),
+      leading: leading ?? (icon == null ? null : AppIcon(icon!)),
       onTap: onTap,
       end: Container(
         width: 24,

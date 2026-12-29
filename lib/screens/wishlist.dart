@@ -110,6 +110,6 @@ Future<void> _edit(BuildContext context, [Wish? wish]) async {
     },
   );
   if (bought != null && context.mounted) {
-    await openEntry(context, paise: bought.paise, note: bought.name, wishId: bought.id);
+    await openEntry(context, paise: bought.paise, note: bought.name, category: 'Shopping', wishId: bought.id);
   }
 }

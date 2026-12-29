@@ -14,6 +14,8 @@ Future<AppData> pumpApp(
   List<Tx>? txs,
   List<Person>? people,
   List<Wish>? wishes,
+  int budget = 0,
+  List<Subscription> subscriptions = const [],
   String Function()? today,
   Size size = const Size(393, 852),
   double textScale = 1,
@@ -28,6 +30,8 @@ Future<AppData> pumpApp(
   data.saveTxs(txs ?? sample.sampleTxs);
   (people ?? sample.samplePeople).forEach(data.savePerson);
   (wishes ?? sample.sampleWishes).forEach(data.saveWish);
+  if (budget > 0) data.saveBudget(budget);
+  subscriptions.forEach(data.saveSubscription);
   addTearDown(data.dispose);
   await t.pumpWidget(ExpenseApp(data: data, today: today ?? () => sample.today));
   await t.pumpAndSettle();

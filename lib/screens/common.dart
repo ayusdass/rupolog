@@ -55,9 +55,11 @@ class TxRow extends StatelessWidget {
         ? ''
         : tx.type.needsPerson
         ? tx.type.label
-        : tx.merchant.isEmpty
+        : tx.merchant.isNotEmpty && tx.note.isNotEmpty
+        ? tx.note
+        : tx.category == 'Other'
         ? ''
-        : tx.note;
+        : tx.category;
     return RowTile(
       leading: AppIcon(
         tx.type == TxType.personal
@@ -107,7 +109,7 @@ class SpendingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final chosen = Scope.monthOf(context), txs = Scope.of(context).txs;
+    final chosen = Scope.monthOf(context), data = Scope.of(context), txs = data.txs, budget = data.budget;
     return ValueListenableBuilder(
       valueListenable: chosen,
       builder: (context, month, _) {
@@ -136,6 +138,7 @@ class SpendingCard extends StatelessWidget {
                 ),
               ),
               BigAmount(rupees(spentIn(txs, month)), size: size),
+              if (budget > 0 && today.startsWith(month)) BudgetLine(spent: spentIn(txs, month), budget: budget),
               ?extra,
             ],
           ),
@@ -167,3 +170,59 @@ class SpendingCard extends StatelessWidget {
     if (picked != null) chosen.value = picked;
   }
 }
+
+/// A thin bar and what is left of the month's budget.
+class BudgetLine extends StatelessWidget {
+  const BudgetLine({super.key, required this.spent, required this.budget});
+  final int spent, budget;
+
+  @override
+  Widget build(BuildContext context) {
+    final level = budgetLevel(spent, budget), over = level == BudgetLevel.over;
+    final left = '${rupees(budget - spent)} left of ${rupees(budget)}';
+    final color = over
+        ? red
+        : level == BudgetLevel.close
+        ? navy
+        : const Color(0xFF2C4053);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, right: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: Container(
+              height: 7,
+              color: const Color(0x1F10233D),
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: over ? 1 : spent / budget,
+                child: ColoredBox(color: over ? red : teal, child: const SizedBox.expand()),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              if (level != BudgetLevel.fine) ...[AppIcon('warn', size: 18, color: color, stroke: 2), const SizedBox(width: 6)],
+              Expanded(
+                child: Text(switch (level) {
+                  BudgetLevel.over => 'Over your ${rupees(budget)} budget by ${rupees(spent - budget)}',
+                  BudgetLevel.close => 'Close to budget: $left',
+                  BudgetLevel.fine => left,
+                }, style: type(14.5, weight: level == BudgetLevel.fine ? 400 : 600, color: color, height: 1.35)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Future<String?> pickCategory(BuildContext context, String current) => showSheet<String>(
+  context,
+  title: 'Category',
+  children: (context, _) => [for (final c in categories) OptionRow(label: c, selected: c == current, onTap: () => Navigator.pop(context, c))],
+);
