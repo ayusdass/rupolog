@@ -34,6 +34,21 @@ test('bad amounts and types are refused', async () => {
   }
   await assertFails(setDoc(doc(as('A'), 'users/A/wishes/w2'), { name: 'Jeans', paise: -1 }));
 });
+test('stage 2 records: the owner only, and only sensible values', async () => {
+  const sub = { name: 'Rent', paise: 500000, next: '2026-12-31', day: 31, category: 'Bills' };
+  const at = (uid, path) => doc(as(uid), `users/A/${path}`);
+  await assertSucceeds(setDoc(at('A', 'settings/main'), { budget: 1500000 }));
+  await assertSucceeds(setDoc(at('A', 'settings/main'), { budget: 0 }));
+  await assertSucceeds(setDoc(at('A', 'subscriptions/s'), sub));
+  await assertSucceeds(setDoc(tx(as('A')), { ...good, type: 'personal', personId: null, category: 'Food', billPaise: 90000, billWays: 3, subscriptionId: null }));
+  await assertFails(getDoc(at('B', 'settings/main')));
+  await assertFails(setDoc(at('B', 'subscriptions/s'), sub));
+  await assertFails(setDoc(at('A', 'settings/main'), { budget: -1 }));
+  for (const bad of [{ day: 32 }, { day: 0 }, { paise: 0 }, { category: 'Yachts' }, { next: 'soon' }, { name: '' }]) {
+    await assertFails(setDoc(at('A', 'subscriptions/s'), { ...sub, ...bad }));
+  }
+  await assertFails(setDoc(tx(as('A')), { ...good, type: 'personal', personId: null, category: 'Yachts' }));
+});
 test('places the app does not use are closed', async () => {
   await assertFails(setDoc(doc(as('A'), 'users/A/other/x'), { a: 1 }));
   await assertFails(setDoc(doc(as('A'), 'public/x'), { a: 1 }));
