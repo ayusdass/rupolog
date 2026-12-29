@@ -1,5 +1,8 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'device.dart';
+import 'lock.dart';
 import 'look.dart';
 import 'screens/activity.dart';
 import 'screens/entry_form.dart';
@@ -10,15 +13,21 @@ import 'store.dart';
 
 /// Gives every screen the records, today's date and the chosen month.
 class Scope extends InheritedNotifier<AppData> {
-  Scope({super.key, required AppData data, required this.clock, required this.month, required super.child}) : _day = clock(), super(notifier: data);
+  Scope({super.key, required AppData data, required this.clock, required this.month, required this.device, required this.lock, required super.child})
+    : _day = clock(),
+      super(notifier: data);
   final String Function() clock;
   final String _day;
   final ValueNotifier<String> month;
+  final Device device;
+  final AppLock lock;
 
   static Scope _of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<Scope>()!;
   static AppData of(BuildContext context) => _of(context).notifier!;
   static String today(BuildContext context) => _of(context).clock();
   static ValueNotifier<String> monthOf(BuildContext context) => _of(context).month;
+  static Device deviceOf(BuildContext context) => _of(context).device;
+  static AppLock lockOf(BuildContext context) => _of(context).lock;
 
   @override
   bool updateShouldNotify(Scope oldWidget) => super.updateShouldNotify(oldWidget) || _day != oldWidget._day;
@@ -28,9 +37,11 @@ class Scope extends InheritedNotifier<AppData> {
 }
 
 class ExpenseApp extends StatefulWidget {
-  const ExpenseApp({super.key, required this.data, required this.today});
+  const ExpenseApp({super.key, required this.data, required this.today, required this.device, required this.lock});
   final AppData data;
   final String Function() today;
+  final Device device;
+  final AppLock lock;
 
   @override
   State<ExpenseApp> createState() => _ExpenseAppState();
@@ -58,11 +69,21 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
   /// user had chosen an older one.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden) widget.lock.left();
     if (state != AppLifecycleState.resumed) return;
+    widget.lock.returned();
     final now = widget.today().substring(0, 7);
     if (_month.value == _current) _month.value = now;
     setState(() => _current = now);
     _addDue();
+  }
+
+  /// While locked, going back leaves the app instead of moving about under it.
+  @override
+  Future<bool> didPopRoute() async {
+    if (!widget.lock.locked) return false;
+    await SystemNavigator.pop();
+    return true;
   }
 
   @override
@@ -82,7 +103,13 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
       data: widget.data,
       clock: widget.today,
       month: _month,
-      child: _Trouble(child: child!),
+      device: widget.device,
+      lock: widget.lock,
+      child: LockGate(
+        lock: widget.lock,
+        device: widget.device,
+        child: _Trouble(child: child!),
+      ),
     ),
     home: const Shell(),
   );

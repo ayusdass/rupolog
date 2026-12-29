@@ -1,0 +1,104 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_native_contact_picker/flutter_native_contact_picker.dart';
+import 'package:local_auth/local_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+enum Channel {
+  whatsApp('WhatsApp'),
+  sms('SMS');
+
+  const Channel(this.label);
+  final String label;
+}
+
+enum AuthResult { ok, cancelled, failed, lockedOut, notSetUp }
+
+/// App Lock on this phone. [minutes] is how long the app may be left.
+class LockSetting {
+  const LockSetting({this.on = false, this.minutes = 0});
+  final bool on;
+  final int minutes;
+}
+
+/// Everything the app asks of the phone itself.
+abstract interface class Device {
+  /// The one contact the user picks, or null when they back out.
+  Future<({String name, String phone})?> pickContact();
+
+  /// Opens the other app with the message filled in. The user sends it there.
+  /// False when that app cannot be opened.
+  Future<bool> openChat(Channel channel, String number, String message);
+
+  /// The phone's own fingerprint, face or screen lock check.
+  Future<AuthResult> authenticate(String reason);
+
+  /// Keeps the app's contents out of the recent-apps screen.
+  Future<void> hidePreview(bool hide);
+  Future<void> openSecuritySettings();
+  Future<LockSetting> readLock();
+  Future<void> writeLock(LockSetting s);
+}
+
+class PhoneDevice implements Device {
+  static const _native = MethodChannel('expensetracker/device');
+
+  @override
+  Future<({String name, String phone})?> pickContact() async {
+    final c = await FlutterNativeContactPicker().selectPhoneNumber();
+    return c == null ? null : (name: c.fullName ?? '', phone: c.selectedPhoneNumber ?? c.phoneNumbers?.firstOrNull ?? '');
+  }
+
+  @override
+  Future<bool> openChat(Channel channel, String number, String message) async {
+    final text = Uri.encodeComponent(message);
+    final link = switch (channel) {
+      Channel.whatsApp => 'whatsapp://send?phone=${number.substring(1)}&text=$text',
+      Channel.sms => 'sms:$number${defaultTargetPlatform == TargetPlatform.iOS ? '&' : '?'}body=$text',
+    };
+    try {
+      return await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  @override
+  Future<AuthResult> authenticate(String reason) async {
+    try {
+      final ok = await LocalAuthentication().authenticate(localizedReason: reason, persistAcrossBackgrounding: true);
+      return ok ? AuthResult.ok : AuthResult.failed;
+    } on LocalAuthException catch (e) {
+      return switch (e.code) {
+        LocalAuthExceptionCode.noCredentialsSet ||
+        LocalAuthExceptionCode.noBiometricsEnrolled ||
+        LocalAuthExceptionCode.noBiometricHardware => AuthResult.notSetUp,
+        LocalAuthExceptionCode.temporaryLockout || LocalAuthExceptionCode.biometricLockout => AuthResult.lockedOut,
+        LocalAuthExceptionCode.userCanceled ||
+        LocalAuthExceptionCode.systemCanceled ||
+        LocalAuthExceptionCode.userRequestedFallback ||
+        LocalAuthExceptionCode.timeout => AuthResult.cancelled,
+        _ => AuthResult.failed,
+      };
+    } on PlatformException {
+      return AuthResult.failed;
+    }
+  }
+
+  @override
+  Future<void> hidePreview(bool hide) => _native.invokeMethod('hidePreview', hide);
+  @override
+  Future<void> openSecuritySettings() => _native.invokeMethod('openSecuritySettings');
+
+  // Minutes when on; missing when off.
+  static const _key = 'lockAfterMinutes';
+  @override
+  Future<LockSetting> readLock() async {
+    final minutes = await SharedPreferencesAsync().getInt(_key);
+    return LockSetting(on: minutes != null, minutes: minutes ?? 0);
+  }
+
+  @override
+  Future<void> writeLock(LockSetting s) => s.on ? SharedPreferencesAsync().setInt(_key, s.minutes) : SharedPreferencesAsync().remove(_key);
+}

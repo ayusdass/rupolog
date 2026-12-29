@@ -7,7 +7,9 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
+import 'device.dart';
 import 'ledger.dart';
+import 'lock.dart';
 import 'look.dart';
 import 'store.dart';
 
@@ -20,7 +22,8 @@ Future<void> main() async {
   if (kReleaseMode) return runApp(const _Message('This build has no account service yet. Real sign-in arrives in stage 5.'));
   runApp(const _Message(null));
   try {
-    runApp(ExpenseApp(data: await connect(), today: () => isoDate(DateTime.now())));
+    final device = PhoneDevice(), lock = AppLock(device, await device.readLock());
+    runApp(ExpenseApp(data: await connect(), today: () => isoDate(DateTime.now()), device: device, lock: lock));
   } catch (e) {
     debugPrint('Startup failed: ${e.runtimeType}');
     runApp(const _Message('Could not reach the test database. Start the Firebase emulators, then open the app again.'));
