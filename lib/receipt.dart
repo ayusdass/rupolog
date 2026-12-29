@@ -372,7 +372,8 @@ int? shapesAfterSign(Uint8List rgba, int width, int height, Rect box) {
     return false;
   }
 
-  /// ₹ has two bars across its upper half. No digit does; a 7 has one.
+  /// ₹ has two bars across its upper half, and a bold one's curve can add a
+  /// third. A 7, the digit it is taken for, has one.
   bool isSign(int from, int to) {
     final full = [
       for (var y = top; y < bottom; y++)
@@ -388,7 +389,7 @@ int? shapesAfterSign(Uint8List rgba, int width, int height, Rect box) {
       if (full[i] >= .75 && !onBar) bars++;
       onBar = full[i] >= .75;
     }
-    return bars == 2;
+    return bars >= 2;
   }
 
   final runs = <(int, int)>[];

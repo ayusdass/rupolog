@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Parcelable
 import android.provider.Settings
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -22,26 +23,34 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // Left behind if the app was stopped before reading them.
         pictures.deleteRecursively()
-        // Opening the app from recent apps, or Android restoring it, repeats the
-        // last share. Only one still waiting, perhaps for an unlock, counts.
-        val again = savedInstanceState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (!again || savedInstanceState?.getBoolean(WAITING) == true) keep(intent)
+        // Android starts a stopped app with its first intent again, so what was
+        // still waiting, perhaps for an unlock, comes from the saved state.
+        @Suppress("DEPRECATION")
+        if (savedInstanceState != null) {
+            savedInstanceState.getParcelableArrayList<Intent>(WAITING)?.let(shared::addAll)
+        } else if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+            keep(intent)
+        }
         super.onCreate(savedInstanceState)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putBoolean(WAITING, shared.isNotEmpty())
+        outState.putParcelableArrayList(WAITING, ArrayList(shared))
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.action == Intent.ACTION_SEND) setIntent(intent)
         keep(intent)
     }
 
+    /** Keeps only what is needed, small enough for the saved state. */
+    @Suppress("DEPRECATION")
     private fun keep(intent: Intent) {
-        if (intent.action == Intent.ACTION_SEND) shared.add(intent)
+        if (intent.action != Intent.ACTION_SEND) return
+        val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT) ?: ""
+        val picture = if (intent.type?.startsWith("image/") == true) intent.getParcelableExtra<Parcelable>(Intent.EXTRA_STREAM) as? Uri ?: Uri.EMPTY else null
+        shared.add(Intent().putExtra(Intent.EXTRA_TEXT, text.take(10_000).toString()).putExtra(Intent.EXTRA_STREAM, picture))
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -68,13 +77,10 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     private fun takeShared(result: MethodChannel.Result) {
-        val intent = shared.removeFirstOrNull() ?: return result.success(null)
-        if (intent.type?.startsWith("image/") != true) {
-            val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT) ?: ""
-            return result.success(mapOf("text" to text.take(10_000).toString()))
-        }
+        val next = shared.removeFirstOrNull() ?: return result.success(null)
         @Suppress("DEPRECATION")
-        val picture = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+        val picture = next.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+            ?: return result.success(mapOf("text" to next.getStringExtra(Intent.EXTRA_TEXT)))
         // The other app may have to fetch it first.
         thread {
             val path = copy(picture)
@@ -83,9 +89,9 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     /** A private copy, as the other app's permission does not last. Empty if it cannot be had. */
-    private fun copy(picture: Uri?): String {
+    private fun copy(picture: Uri): String {
         // Only what another app hands over, never a path of our own files.
-        if (picture?.scheme != "content") return ""
+        if (picture.scheme != "content") return ""
         val file = File(pictures, UUID.randomUUID().toString())
         return try {
             pictures.mkdirs()

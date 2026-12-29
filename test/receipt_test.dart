@@ -287,8 +287,9 @@ void main() {
   });
 
   group('counting shapes after a ₹', () {
-    // Shapes 12 wide and 20 high, 4 apart. r is ₹ with its two bars, 7 has
-    // one, o is any other digit and a comma is narrow.
+    // Shapes 12 wide and 20 high, 4 apart. r is ₹ with its two bars, b a bold
+    // one whose curve adds a third, 7 has one, o is any other digit and a
+    // comma is narrow.
     int? count(String shapes, {bool dark = true, int gap = 4, int? skip, int faint = 0}) {
       final pixels = Uint8List(300 * 40 * 4), paper = dark ? 20 : 250, ink = dark ? 240 : 10;
       pixels.fillRange(0, pixels.length, paper);
@@ -303,9 +304,10 @@ void main() {
       for (final (i, s) in shapes.split('').indexed) {
         starts.add(x);
         final shade = i == 0 && faint > 0 ? faint : ink;
-        if (s == 'r' || s == '7') {
+        if ('rb7'.contains(s)) {
           bar(x, 10, 12, 3, shade);
-          if (s == 'r') bar(x, 16, 12, 3, shade);
+          if (s != '7') bar(x, 14, 12, 2, shade);
+          if (s == 'b') bar(x, 18, 10, 3, shade);
           bar(x + 7, 10, 3, 20, shade);
         } else {
           bar(x, 10, s == ',' ? 3 : 12, 20, shade);
@@ -319,6 +321,7 @@ void main() {
       expect(count('rooo'), 3);
       expect(count('ro,ooo', dark: false), 5);
     });
+    test('knows a bold sign', () => expect(count('booo'), 3));
     test('finds a sign just left of what was read', () => expect(count('rooo', skip: 1), 3));
     test('a 7 is not the sign', () {
       expect(count('7oo'), null);
