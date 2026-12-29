@@ -203,7 +203,7 @@ void main() {
     final d = await pumpApp(t);
     d.savePerson(const Person(id: 'neha', name: 'Neha', archived: true));
     await t.tab('Activity');
-    await t.scrollUntilVisible(find.text('Money lent · 15 Nov'), 300);
+    await t.scrollUntilVisible(find.text('Money lent · 15 Nov'), 300, scrollable: find.byType(Scrollable).first);
     await t.tapOn('Money lent · 15 Nov');
     await t.tapOn('Edit');
     expect(find.text('Neha'), findsWidgets);

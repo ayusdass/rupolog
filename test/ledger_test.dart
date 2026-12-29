@@ -139,7 +139,7 @@ void main() {
       expect(l.fold(0, (a, t) => a + t.paise), 100000);
       expect((l.first.id, l.first.category, l.first.merchant), ('d', 'Food', 'Pizza Place'));
       expect({for (final t in l) t.id}.length, 3);
-      expect([for (final t in l) (t.billPaise, t.billWays)].toSet(), {(100000, 3)});
+      expect({for (final t in l) (t.billPaise, t.billWays)}, {(100000, 3)});
       expect(l.last.note, 'Pizza Place');
       expect(spentIn(l, '2026-12'), 33334);
     });

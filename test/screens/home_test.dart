@@ -37,7 +37,7 @@ void main() {
     final d = await pumpApp(t);
     await t.tapOn('See all');
     expect(find.text('Dec'), findsOneWidget);
-    await t.scrollUntilVisible(find.text('₹1,980'), 300);
+    await t.scrollUntilVisible(find.text('₹1,980'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('Nov'), findsOneWidget);
     expect(d.txs.length, 18);
   });
@@ -75,6 +75,8 @@ void main() {
         Tx(id: '2', type: TxType.personal, paise: big, date: '2026-12-01', merchant: name, note: name, createdAt: 2),
       ],
       wishes: const [Wish(id: 'w', name: name, paise: big)],
+      budget: big - 100,
+      subscriptions: const [Subscription(id: 's', name: name, paise: big, next: '2027-01-31', day: 31, category: 'Groceries')],
     );
     for (final tab in ['Activity', 'People', 'Wishlist', 'Home']) {
       await t.tab(tab);
@@ -82,6 +84,21 @@ void main() {
     }
     await t.tapOn('Personal expenses');
     expect(t.takeException(), isNull);
+    await t.tapOn('Subscriptions');
+    expect(t.takeException(), isNull, reason: 'Subscriptions');
+    await t.tapOn(find.text(name));
+    expect(t.takeException(), isNull, reason: 'edit subscription');
+    await t.tapOn('Cancel');
+    await t.tapLabel('Back');
+    await t.tapOn('Add purchase');
+    await t.fill('Amount in rupees', '999999999');
+    await t.tapOn('Split with friends');
+    await t.tapOn(find.text(name));
+    expect(t.takeException(), isNull, reason: 'split');
+    await t.tapOn('Done');
+    expect(t.takeException(), isNull, reason: 'split on the form');
+    await t.tapLabel('Back');
+    await t.tapOn('Leave');
     await t.tapLabel('Back');
     await t.tab('People');
     await t.tapOn(find.text(name));
