@@ -275,4 +275,26 @@ void main() {
     expect(builder, isNot(isA<PredictiveBackPageTransitionsBuilder>()));
     expect(builder, isNotNull);
   });
+
+  testWidgets('recent apps shows no records, but the phone’s own prompt covers nothing', (t) async {
+    await pumpApp(t, device: phone, lock: lock(true, 5));
+    await t.tapOn('Unlock');
+    go(t, ['inactive']);
+    await t.pump();
+    expect(find.semantics.byLabel(RegExp('₹')).evaluate(), isEmpty);
+    expect(find.text('Overview').hitTestable(), findsNothing);
+    expect(find.text('Locked'), findsNothing, reason: 'it is only covered');
+    go(t, ['resumed']);
+    await t.pump();
+    expect(find.text('Overview').hitTestable(), findsOneWidget);
+    await t.tapLabel('Account and settings');
+    phone.whileAway = () => go(t, ['inactive']);
+    await t.tapOn('App Lock');
+    go(t, ['resumed']);
+    await t.pump();
+    expect(find.text('App Lock').hitTestable(), findsOneWidget);
+    go(t, ['inactive']);
+    await t.pump();
+    expect(find.text('App Lock').hitTestable(), findsOneWidget, reason: 'with the lock off nothing is covered');
+  });
 }

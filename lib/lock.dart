@@ -51,10 +51,13 @@ class AppLock extends ChangeNotifier {
   bool _locked;
   AuthResult? _problem;
   Duration? _left;
-  var _asking = false, _visiting = false, _leftOnVisit = false;
+  var _asking = false, _visiting = false, _leftOnVisit = false, _covered = false;
 
   LockSetting get setting => _setting;
   bool get locked => _locked;
+
+  /// Hidden for a moment while the app is not in front, as in recent apps.
+  bool get covered => _covered;
 
   /// Why the last try to unlock did not work.
   AuthResult? get problem => _problem;
@@ -109,6 +112,15 @@ class AppLock extends ChangeNotifier {
     _leftOnVisit = _visiting || _asking;
   }
 
+  /// Android shows the app itself, not a saved picture, right after it is
+  /// left, so it has to cover its own contents.
+  void inFront(bool front) {
+    final cover = !front && _setting.on && !_asking && !_visiting;
+    if (cover == _covered) return;
+    _covered = cover;
+    notifyListeners();
+  }
+
   /// Safe to call more than once, and before the app is drawn again.
   void returned() {
     final left = _left;
@@ -137,7 +149,8 @@ class LockGate extends StatelessWidget {
     builder: (context, app) => Stack(
       children: [
         // Not drawn, not read aloud and not tappable, but not forgotten.
-        Visibility(visible: !lock.locked, maintainState: true, maintainAnimation: true, maintainSize: true, child: app!),
+        Visibility(visible: !lock.locked && !lock.covered, maintainState: true, maintainAnimation: true, maintainSize: true, child: app!),
+        if (lock.covered && !lock.locked) const Backdrop(child: Center(child: AppIcon('lock', size: 48))),
         if (lock.locked) _LockScreen(lock, device),
       ],
     ),

@@ -69,6 +69,7 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.hidden) widget.lock.left();
+    widget.lock.inFront(state == AppLifecycleState.resumed);
     // Drawing starts again at inactive, before the app is resumed.
     if (state == AppLifecycleState.inactive || state == AppLifecycleState.resumed) widget.lock.returned();
     if (state != AppLifecycleState.resumed) return;
