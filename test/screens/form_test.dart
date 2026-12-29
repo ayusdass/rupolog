@@ -294,4 +294,20 @@ void main() {
     await t.tapOn('Food');
     expect(t.testTextInput.isVisible, isFalse);
   });
+
+  testWidgets('the message about the last save does not cover the next form', (t) async {
+    await pumpApp(t);
+    await t.tapLabel('Add transaction');
+    await t.fill(amount, '50');
+    await t.ensureVisible(find.text('Save expense'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Save expense'));
+    await t.pump(const Duration(milliseconds: 700));
+    expect(find.text('Saved'), findsOneWidget);
+    await t.tap(find.bySemanticsLabel('Add transaction').hitTestable());
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 700));
+    expect(find.text('Saved'), findsNothing);
+    expect(find.text('Split with friends').hitTestable(), findsOneWidget);
+  });
 }

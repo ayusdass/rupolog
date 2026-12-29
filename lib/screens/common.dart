@@ -7,7 +7,11 @@ import '../money.dart';
 import 'people.dart';
 import 'transaction.dart';
 
-Future<T?> openPage<T>(BuildContext context, Widget page) => Navigator.push<T>(context, MaterialPageRoute(builder: (_) => Scaffold(body: page)));
+Future<T?> openPage<T>(BuildContext context, Widget page) {
+  // A message about the last page would cover, and block, part of this one.
+  ScaffoldMessenger.of(context).removeCurrentSnackBar();
+  return Navigator.push<T>(context, MaterialPageRoute(builder: (_) => Scaffold(body: page)));
+}
 
 String standing(int balance) => balance > 0
     ? 'Owes you'
