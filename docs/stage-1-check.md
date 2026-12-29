@@ -24,6 +24,7 @@ Differences from the images:
 |---|---|
 | + and − on outstanding balances | Asked for in the brief |
 | Home shows Recent transactions where People was | Owner's choice in the demo |
+| No account circle at the top right of Home | It opens Account, which arrives with app lock and sign-in in later stages |
 | Wishlist is a fourth tab in the dock | Owner's choice in the demo |
 | No Remind button on the contact page | Reminders are stage 3 |
 | Calculator button, and small arrows on the title and date in Add expense | Owner's choice in the demo |

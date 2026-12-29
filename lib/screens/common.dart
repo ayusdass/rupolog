@@ -107,37 +107,40 @@ class SpendingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final chosen = Scope.monthOf(context), today = Scope.today(context), txs = Scope.of(context).txs;
+    final chosen = Scope.monthOf(context), txs = Scope.of(context).txs;
     return ValueListenableBuilder(
       valueListenable: chosen,
-      builder: (context, month, _) => GlassCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Pressable(
-              onTap: () => _pickMonth(context, chosen, today, txs),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        today.startsWith(month) ? 'Spent this month' : 'Spent in ${monthLabel(month, today: today)}',
-                        style: type(18.5, weight: 600, tight: -.01),
+      builder: (context, month, _) {
+        final today = Scope.today(context);
+        return GlassCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Pressable(
+                onTap: () => _pickMonth(context, chosen, today, txs),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          today.startsWith(month) ? 'Spent this month' : 'Spent in ${monthLabel(month, today: today)}',
+                          style: type(18.5, weight: 600, tight: -.01),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    const AppIcon('chev', size: 22, color: navy, stroke: 2),
-                  ],
+                      const SizedBox(width: 10),
+                      const AppIcon('chev', size: 22, color: navy, stroke: 2),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            BigAmount(rupees(spentIn(txs, month)), size: size),
-            ?extra,
-          ],
-        ),
-      ),
+              BigAmount(rupees(spentIn(txs, month)), size: size),
+              ?extra,
+            ],
+          ),
+        );
+      },
     );
   }
 

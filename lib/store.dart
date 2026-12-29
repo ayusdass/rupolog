@@ -13,9 +13,24 @@ typedef _Json = Map<String, dynamic>;
 /// future does not finish until the phone is online, so nothing waits for it.
 class AppData extends ChangeNotifier {
   AppData(this._db, String uid) : _home = _db.collection('users').doc(uid) {
+    _connect();
+  }
+
+  void _connect() {
     _listen('transactions', (docs) => _txs = docs.map(_tx).toList());
     _listen('people', (docs) => _people = docs.map(_person).toList());
     _listen('wishes', (docs) => _wishes = docs.map(_wish).toList());
+  }
+
+  /// Hides the error and listens again: Firestore stops a listener after an error.
+  void retry() {
+    for (final s in _subs) {
+      s.cancel();
+    }
+    _subs.clear();
+    _error = null;
+    _connect();
+    notifyListeners();
   }
 
   final FirebaseFirestore _db;
@@ -65,7 +80,11 @@ class AppData extends ChangeNotifier {
   void _listen(String kind, void Function(List<QueryDocumentSnapshot<_Json>>) read) {
     _subs.add(
       _home.collection(kind).snapshots().listen((s) {
-        read(s.docs);
+        try {
+          read(s.docs);
+        } catch (e) {
+          return _fail(e); // an unreadable record must not pass for missing ones
+        }
         _seen.add(kind);
         notifyListeners();
       }, onError: _fail),
@@ -77,11 +96,6 @@ class AppData extends ChangeNotifier {
   void _fail(Object e) {
     if (_closed) return;
     _error = e;
-    notifyListeners();
-  }
-
-  void clearError() {
-    _error = null;
     notifyListeners();
   }
 

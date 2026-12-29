@@ -151,12 +151,16 @@ class _EntryFormState extends State<EntryForm> {
         entries = splitOverpayment(draft, room, data.newId());
       }
     }
-    if (entries.length == 1 && identical(entries.first, draft) && _old != null) {
-      if (!await _confirmFlips([
-        for (final t in data.txs)
-          if (t.id != id) t,
-        draft,
-      ], 'Save anyway')) {
+    if (_old != null) {
+      if (!await _confirmFlips(
+        [
+          for (final t in data.txs)
+            if (t.id != id) t,
+          ...entries,
+        ],
+        'Save anyway',
+        alreadyAsked: identical(entries.first, draft) ? null : draft.personId,
+      )) {
         return false;
       }
     }
@@ -187,8 +191,10 @@ class _EntryFormState extends State<EntryForm> {
     );
   }
 
-  Future<bool> _confirmFlips(List<Tx> after, String yes) async {
-    final data = Scope.read(context), changed = flips(data.txs, after);
+  /// [alreadyAsked] is a person the split question has just covered.
+  Future<bool> _confirmFlips(List<Tx> after, String yes, {String? alreadyAsked}) async {
+    if (!mounted) return false;
+    final data = Scope.read(context), changed = flips(data.txs, after).where((f) => f.personId != alreadyAsked);
     return changed.isEmpty ||
         await confirm(
           context,
@@ -313,15 +319,20 @@ class _EntryFormState extends State<EntryForm> {
                         label: 'Amount in rupees',
                         child: MediaQuery(
                           data: MediaQuery.of(context).copyWith(textScaler: scaler),
-                          child: TextField(
-                            controller: _amount,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            inputFormatters: [AmountFormatter((m) => m == _refused ? null : setState(() => _refused = m))],
-                            style: type(55, weight: 700, tight: -.035, height: 1.15),
-                            decoration: inline.copyWith(
-                              hintText: '0',
-                              hintStyle: type(55, weight: 700, tight: -.035, height: 1.15, color: const Color(0xFF5F7283)),
-                            ),
+                          child: LayoutBuilder(
+                            builder: (context, box) {
+                              final style = _amountStyle(box.maxWidth, scaler);
+                              return TextField(
+                                controller: _amount,
+                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                inputFormatters: [AmountFormatter((m) => m == _refused ? null : setState(() => _refused = m))],
+                                style: style,
+                                decoration: inline.copyWith(
+                                  hintText: '0',
+                                  hintStyle: style.copyWith(color: const Color(0xFF5F7283)),
+                                ),
+                              );
+                            },
                           ),
                         ),
                       ),
@@ -386,6 +397,19 @@ class _EntryFormState extends State<EntryForm> {
         ],
       ),
     );
+  }
+
+  /// Shrinks a long amount so all of it stays in view while typing.
+  TextStyle _amountStyle(double width, TextScaler scaler) {
+    TextStyle at(double size) => type(size, weight: 700, tight: -.035, height: 1.15);
+    final painter = TextPainter(
+      text: TextSpan(text: _amount.text, style: at(55)),
+      textScaler: scaler,
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final fit = (width - 8) / painter.width; // room for the cursor
+    painter.dispose();
+    return at(fit < 1 ? 55 * fit : 55);
   }
 
   String _standingNow(List<Tx> txs, String id) {

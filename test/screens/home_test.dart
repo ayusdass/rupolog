@@ -94,4 +94,32 @@ void main() {
     expect(t.getSize(find.bySemanticsLabel(RegExp('^Received from'))).width, greaterThan(150), reason: 'room for the name');
     expect(find.byType(FieldWarning), findsNothing);
   });
+
+  Future<void> leaveAndReturn(WidgetTester t) async {
+    for (final s in ['inactive', 'hidden', 'paused', 'hidden', 'inactive', 'resumed']) {
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.values.byName(s));
+    }
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('a new month starts fresh when the app is opened again', (t) async {
+    var now = '2026-12-31';
+    await pumpApp(t, today: () => now);
+    now = '2027-01-01';
+    await leaveAndReturn(t);
+    expect(find.text('Spent this month'), findsOneWidget);
+    expect(find.text('₹0'), findsOneWidget);
+    expect(find.text('+₹1,500'), findsOneWidget);
+  });
+
+  testWidgets('a month the user chose is kept', (t) async {
+    var now = '2026-12-31';
+    await pumpApp(t, today: () => now);
+    await t.tapOn('Spent this month');
+    await t.tapOn('Nov');
+    now = '2027-01-01';
+    await leaveAndReturn(t);
+    expect(find.text('Spent in Nov 2026'), findsOneWidget);
+    expect(find.text('₹7,920'), findsOneWidget);
+  });
 }

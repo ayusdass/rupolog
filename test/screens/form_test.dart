@@ -1,5 +1,6 @@
 import 'package:expensetracker/ledger.dart';
 import 'package:expensetracker/look.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../harness.dart';
@@ -209,5 +210,44 @@ void main() {
     await t.fill('Note', 'Lunch');
     await t.tapOn('Save');
     expect(d.txs.firstWhere((x) => x.note == 'Lunch').personId, 'neha');
+  });
+
+  testWidgets('moving a repayment to someone else warns about the first person too', (t) async {
+    Tx x(String id, TxType type, int rupees, String who, int at) =>
+        Tx(id: id, type: type, paise: rupees * 100, date: '2026-12-0$at', personId: who, createdAt: at);
+    final d = await pumpApp(
+      t,
+      txs: [
+        x('1', TxType.lent, 600, 'rahul', 1),
+        x('2', TxType.repaymentReceived, 600, 'rahul', 2),
+        x('3', TxType.borrowed, 100, 'rahul', 3),
+        x('4', TxType.lent, 500, 'kabir', 4),
+      ],
+    );
+    await openRahul(t);
+    await t.tapOn('Repayment received');
+    await t.tapOn('Edit');
+    await t.tapOn('Rahul');
+    await t.tapOn('Kabir');
+    await t.tapOn('Save');
+    await t.tapOn('Split it into two entries');
+    expect(find.text('This changes who owes whom'), findsOneWidget);
+    expect(find.text('+₹500'), findsOneWidget);
+    await t.tapOn('Cancel');
+    expect((d.txs.length, t.balance(d, 'rahul'), t.balance(d, 'kabir')), (4, -10000, 50000));
+    await t.tapOn('Save');
+    await t.tapOn('Split it into two entries');
+    await t.tapOn('Save anyway');
+    expect((d.txs.length, t.balance(d, 'rahul'), t.balance(d, 'kabir')), (5, 50000, -10000));
+  });
+
+  testWidgets('the whole amount stays in view while typing', (t) async {
+    await pumpApp(t, size: const Size(360, 640), textScale: 2);
+    await t.tapLabel('Add transaction');
+    for (final typed in ['12500', '999999999.99']) {
+      await t.fill(amount, typed);
+      final box = find.descendant(of: find.bySemanticsLabel(RegExp('^$amount')), matching: find.byType(Scrollable)).first;
+      expect(t.state<ScrollableState>(box).position.maxScrollExtent, 0, reason: typed);
+    }
   });
 }
