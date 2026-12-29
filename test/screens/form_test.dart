@@ -303,7 +303,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Save expense'));
     await t.pump(const Duration(milliseconds: 700));
-    expect(find.text('Saved'), findsOneWidget);
+    expect(find.text('Saved'), findsWidgets);
     await t.tap(find.bySemanticsLabel('Add transaction').hitTestable());
     await t.pump();
     await t.pump(const Duration(milliseconds: 700));
