@@ -82,6 +82,15 @@ class HomeScreen extends StatelessWidget {
           const EmptyNote('No transactions yet. Tap + to add your first.')
         else
           SolidList(bleed: true, children: [for (final t in recent) TxRow(t)]),
+        const SizedBox(height: 24),
+        GlassCard(
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 22),
+          child: Text(
+            'Every rupee counts,\nso count every rupee.',
+            textAlign: TextAlign.center,
+            style: type(29, weight: 600, color: const Color(0xFF005F57), height: 1.25).copyWith(fontFamily: 'Dancing Script', letterSpacing: 0),
+          ),
+        ),
       ],
     );
   }

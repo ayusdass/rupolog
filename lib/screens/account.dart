@@ -89,6 +89,13 @@ class AccountScreen extends StatelessWidget {
           const SectionTitle('About'),
           SolidList(
             children: [
+              RowTile(
+                leading: const AppIcon('share'),
+                title: 'Share with friends',
+                sub: 'Sends the app file, for Android phones',
+                end: arrow,
+                onTap: () => _share(context),
+              ),
               RowTile(leading: const AppIcon('info'), title: 'About Rupolog', end: arrow, onTap: () => openPage(context, const AboutScreen())),
               RowTile(leading: const AppIcon('shield'), title: 'Privacy policy', end: arrow, onTap: () => openPage(context, const PrivacyScreen())),
               RowTile(leading: const AppIcon('doc'), title: 'Terms and conditions', end: arrow, onTap: () => openPage(context, const TermsScreen())),
@@ -97,6 +104,10 @@ class AccountScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static Future<void> _share(BuildContext context) async {
+    if (!await Scope.deviceOf(context).shareApp() && context.mounted) toast(context, 'The app file could not be shared. Please try again.');
   }
 
   static Future<void> _changePicture(BuildContext context) async {

@@ -38,6 +38,10 @@ const faqs = <Passage>[
   (title: 'I have a new phone. Are my records gone?', text: 'No. Install Rupolog and sign in with the same Google account. Your records come back.'),
   (title: 'How do I lock the app?', text: 'Turn on App Lock in Account. It uses the fingerprint, face or screen lock of your phone.'),
   (
+    title: 'How do I give Rupolog to a friend?',
+    text: 'Open Account and tap Share with friends. It sends the app file, which they open on an Android phone to install. Your records are not in it.',
+  ),
+  (
     title: 'How do I delete my account?',
     text: 'Open Account and tap Delete account at the bottom. Everything is erased for ever, so note down anything you still need first.',
   ),

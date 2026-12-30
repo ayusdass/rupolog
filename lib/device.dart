@@ -48,6 +48,9 @@ abstract interface class Device {
   /// Opens a web page in the browser or the shop's own app.
   Future<bool> openLink(String link);
 
+  /// Offers a copy of this app to another app, such as WhatsApp, to send.
+  Future<bool> shareApp();
+
   /// The phone's own fingerprint, face or screen lock check.
   Future<AuthResult> authenticate(String reason);
 
@@ -108,6 +111,15 @@ class PhoneDevice implements Device {
     };
     try {
       return await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> shareApp() async {
+    try {
+      return await _native.invokeMethod<bool>('shareApp') ?? false;
     } on PlatformException {
       return false;
     }

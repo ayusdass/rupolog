@@ -188,6 +188,13 @@ class FakeDevice implements Device {
     return !linkFails;
   }
 
+  var shares = 0, shareFails = false;
+  @override
+  Future<bool> shareApp() async {
+    shares++;
+    return !shareFails;
+  }
+
   @override
   Future<AuthResult> authenticate(String reason) async {
     prompts++;

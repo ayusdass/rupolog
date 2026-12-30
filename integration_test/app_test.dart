@@ -253,6 +253,24 @@ void main() {
         .where('merchant', isEqualTo: offline)
         .get(const GetOptions(source: Source.server));
     expect(saved.docs, hasLength(1));
+
+    // Deleting the account leaves nothing on the server, and Aarav's stays.
+    await tap(label('Account and settings'));
+    await tap(find.text('Delete account'));
+    await until(find.text('This cannot be undone'));
+    await t.enterText(label('Type DELETE').last, 'DELETE');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tap(find.text('Delete my account'));
+    await tap(find.text('Delete everything for ever'));
+    await until(find.text('Continue as Meera (test)'));
+    expect(await accounts.current.first, isNull);
+    await signIn('Meera');
+    final again = (await accounts.current.first)!;
+    expect(again.uid, isNot(meera.uid), reason: 'a new, empty account');
+    await until(find.textContaining('No transactions yet'));
+    await signOut();
+    await signIn('Aarav');
+    await until(find.text('See all'));
     await t.pumpWidget(const SizedBox());
-  }, timeout: const Timeout(Duration(minutes: 3)));
+  }, timeout: const Timeout(Duration(minutes: 5)));
 }

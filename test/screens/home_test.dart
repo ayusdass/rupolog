@@ -197,4 +197,11 @@ void main() {
     await t.tab('Home');
     expect(left(), closeTo(home, .5));
   });
+
+  testWidgets('a line in its own font closes the Home page', (t) async {
+    await pumpApp(t);
+    final line = find.text('Every rupee counts,\nso count every rupee.');
+    expect(t.widget<Text>(line).style!.fontFamily, 'Dancing Script');
+    expect(t.getTopLeft(line).dy, greaterThan(t.getTopLeft(find.text('Recent transactions')).dy));
+  });
 }

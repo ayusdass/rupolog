@@ -1,5 +1,6 @@
 package com.ayus.rupolog
 
+import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -7,6 +8,7 @@ import android.os.Bundle
 import android.os.Parcelable
 import android.provider.Settings
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -67,6 +69,7 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 "hasShared" -> result.success(shared.isNotEmpty())
                 "takeShared" -> takeShared(result)
+                "shareApp" -> shareApp(result)
                 "leaveApp" -> {
                     moveTaskToBack(true)
                     result.success(null)
@@ -74,6 +77,25 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    /** Shares the installed app file itself, under a name people recognise. */
+    private fun shareApp(result: MethodChannel.Result) = thread {
+        val sent = try {
+            val copy = File(File(cacheDir, "apk").apply { mkdirs() }, "Rupolog.apk")
+            File(applicationInfo.sourceDir).copyTo(copy, overwrite = true)
+            val uri = FileProvider.getUriForFile(this, "$packageName.share", copy)
+            val send = Intent(Intent.ACTION_SEND)
+                .setType("application/vnd.android.package-archive")
+                .putExtra(Intent.EXTRA_STREAM, uri)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            send.clipData = ClipData.newRawUri("Rupolog", uri)
+            runOnUiThread { startActivity(Intent.createChooser(send, "Share Rupolog")) }
+            true
+        } catch (e: Exception) {
+            false
+        }
+        runOnUiThread { result.success(sent) }
     }
 
     private fun takeShared(result: MethodChannel.Result) {

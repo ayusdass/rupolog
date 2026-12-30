@@ -45,6 +45,14 @@ void main() {
     expect(find.text('No email app opened. The address is copied.'), findsOneWidget);
   });
 
+  testWidgets('the app can be shared, and trouble is explained', (t) async {
+    await open(t, 'Share with friends');
+    expect(phone.shares, 1);
+    phone.shareFails = true;
+    await t.tapOn('Share with friends');
+    expect(find.text('The app file could not be shared. Please try again.'), findsOneWidget);
+  });
+
   testWidgets('about, privacy and terms can be read', (t) async {
     await open(t, 'About Rupolog');
     expect(find.text('Version $appVersion'), findsOneWidget);
