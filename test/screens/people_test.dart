@@ -49,7 +49,7 @@ void main() {
     await pumpApp(t);
     await t.tab('People');
     await t.tapOn('Rahul');
-    for (final s in ['Rahul owes you', '+₹600', 'Gave loan', '5 Dec', '₹1,000']) {
+    for (final s in ['Rahul owes you', '+₹600', 'Gave loan', '5 Dec', '−₹1,000']) {
       expect(find.text(s), findsOneWidget, reason: s);
     }
     await t.tapOn('Record payment');

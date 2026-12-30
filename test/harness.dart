@@ -227,12 +227,22 @@ class FakeDevice implements Device {
     return pictures.remove(path) ?? const [];
   }
 
+  /// Says whether another app has come in front, as recent apps does.
+  late void Function(bool front) front;
+  @override
+  void watchFront(void Function(bool front) changed) => front = changed;
+
   @override
   Future<void> hidePreview(bool hide) async => previewHidden = hide;
   @override
   Future<void> leaveApp() async => leftApp++;
   @override
   Future<void> openSecuritySettings() async => settingsOpened++;
+  var amountsHidden = false;
+  @override
+  Future<bool> readHidden() async => amountsHidden;
+  @override
+  Future<void> writeHidden(bool hidden) async => amountsHidden = hidden;
   @override
   Future<LockSetting> readLock() async => saved ?? const LockSetting();
   @override

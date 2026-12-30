@@ -17,7 +17,7 @@ void main() {
     expect([for (final b in bars) b.name], ['Shopping', 'Gifts', 'Bills', 'Groceries', 'Fun', 'Food', 'Health', 'Travel']);
     expect(find.descendant(of: find.byType(CategoryBar).first, matching: find.text('26%')), findsOneWidget);
     expect(bars.first.paise, 320000);
-    await t.tapOn('Spent this month');
+    await t.tapOn('Dec');
     await t.tapOn('Nov');
     expect([for (final b in t.widgetList<CategoryBar>(find.byType(CategoryBar))) b.name], ['Travel', 'Groceries', 'Bills']);
   });
@@ -30,7 +30,7 @@ void main() {
     await t.tapOn('Food');
     await t.tapOn('Save expense');
     expect(newestFirst(d.txs).first.category, 'Food');
-    await t.tapOn('₹100');
+    await t.tapOn('−₹100');
     await t.tapOn('Edit');
     await t.tapOn('Category');
     await t.tapOn('Fun');
@@ -63,7 +63,7 @@ void main() {
     final over = find.text('Over your ₹15,000 budget by ₹50');
     expect(over, findsOneWidget);
     expect(t.widget<Text>(over).style!.color, red);
-    await t.tapOn('Spent this month');
+    await t.tapOn('Dec');
     await t.tapOn('Nov');
     expect(find.byType(BudgetLine), findsNothing);
   });

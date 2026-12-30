@@ -54,6 +54,10 @@ abstract interface class Device {
   /// The phone's own fingerprint, face or screen lock check.
   Future<AuthResult> authenticate(String reason);
 
+  /// Calls [changed] when another app or recent apps comes in front, and when
+  /// this one is back. A screenshot or the notification panel does not count.
+  void watchFront(void Function(bool front) changed);
+
   /// Keeps the app's contents out of the recent-apps screen.
   Future<void> hidePreview(bool hide);
   Future<void> openSecuritySettings();
@@ -70,6 +74,10 @@ abstract interface class Device {
   /// Goes to the home screen, keeping the app as it is.
   Future<void> leaveApp();
   Future<LockSetting> readLock();
+
+  /// Whether amounts are shown as dots on this phone.
+  Future<bool> readHidden();
+  Future<void> writeHidden(bool hidden);
   Future<void> writeLock(LockSetting s);
 }
 
@@ -148,6 +156,11 @@ class PhoneDevice implements Device {
   }
 
   @override
+  void watchFront(void Function(bool front) changed) => _native.setMethodCallHandler((call) async {
+    if (call.method == 'front') changed(call.arguments as bool);
+  });
+
+  @override
   Future<void> hidePreview(bool hide) => _native.invokeMethod('hidePreview', hide);
   @override
   Future<void> leaveApp() => _native.invokeMethod('leaveApp');
@@ -216,6 +229,12 @@ class PhoneDevice implements Device {
 
   // Minutes when on; missing when off.
   static const _key = 'lockAfterMinutes';
+  @override
+  Future<bool> readHidden() async => await SharedPreferencesAsync().getBool('hide_amounts') ?? false;
+
+  @override
+  Future<void> writeHidden(bool hidden) => SharedPreferencesAsync().setBool('hide_amounts', hidden);
+
   @override
   Future<LockSetting> readLock() async {
     final minutes = await SharedPreferencesAsync().getInt(_key);

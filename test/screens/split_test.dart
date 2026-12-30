@@ -72,7 +72,7 @@ void main() {
     await start(t, '1000', ['Rahul', 'Priya']);
     await t.tapOn('Done');
     await t.tapOn('Save expense');
-    await t.tapOn('₹333.34');
+    await t.tapOn('−₹333.34');
     expect(find.text('Split 3 ways'), findsOneWidget);
     expect(find.textContaining('Whole bill ₹1,000'), findsOneWidget);
     await t.tapOn('Edit');

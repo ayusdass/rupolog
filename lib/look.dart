@@ -50,6 +50,17 @@ class AppIcon extends StatelessWidget {
   );
 }
 
+/// Whether amounts are shown as dots, for the whole app.
+class HideAmounts extends InheritedNotifier<ValueNotifier<bool>> {
+  const HideAmounts({super.key, required super.notifier, required super.child});
+  static ValueNotifier<bool>? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<HideAmounts>()?.notifier;
+}
+
+String withoutAmounts(String text) => text.replaceAll(RegExp(r'[+−]?₹[\d,]+(\.\d+)?'), '₹••••');
+
+/// Text about money, with its amounts as dots when they are hidden.
+String shown(BuildContext context, String text) => HideAmounts.of(context)?.value ?? false ? withoutAmounts(text) : text;
+
 /// Every tappable thing: a tiny press and release, and a stable touch target.
 class Pressable extends StatefulWidget {
   const Pressable({super.key, required this.onTap, required this.child, this.semanticLabel, this.radius = 18});
@@ -184,20 +195,26 @@ class GlassCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
     painter: const _GlassShadow(),
-    child: Container(
-      width: double.infinity,
-      padding: padding,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xD9FFFFFF), width: 1.5),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0x8CFFFFFF), Color(0x29FFFFFF), Color(0x40FFFFFF)],
-          stops: [0, .55, 1],
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 2.5, sigmaY: 2.5),
+        child: Container(
+          width: double.infinity,
+          padding: padding,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: const Color(0xB3FFFFFF)),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0x99FFFFFF), Color(0x3DFFFFFF), Color(0x52FFFFFF)],
+              stops: [0, .55, 1],
+            ),
+          ),
+          child: child,
         ),
       ),
-      child: child,
     ),
   );
 }
@@ -304,8 +321,8 @@ class _GlassShadow extends CustomPainter {
       ..drawRRect(
         card.shift(const Offset(0, 13)),
         Paint()
-          ..color = const Color(0x2E3F9AA5)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 13),
+          ..color = const Color(0x213F9AA5)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18),
       )
       ..restore();
   }
@@ -354,9 +371,9 @@ class WavePainter extends CustomPainter {
         ..cubicTo(330, 300, 240, 290, 150, 272),
       Alignment.topRight,
       const Alignment(-.7, 1),
-      const [Color(0xFF4FD6C6), Color(0xE67FE3D8), Color(0x00BFEEEA)],
+      const [Color(0xE672DDD0), Color(0xCC9AE8DF), Color(0x00CDF2EE)],
       const [0, .45, 1],
-      2,
+      1,
     );
     ribbon(
       _inner(),
@@ -365,9 +382,9 @@ class WavePainter extends CustomPainter {
         ..cubicTo(350, 330, 300, 310, 252, 290),
       const Alignment(.5, -1),
       const Alignment(-.3, 1),
-      const [Color(0xFF1FB5A3), Color(0xCC6BDACD), Color(0x00C9F1EE)],
+      const [Color(0xE64CC4B5), Color(0xB38BE0D5), Color(0x00D3F4F1)],
       const [0, .5, 1],
-      1.5,
+      .8,
     );
     canvas
       ..drawRect(
@@ -398,7 +415,7 @@ class Backdrop extends StatelessWidget {
       gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color(0xFFEEFAFD), Color(0xFFDCF4F5), Color(0xFFCDEBEE), Color(0xFFE3F4F7), Color(0xFFE6F5F9)],
+        colors: [Color(0xFFF1FBFD), Color(0xFFE5F6F7), Color(0xFFDAF1F3), Color(0xFFE8F6F8), Color(0xFFEBF7FA)],
         stops: [0, .24, .42, .58, 1],
       ),
     ),
@@ -596,7 +613,7 @@ class RowTile extends StatelessWidget {
                   Text(title, maxLines: 3, overflow: TextOverflow.ellipsis, style: type(17.5, weight: 600)),
                   if (sub?.isNotEmpty ?? false)
                     Text(
-                      sub!,
+                      shown(context, sub!),
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: type(14.5, color: muted, height: 1.35),
@@ -614,7 +631,7 @@ class RowTile extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text(amount!, style: type(17.5, weight: 600)),
+                        Text(shown(context, amount!), style: type(17.5, weight: 600)),
                         if (amountSub != null) Text(amountSub!, style: type(14.5, color: muted, height: 1.35)),
                       ],
                     ),
@@ -927,14 +944,14 @@ class Dock extends StatelessWidget {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(36),
                   child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                    filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
                     child: Container(
                       height: 70,
                       padding: const EdgeInsets.all(5),
                       decoration: BoxDecoration(
-                        color: const Color(0xC2E9F8FA),
+                        color: const Color(0xA8EDF9FA),
                         borderRadius: BorderRadius.circular(36),
-                        border: Border.all(color: const Color(0xE6FFFFFF), width: 1.5),
+                        border: Border.all(color: const Color(0x80FFFFFF)),
                       ),
                       child: Stack(
                         children: [
@@ -954,11 +971,11 @@ class Dock extends StatelessWidget {
                               key: const ValueKey('dock glass'),
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(30),
-                                border: Border.all(color: const Color(0xCCFFFFFF)),
+                                border: Border.all(color: const Color(0x80FFFFFF)),
                                 gradient: const LinearGradient(
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
-                                  colors: [Color(0xB3FFFFFF), Color(0x4DFFFFFF), Color(0x80FFFFFF)],
+                                  colors: [Color(0xFFD9F5EE), Color(0xFFC3ECE2)],
                                 ),
                               ),
                             ),
@@ -1009,8 +1026,8 @@ class Dock extends StatelessWidget {
         ),
         const SizedBox(width: 9),
         Container(
-          width: 66,
-          height: 66,
+          width: 60,
+          height: 60,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: const RadialGradient(center: Alignment(-.3, -.5), radius: .9, colors: [Color(0xFF19A08F), teal, Color(0xFF005A52)], stops: [0, .5, 1]),
@@ -1020,8 +1037,8 @@ class Dock extends StatelessWidget {
           child: Pressable(
             onTap: onAdd,
             semanticLabel: 'Add transaction',
-            radius: 33,
-            child: const Center(child: AppIcon('plus', color: Colors.white)),
+            radius: 30,
+            child: const Center(child: AppIcon('plus', size: 27, color: Colors.white)),
           ),
         ),
       ],

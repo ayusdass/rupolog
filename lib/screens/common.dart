@@ -80,8 +80,45 @@ class BigAmount extends StatelessWidget {
   Widget build(BuildContext context) => FittedBox(
     fit: BoxFit.scaleDown,
     alignment: Alignment.centerLeft,
-    child: Text(text, textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4), style: type(size, weight: 700, tight: -.035, height: 1.15)),
+    child: Text(
+      shown(context, text),
+      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4),
+      style: type(size, weight: 700, tight: -.035, height: 1.15),
+    ),
   );
+}
+
+/// What a transaction did to the user's money: +₹500 came in, −₹500 went out.
+String moved(Tx tx) => signed(tx.type.incoming ? tx.paise : -tx.paise);
+
+({String icon, Color color, Color back}) txLook(TxType type) => switch (type) {
+  TxType.personal => (icon: 'bag', color: const Color(0xFF1F5F9E), back: const Color(0xFFDDEBFA)),
+  TxType.lent => (icon: 'out', color: const Color(0xFF9A5200), back: const Color(0xFFFFEBD0)),
+  TxType.loanRepayment => (icon: 'out', color: const Color(0xFFB2452F), back: const Color(0xFFFDE0DA)),
+  TxType.borrowed => (icon: 'in', color: teal, back: const Color(0xFFD2F3EC)),
+  TxType.repaymentReceived => (icon: 'in', color: const Color(0xFF39752B), back: const Color(0xFFDFF1D3)),
+};
+
+/// The kind of transaction, as an icon on a soft glassy circle.
+class TxIcon extends StatelessWidget {
+  const TxIcon(this.type, {super.key});
+  final TxType type;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = txLook(type);
+    return Container(
+      width: 42,
+      height: 42,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white),
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(look.back, Colors.white, .45)!, look.back]),
+        boxShadow: [BoxShadow(color: look.color.withValues(alpha: .1), blurRadius: 6, offset: const Offset(0, 2))],
+      ),
+      child: Center(child: AppIcon(look.icon, size: 22, color: look.color, stroke: 2)),
+    );
+  }
 }
 
 class TxRow extends StatelessWidget {
@@ -103,16 +140,10 @@ class TxRow extends StatelessWidget {
         ? ''
         : tx.category;
     return RowTile(
-      leading: AppIcon(
-        tx.type == TxType.personal
-            ? 'bag'
-            : tx.type.incoming
-            ? 'down'
-            : 'up',
-      ),
+      leading: TxIcon(tx.type),
       title: title,
       sub: [about, day, if (inPerson) tx.note].where((s) => s.isNotEmpty).join(' · '),
-      amount: rupees(tx.paise),
+      amount: moved(tx),
       onTap: () => openPage(context, TransactionScreen(tx.id)),
     );
   }
@@ -161,26 +192,52 @@ class SpendingCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Pressable(
-                onTap: () => _pickMonth(context, chosen, today, txs),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          today.startsWith(month) ? 'Spent this month' : 'Spent in ${monthLabel(month, today: today)}',
-                          style: type(18.5, weight: 600, tight: -.01),
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(child: Text('Monthly Spending', style: type(17.5, weight: 600, tight: -.01))),
+                        const _Eye(),
+                      ],
+                    ),
+                    Pressable(
+                      onTap: () => _pickMonth(context, chosen, today, txs),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Center(
+                          widthFactor: 1,
+                          heightFactor: 1,
+                          child: _GlassPill(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  monthLabel(month, today: today),
+                                  semanticsLabel: '${monthLabel(month, today: today)}, change month',
+                                  style: type(15, weight: 600),
+                                ),
+                                const SizedBox(width: 5),
+                                const AppIcon('chev', size: 15, color: navy, stroke: 2.4),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      const AppIcon('chev', size: 22, color: navy, stroke: 2),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
               BigAmount(rupees(spentIn(txs, month)), size: size),
+              if (spendingTrend(txs, month, today: today) case final change?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, bottom: 4),
+                  child: _Trend(change, than: today.startsWith(month) ? 'last month' : 'the month before'),
+                ),
               if (budget > 0 && today.startsWith(month)) BudgetLine(spent: spentIn(txs, month), budget: budget),
               ?extra,
             ],
@@ -211,6 +268,59 @@ class SpendingCard extends StatelessWidget {
       ],
     );
     if (picked != null) chosen.value = picked;
+  }
+}
+
+/// Hides or shows every amount in the app.
+class _Eye extends StatelessWidget {
+  const _Eye();
+
+  @override
+  Widget build(BuildContext context) {
+    final hidden = HideAmounts.of(context)!;
+    return Pressable(
+      onTap: () => Scope.deviceOf(context).writeHidden(hidden.value = !hidden.value),
+      semanticLabel: hidden.value ? 'Show amounts' : 'Hide amounts',
+      radius: 24,
+      child: SizedBox.square(
+        dimension: 48,
+        child: Center(child: AppIcon(hidden.value ? 'eyeoff' : 'eye', size: 21, color: muted)),
+      ),
+    );
+  }
+}
+
+class _GlassPill extends StatelessWidget {
+  const _GlassPill({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: const Color(0xB3FFFFFF)),
+      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xCCFFFFFF), Color(0x66FFFFFF)]),
+    ),
+    child: child,
+  );
+}
+
+class _Trend extends StatelessWidget {
+  const _Trend(this.change, {required this.than});
+  final int change;
+  final String than;
+
+  @override
+  Widget build(BuildContext context) {
+    final by = change.abs() > 999 ? 'over 999%' : '${change.abs()}%';
+    return _GlassPill(
+      child: Text(
+        change == 0 ? 'Same as $than' : '${change < 0 ? '↓' : '↑'} $by vs $than',
+        semanticsLabel: change == 0 ? null : '$by ${change < 0 ? 'less' : 'more'} than $than',
+        style: type(13.5, weight: 600, color: change < 0 ? teal : const Color(0xFF2C4053)),
+      ),
+    );
   }
 }
 
@@ -250,11 +360,14 @@ class BudgetLine extends StatelessWidget {
             children: [
               if (level != BudgetLevel.fine) ...[AppIcon('warn', size: 18, color: color, stroke: 2), const SizedBox(width: 6)],
               Expanded(
-                child: Text(switch (level) {
-                  BudgetLevel.over => 'Over your ${rupees(budget)} budget by ${rupees(spent - budget)}',
-                  BudgetLevel.close => 'Close to budget: $left',
-                  BudgetLevel.fine => left,
-                }, style: type(14.5, weight: level == BudgetLevel.fine ? 400 : 600, color: color, height: 1.35)),
+                child: Text(
+                  shown(context, switch (level) {
+                    BudgetLevel.over => 'Over your ${rupees(budget)} budget by ${rupees(spent - budget)}',
+                    BudgetLevel.close => 'Close to budget: $left',
+                    BudgetLevel.fine => left,
+                  }),
+                  style: type(14.5, weight: level == BudgetLevel.fine ? 400 : 600, color: color, height: 1.35),
+                ),
               ),
             ],
           ),

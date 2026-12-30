@@ -32,7 +32,7 @@ class TransactionScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(who.isEmpty ? tx.type.label : '${tx.type.incoming ? 'Received from' : 'Paid to'} $who', style: type(18.5, weight: 600)),
-              BigAmount(rupees(tx.paise)),
+              BigAmount(moved(tx)),
               Text(
                 dayLabel(tx.date, today: Scope.today(context)),
                 style: type(15.5, color: muted),
@@ -44,7 +44,7 @@ class TransactionScreen extends StatelessWidget {
         const SectionTitle('Details'),
         SolidList(
           children: [
-            RowTile(leading: AppIcon(typeIcon(tx.type)), title: tx.type.label, sub: 'Payment type'),
+            RowTile(leading: TxIcon(tx.type), title: tx.type.label, sub: 'Payment type'),
             if (tx.note.isNotEmpty) RowTile(leading: const AppIcon('pen'), title: tx.note, sub: 'Note'),
             if (tx.type == TxType.personal) RowTile(leading: const AppIcon('tag'), title: tx.category.isEmpty ? 'Other' : tx.category, sub: 'Category'),
             if (tx.billPaise case final bill?)

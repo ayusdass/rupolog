@@ -71,6 +71,9 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
   late final _month = ValueNotifier(_current);
   final _navigator = GlobalKey<NavigatorState>();
 
+  /// Dots until the phone has said which it was.
+  final _hidden = ValueNotifier(true);
+
   /// Whether something shared to the app is waiting to open.
   var _waiting = false;
 
@@ -81,8 +84,12 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     widget.data.addListener(_addDue);
     widget.data.addListener(_openShared);
     widget.lock.addListener(_openShared);
+    widget.device.watchFront(widget.lock.inFront);
     _addDue();
     _lookForShared();
+    widget.device.readHidden().then((hidden) {
+      if (mounted) _hidden.value = hidden;
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final state = WidgetsBinding.instance.lifecycleState;
       // Otherwise the phone says when the app comes to the front.
@@ -121,7 +128,8 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.hidden) widget.lock.left();
-    widget.lock.inFront(state == AppLifecycleState.resumed);
+    // Being merely inactive can also be a screenshot; the phone tells the rest.
+    if (state != AppLifecycleState.inactive) widget.lock.inFront(state == AppLifecycleState.resumed);
     // Drawing starts again at inactive, before the app is resumed.
     if (state == AppLifecycleState.inactive || state == AppLifecycleState.resumed) widget.lock.returned();
     if (state != AppLifecycleState.resumed) return;
@@ -148,6 +156,7 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     widget.lock.removeListener(_openShared);
     WidgetsBinding.instance.removeObserver(this);
     _month.dispose();
+    _hidden.dispose();
     super.dispose();
   }
 
@@ -169,7 +178,10 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
         lock: widget.lock,
         device: widget.device,
         waiting: _waiting,
-        child: _Trouble(child: child!),
+        child: HideAmounts(
+          notifier: _hidden,
+          child: _Trouble(child: child!),
+        ),
       ),
     ),
     home: const Shell(),
@@ -193,7 +205,7 @@ class _ShellState extends State<Shell> {
       _pages = PageController(initialPage: tab);
       setState(() => _tab = tab);
     } else if (!MediaQuery.disableAnimationsOf(context)) {
-      _pages.animateToPage(tab, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic);
+      _pages.animateToPage(tab, duration: const Duration(milliseconds: 340), curve: Curves.easeOutCubic);
     } else {
       _pages.jumpToPage(tab);
     }
@@ -362,4 +374,4 @@ class _Trouble extends StatelessWidget {
 }
 
 /// Room under the last row so the dock never covers it.
-const dockSpace = 116.0;
+const dockSpace = 136.0;

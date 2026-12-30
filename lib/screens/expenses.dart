@@ -79,7 +79,7 @@ class CategoryBar extends StatelessWidget {
                   constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .4),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(rupees(paise), style: type(17, weight: 600)),
+                    child: Text(shown(context, rupees(paise)), style: type(17, weight: 600)),
                   ),
                 ),
                 const SizedBox(width: 10),

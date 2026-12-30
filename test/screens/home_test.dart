@@ -13,7 +13,7 @@ void main() {
 
   testWidgets('Home shows the totals and the five newest transactions', (t) async {
     await pumpApp(t);
-    for (final s in ['Spent this month', '₹12,450', '+₹1,500', '−₹250', 'Recent transactions']) {
+    for (final s in ['Monthly Spending', 'Dec', '₹12,450', '+₹1,500', '−₹250', 'Recent transactions']) {
       expect(find.text(s), findsOneWidget, reason: s);
     }
     expect(rows(t), ['Book Nook', 'Corner Cafe', 'Star Cinema', 'Green Basket', 'Rahul']);
@@ -22,9 +22,9 @@ void main() {
 
   testWidgets('choosing a month changes spending only', (t) async {
     await pumpApp(t);
-    await t.tapOn('Spent this month');
+    await t.tapOn('Dec');
     await t.tapOn('Nov');
-    for (final s in ['Spent in Nov', '₹7,920', '+₹1,500', '−₹250']) {
+    for (final s in ['Nov', '₹7,920', '+₹1,500', '−₹250']) {
       expect(find.text(s), findsOneWidget, reason: s);
     }
     expect(rows(t).first, 'Book Nook');
@@ -37,7 +37,7 @@ void main() {
     final d = await pumpApp(t);
     await t.tapOn('See all');
     expect(find.text('Dec'), findsOneWidget);
-    await t.scrollUntilVisible(find.text('₹1,980'), 300, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.vertical).first);
+    await t.scrollUntilVisible(find.text('−₹1,980'), 300, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.vertical).first);
     expect(find.text('Nov'), findsOneWidget);
     expect(d.txs.length, 18);
   });
@@ -45,7 +45,7 @@ void main() {
   testWidgets('a row opens its transaction', (t) async {
     await pumpApp(t);
     await t.tapOn('Rahul');
-    for (final s in ['Received from Rahul', '₹400', '10 Dec', 'Got back', 'Edit']) {
+    for (final s in ['Received from Rahul', '+₹400', '10 Dec', 'Got back', 'Edit']) {
       expect(find.text(s), findsOneWidget, reason: s);
     }
   });
@@ -124,7 +124,7 @@ void main() {
     await pumpApp(t, today: () => now);
     now = '2027-01-01';
     await leaveAndReturn(t);
-    expect(find.text('Spent this month'), findsOneWidget);
+    expect(find.text('Jan'), findsOneWidget);
     expect(find.text('₹0'), findsOneWidget);
     expect(find.text('+₹1,500'), findsOneWidget);
   });
@@ -132,11 +132,11 @@ void main() {
   testWidgets('a month the user chose is kept', (t) async {
     var now = '2026-12-31';
     await pumpApp(t, today: () => now);
-    await t.tapOn('Spent this month');
+    await t.tapOn('Dec');
     await t.tapOn('Nov');
     now = '2027-01-01';
     await leaveAndReturn(t);
-    expect(find.text('Spent in Nov 2026'), findsOneWidget);
+    expect(find.text('Nov 2026'), findsOneWidget);
     expect(find.text('₹7,920'), findsOneWidget);
   });
 
@@ -231,5 +231,38 @@ void main() {
     // A tap still works.
     await t.tab('Activity');
     expect(tab(), 1);
+  });
+
+  testWidgets('the overview card names the month and shows the trend', (t) async {
+    await pumpApp(t);
+    expect(find.text('Monthly Spending'), findsOneWidget);
+    expect(find.text('Dec'), findsOneWidget);
+    // By 29 December: 12,450 against 7,920 in November.
+    expect(find.text('↑ 57% vs last month'), findsOneWidget);
+    await t.tapOn('Dec');
+    await t.tapOn('Nov');
+    expect(find.text('Nov'), findsOneWidget);
+    expect(find.textContaining('vs last month'), findsNothing, reason: 'there is no October');
+  });
+
+  testWidgets('each kind of transaction has its own icon, colour and sign', (t) async {
+    final looks = [for (final k in TxType.values) txLook(k)];
+    expect([for (final l in looks) l.icon], ['bag', 'out', 'out', 'in', 'in']);
+    expect({for (final l in looks) l.back}, hasLength(5));
+    await pumpApp(t);
+    await t.tapOn('See all');
+    for (final tx in [for (final e in t.widgetList<TxRow>(find.byType(TxRow))) e.tx]) {
+      expect(moved(tx), startsWith(tx.type.incoming ? '+₹' : '−₹'));
+      expect(find.descendant(of: find.byWidgetPredicate((w) => w is TxRow && w.tx.id == tx.id), matching: find.text(moved(tx))), findsOneWidget);
+    }
+  });
+
+  testWidgets('the last row rests well clear of the bottom bar', (t) async {
+    await pumpApp(t);
+    await t.tapOn('See all');
+    await t.drag(find.byType(TxRow).first, const Offset(0, -5000));
+    await t.pumpAndSettle();
+    final gap = t.getTopLeft(find.byType(Dock)).dy - t.getBottomLeft(find.byType(TxRow).last).dy;
+    expect(gap, greaterThanOrEqualTo(40));
   });
 }

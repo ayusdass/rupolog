@@ -283,24 +283,44 @@ void main() {
     expect(builder, isNotNull);
   });
 
+  testWidgets('a screenshot or the notification panel covers nothing', (t) async {
+    await pumpApp(t, device: phone, lock: lock(true));
+    await t.unlock();
+    // The screen loses focus for a moment, but the app is still the one in front.
+    go(t, ['inactive']);
+    await t.pump();
+    expect(find.text('Overview').hitTestable(), findsOneWidget);
+    go(t, ['resumed']);
+    await t.pumpAndSettle();
+    expect(find.text('Overview').hitTestable(), findsOneWidget);
+    expect(phone.prompts, 1);
+  });
+
   testWidgets('recent apps shows no records, but the phone’s own prompt covers nothing', (t) async {
     await pumpApp(t, device: phone, lock: lock(true, 5));
     await t.unlock();
     go(t, ['inactive']);
+    phone.front(false);
     await t.pump();
     expect(find.semantics.byLabel(RegExp('₹')).evaluate(), isEmpty);
     expect(find.text('Overview').hitTestable(), findsNothing);
     expect(find.text('Locked'), findsNothing, reason: 'it is only covered');
+    phone.front(true);
     go(t, ['resumed']);
     await t.pump();
     expect(find.text('Overview').hitTestable(), findsOneWidget);
     await t.tapLabel('Account and settings');
-    phone.whileAway = () => go(t, ['inactive']);
+    phone.whileAway = () {
+      go(t, ['inactive']);
+      phone.front(false);
+    };
     await t.tapOn('App Lock');
+    phone.front(true);
     go(t, ['resumed']);
     await t.pump();
     expect(find.text('App Lock').hitTestable(), findsOneWidget);
     go(t, ['inactive']);
+    phone.front(false);
     await t.pump();
     expect(find.text('App Lock').hitTestable(), findsOneWidget, reason: 'with the lock off nothing is covered');
   });
