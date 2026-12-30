@@ -257,11 +257,11 @@ void main() {
   testWidgets('while locked it waits, shows no details, and then opens', (t) async {
     phone.shared.add((text: mart, picture: null));
     final lock = AppLock(phone, const LockSetting(on: true));
+    phone.auth = AuthResult.cancelled;
     await pumpApp(t, device: phone, lock: lock);
     expect(find.text('A shared payment is waiting. Unlock to see it.'), findsOneWidget);
     expect(find.textContaining('Fresh Mart', skipOffstage: false), findsNothing);
     expect(phone.shared, hasLength(1), reason: 'left with the phone, which keeps it if the app is stopped');
-    phone.auth = AuthResult.cancelled;
     await t.tapOn('Unlock');
     expect(find.text('Locked'), findsOneWidget);
     phone.auth = AuthResult.ok;
@@ -269,8 +269,10 @@ void main() {
     expect(find.text('Imported from receipt'), findsOneWidget);
     expect(field(t, 'Paid to'), 'Fresh Mart');
     // Shared again: the app was left, so it locks first.
+    phone.auth = AuthResult.cancelled;
     await share(t, cafe);
     expect(find.text('A shared payment is waiting. Unlock to see it.'), findsOneWidget);
+    phone.auth = AuthResult.ok;
     await t.tapOn('Unlock');
     expect(field(t, 'Paid to'), 'New Cafe');
   });

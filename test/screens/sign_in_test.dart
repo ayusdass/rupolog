@@ -89,9 +89,11 @@ void main() {
 
   testWidgets('someone already signed in goes straight in, through App Lock', (t) async {
     accounts.now = aarav;
+    phone.auth = AuthResult.cancelled;
     await start(t, lock: AppLock(phone, const LockSetting(on: true)));
     expect(find.text(button), findsNothing);
     expect(find.text('Locked'), findsOneWidget);
+    phone.auth = AuthResult.ok;
     await t.tapOn('Unlock');
     expect(find.text('Cafe'), findsOneWidget);
   });
@@ -163,10 +165,12 @@ void main() {
   testWidgets('App Lock covers the next sign-in after signing out', (t) async {
     accounts.now = aarav;
     await start(t, lock: AppLock(phone, const LockSetting(on: true)));
-    await t.tapOn('Unlock');
+    await t.unlock();
+    phone.auth = AuthResult.cancelled;
     await askToLeave(t);
     await t.tapOn(find.text('Sign out'));
     await t.tapOn(button);
+    expect(phone.prompts, 2, reason: 'asks the next person by itself');
     expect(find.text('Locked'), findsOneWidget);
     expect(find.semantics.byLabel('Overview').evaluate(), isEmpty, reason: 'neither shown nor read aloud');
     expect(find.text('Overview').hitTestable(), findsNothing);

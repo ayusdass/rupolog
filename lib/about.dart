@@ -3,7 +3,7 @@
 library;
 
 /// The same as in pubspec.yaml; a test compares them.
-const appVersion = '1.2.0';
+const appVersion = '1.2.1';
 const contactEmail = 'itsayusdas@gmail.com';
 const _changed = 'Last changed on 30 December 2026.';
 

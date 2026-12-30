@@ -83,6 +83,11 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     widget.lock.addListener(_openShared);
     _addDue();
     _lookForShared();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final state = WidgetsBinding.instance.lifecycleState;
+      // Otherwise the phone says when the app comes to the front.
+      if (mounted && (state == null || state == AppLifecycleState.resumed)) widget.lock.askIfDue();
+    });
   }
 
   Future<void> _lookForShared() async {
@@ -120,6 +125,7 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     // Drawing starts again at inactive, before the app is resumed.
     if (state == AppLifecycleState.inactive || state == AppLifecycleState.resumed) widget.lock.returned();
     if (state != AppLifecycleState.resumed) return;
+    widget.lock.askIfDue();
     final now = widget.today().substring(0, 7);
     if (_month.value == _current) _month.value = now;
     setState(() => _current = now);

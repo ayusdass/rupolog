@@ -50,7 +50,10 @@ class AppLock extends ChangeNotifier {
   LockSetting _setting;
   bool _locked;
   AuthResult? _problem;
-  Duration? _left;
+  Duration? _left, _answered;
+
+  /// Whether to ask by itself as soon as the app is in front.
+  late var _due = _setting.on;
   var _asking = false, _visiting = false, _leftOnVisit = false, _covered = false;
 
   LockSetting get setting => _setting;
@@ -69,15 +72,24 @@ class AppLock extends ChangeNotifier {
       return await _device.authenticate(reason);
     } finally {
       _asking = false;
+      _answered = _now();
     }
   }
 
   /// Locks at once, if App Lock is on.
   void relock() {
     if (!_setting.on) return;
-    _locked = true;
+    _locked = _due = true;
     _problem = null;
     notifyListeners();
+  }
+
+  /// Asks without a tap, once each time the app is opened or returned to.
+  /// After that the user has the Unlock button.
+  void askIfDue() {
+    if (!_due || !_locked) return;
+    _due = false;
+    unlock();
   }
 
   Future<void> unlock() async {
@@ -133,10 +145,16 @@ class AppLock extends ChangeNotifier {
   void returned() {
     final left = _left;
     _left = null;
-    if (left == null || _locked) return;
+    if (left == null) return;
+    if (_locked) {
+      // Coming back from the phone's own prompt is not a new visit.
+      final answered = _answered;
+      if (!_asking && (answered == null || _now() - answered > const Duration(seconds: 2))) _due = true;
+      return;
+    }
     final s = _leftOnVisit ? LockSetting(on: _setting.on, minutes: max(2, _setting.minutes)) : _setting;
     if (!shouldLock(s, left: left, now: _now())) return;
-    _locked = true;
+    _locked = _due = true;
     _problem = null;
     FocusManager.instance.primaryFocus?.unfocus();
     notifyListeners();

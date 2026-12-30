@@ -64,6 +64,11 @@ extension Steps on WidgetTester {
 
   Future<void> tapLabel(String label) => tapOn(find.bySemanticsLabel(label));
 
+  /// Taps Unlock if the app did not open by itself.
+  Future<void> unlock() async {
+    if (find.text('Unlock').evaluate().isNotEmpty) await tapOn('Unlock');
+  }
+
   /// Presses + and says what to add.
   Future<void> add([String what = 'Expense']) async {
     await tapLabel('Add transaction');

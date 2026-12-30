@@ -77,6 +77,7 @@ void main() {
   });
 
   testWidgets('a locked launch shows nothing until the check passes', (t) async {
+    phone.auth = AuthResult.cancelled;
     await pumpApp(t, device: phone, lock: lock(true));
     expectHidden(t);
     for (final r in [AuthResult.cancelled, AuthResult.failed]) {
@@ -92,13 +93,15 @@ void main() {
 
   testWidgets('leaving locks at once, and an open form survives', (t) async {
     await pumpApp(t, device: phone, lock: lock(true));
-    await t.tapOn('Unlock');
+    await t.unlock();
     await t.add();
     await t.fill('Amount in rupees', '321');
+    phone.auth = AuthResult.cancelled;
     leave(t);
     await comeBack(t);
     expectHidden(t);
     expect(t.testTextInput.isVisible, isFalse);
+    phone.auth = AuthResult.ok;
     await t.tapOn('Unlock');
     expect(find.text('Add expense'), findsOneWidget);
     expect(find.text('321'), findsOneWidget);
@@ -106,10 +109,11 @@ void main() {
 
   testWidgets('panels and the back button reveal nothing while locked', (t) async {
     await pumpApp(t, device: phone, lock: lock(true));
-    await t.tapOn('Unlock');
+    await t.unlock();
     await t.tab('People');
     await t.tapOn('Rahul');
     await t.tapOn('Remind');
+    phone.auth = AuthResult.cancelled;
     leave(t);
     await comeBack(t);
     expectHidden(t);
@@ -117,18 +121,20 @@ void main() {
     await t.pumpAndSettle();
     expectHidden(t);
     expect(phone.leftApp, 1, reason: 'back leaves the app');
+    phone.auth = AuthResult.ok;
     await t.tapOn('Unlock');
     expect(find.text('Remind Rahul'), findsOneWidget);
   });
 
   testWidgets('a delay is honoured', (t) async {
     await pumpApp(t, device: phone, lock: lock(true, 1));
-    await t.tapOn('Unlock');
+    await t.unlock();
     leave(t);
     clock += const Duration(seconds: 30);
     await comeBack(t);
     expect(find.text('Locked'), findsNothing);
     leave(t);
+    phone.auth = AuthResult.cancelled;
     clock += const Duration(minutes: 2);
     await comeBack(t);
     expect(find.text('Locked'), findsOneWidget);
@@ -136,7 +142,7 @@ void main() {
 
   testWidgets('looking away without leaving does not lock', (t) async {
     await pumpApp(t, device: phone, lock: lock(true));
-    await t.tapOn('Unlock');
+    await t.unlock();
     go(t, ['inactive', 'resumed']);
     await t.pumpAndSettle();
     expect(find.text('Locked'), findsNothing);
@@ -146,7 +152,7 @@ void main() {
     phone.whileAway = () => go(t, ['inactive', 'hidden', 'paused', 'hidden', 'inactive', 'resumed']);
     phone.contact = (name: 'Ananya', phone: '98555 02001');
     await pumpApp(t, device: phone, lock: lock(true));
-    await t.tapOn('Unlock');
+    await t.unlock();
     expect(find.text('Locked'), findsNothing);
     await t.tab('People');
     await t.tapLabel('Add person');
@@ -163,12 +169,13 @@ void main() {
     };
     await pumpApp(t, device: phone, lock: lock(true));
     phone.whileAway = null;
-    await t.tapOn('Unlock');
+    await t.unlock();
     phone.whileAway = () {
       leave(t);
       clock += const Duration(minutes: 10);
       go(t, ['hidden', 'inactive', 'resumed']);
     };
+    phone.auth = AuthResult.cancelled;
     await t.tab('People');
     await t.tapLabel('Add person');
     await t.tapOn('Choose from phone contacts');
@@ -177,7 +184,7 @@ void main() {
 
   testWidgets('weakening the lock needs the check; tightening does not', (t) async {
     await pumpApp(t, device: phone, lock: lock(true, 1));
-    await t.tapOn('Unlock');
+    await t.unlock();
     await t.tapLabel('Account and settings');
     phone
       ..prompts = 0
@@ -221,7 +228,7 @@ void main() {
   testWidgets('too many tries says to wait', (t) async {
     phone.auth = AuthResult.lockedOut;
     await pumpApp(t, device: phone, lock: lock(true));
-    await t.tapOn('Unlock');
+    await t.unlock();
     expect(find.text('Too many tries. Wait a moment, then try again.'), findsOneWidget);
     expect(find.byType(FieldWarning), findsOneWidget);
   });
@@ -236,7 +243,7 @@ void main() {
       testWidgets(name, (t) async {
         phone.whileAway = () => go(t, before);
         await pumpApp(t, device: phone, lock: lock(true));
-        await t.tapOn('Unlock');
+        await t.unlock();
         go(t, after);
         await t.pumpAndSettle();
         expect(find.text('Locked'), findsNothing);
@@ -247,7 +254,7 @@ void main() {
 
   testWidgets('records are covered before the app is drawn again', (t) async {
     await pumpApp(t, device: phone, lock: lock(true));
-    await t.tapOn('Unlock');
+    await t.unlock();
     leave(t);
     go(t, ['hidden', 'inactive']);
     await t.pump();
@@ -256,7 +263,7 @@ void main() {
 
   testWidgets('walking away from an open prompt still locks', (t) async {
     await pumpApp(t, device: phone, lock: lock(true));
-    await t.tapOn('Unlock');
+    await t.unlock();
     await t.tapLabel('Account and settings');
     phone
       ..auth = AuthResult.cancelled
@@ -278,7 +285,7 @@ void main() {
 
   testWidgets('recent apps shows no records, but the phone’s own prompt covers nothing', (t) async {
     await pumpApp(t, device: phone, lock: lock(true, 5));
-    await t.tapOn('Unlock');
+    await t.unlock();
     go(t, ['inactive']);
     await t.pump();
     expect(find.semantics.byLabel(RegExp('₹')).evaluate(), isEmpty);
@@ -296,5 +303,69 @@ void main() {
     go(t, ['inactive']);
     await t.pump();
     expect(find.text('App Lock').hitTestable(), findsOneWidget, reason: 'with the lock off nothing is covered');
+  });
+
+  group('asks by itself, like a banking app', () {
+    testWidgets('when opened', (t) async {
+      await pumpApp(t, device: phone, lock: lock(true));
+      expect(phone.prompts, 1);
+      expect(find.text('Overview').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('and when returned to', (t) async {
+      await pumpApp(t, device: phone, lock: lock(true));
+      leave(t);
+      clock += const Duration(minutes: 1);
+      await comeBack(t);
+      expect(phone.prompts, 2);
+      expect(find.text('Overview').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('not while the app is still behind something', (t) async {
+      await pumpApp(t, device: phone, lock: lock(true));
+      leave(t);
+      go(t, ['hidden', 'inactive']);
+      await t.pump();
+      expect(phone.prompts, 1);
+      go(t, ['resumed']);
+      await t.pumpAndSettle();
+      expect(phone.prompts, 2);
+    });
+
+    testWidgets('once: after cancelling it waits for Unlock', (t) async {
+      phone
+        ..auth = AuthResult.cancelled
+        ..whileAway = () => go(t, ['inactive', 'hidden', 'paused', 'hidden', 'inactive', 'resumed']);
+      await pumpApp(t, device: phone, lock: lock(true));
+      await t.pump(const Duration(seconds: 3));
+      expect(phone.prompts, 1);
+      expectHidden(t);
+      // The answer can also come just before the return.
+      phone.whileAway = () => leave(t);
+      await t.tapOn('Unlock');
+      await comeBack(t);
+      expect(phone.prompts, 2);
+      expectHidden(t);
+    });
+
+    testWidgets('but again after leaving and coming back', (t) async {
+      phone.auth = AuthResult.cancelled;
+      await pumpApp(t, device: phone, lock: lock(true));
+      expect(phone.prompts, 1);
+      leave(t);
+      clock += const Duration(minutes: 1);
+      phone.auth = AuthResult.ok;
+      await comeBack(t);
+      expect(phone.prompts, 2);
+      expect(find.text('Overview').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('never when App Lock is off', (t) async {
+      await pumpApp(t, device: phone, lock: lock(false));
+      leave(t);
+      clock += const Duration(hours: 1);
+      await comeBack(t);
+      expect(phone.prompts, 0);
+    });
   });
 }
