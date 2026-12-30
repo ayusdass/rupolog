@@ -84,7 +84,7 @@ void main() {
     data
       ..refresh()
       ..retry();
-    expect((data.loaded, data.confirmed, data.txs), (true, true, isEmpty));
+    expect((data.loaded, data.confirmed, data.txs.length), (true, true, 0));
     data.dispose();
   });
 
