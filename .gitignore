@@ -15,3 +15,5 @@ GoogleService-Info.plist
 *.iml
 android/.kotlin/
 dist/
+.firebase/
+ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
