@@ -131,7 +131,7 @@ class AppData extends ChangeNotifier {
   /// records could bring back one deleted on another phone, so it waits until
   /// they are [confirmed].
   int addDueSubscriptions(String today) {
-    if (!confirmed) return 0;
+    if (guest || !confirmed) return 0;
     final batch = _db.batch();
     var added = 0;
     for (final s in subscriptions) {

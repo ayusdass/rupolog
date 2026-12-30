@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseFirestore;
 import 'package:expensetracker/copy.dart';
 import 'package:expensetracker/ledger.dart';
 import 'package:expensetracker/look.dart';
@@ -77,6 +78,16 @@ void main() {
     }
   });
 
+  test('without an account the database is not started, so whether it keeps a copy can still be chosen', () {
+    final data = AppData.guest(_Untouched());
+    expect(data.addDueSubscriptions('2026-12-29'), 0);
+    data
+      ..refresh()
+      ..retry();
+    expect((data.loaded, data.confirmed, data.txs), (true, true, isEmpty));
+    data.dispose();
+  });
+
   group('a shared computer', () {
     testWidgets('is asked about in a browser only', (t) async {
       final (accounts, _) = await startGuest(t);
@@ -108,4 +119,10 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     });
   });
+}
+
+/// Fails the test if anything is asked of it.
+class _Untouched implements FirebaseFirestore {
+  @override
+  dynamic noSuchMethod(Invocation i) => throw StateError('the database was used: ${i.memberName}');
 }
