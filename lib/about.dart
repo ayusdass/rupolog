@@ -54,6 +54,12 @@ const faqs = <Passage>[
     text: 'You can look around without one. To save something, sign in with your Google account, so that your records are kept and come back on a new phone.',
   ),
   (
+    title: 'How do I put the website on my Home Screen?',
+    text:
+        'On an iPhone, open rupolog.web.app in Safari, tap Share, then Add to Home Screen. '
+        'On an Android phone, open the menu in Chrome and tap Add to Home screen. You may have to sign in there once more.',
+  ),
+  (
     title: 'Can I get a copy of my records?',
     text: 'Yes. Open Account and tap Download my records. The file opens in Excel or Google Sheets. It is not locked, so keep it somewhere private.',
   ),

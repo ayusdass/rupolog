@@ -1,4 +1,5 @@
 import 'package:expensetracker/about.dart';
+import 'package:expensetracker/device.dart';
 import 'package:expensetracker/look.dart';
 import 'package:expensetracker/screens/common.dart';
 import 'package:expensetracker/screens/footer.dart';
@@ -52,6 +53,52 @@ void main() {
     }
     await pumpApp(t);
     expect(find.byType(SiteFooter), findsNothing);
+  });
+
+  group('Add to Home Screen', () {
+    const title = 'Keep Rupolog on your Home Screen';
+
+    testWidgets('is suggested on an iPhone, with the steps, until it is closed', (t) async {
+      browser.homeScreen = AddHome.iPhone;
+      await pumpApp(t, device: browser);
+      expect(find.text(title), findsOneWidget);
+      expect(find.textContaining('tap Share, then Add to Home Screen'), findsOneWidget);
+      await t.tapLabel('Close this suggestion');
+      expect(find.text(title), findsNothing);
+      expect(browser.homeTipClosed, isTrue);
+    });
+
+    testWidgets('is one tap where the browser can do it', (t) async {
+      browser.homeScreen = AddHome.button;
+      await pumpApp(t, device: browser);
+      await t.tapOn('Add');
+      expect(browser.addedToHome, 1);
+      expect(find.text(title), findsNothing);
+    });
+
+    testWidgets('waits for a browser that says so a little later', (t) async {
+      await pumpApp(t, device: browser);
+      expect(find.text(title), findsNothing);
+      browser.homeScreen = AddHome.button;
+      await t.pump(const Duration(seconds: 3));
+      await t.pumpAndSettle();
+      expect(find.text(title), findsOneWidget);
+    });
+
+    testWidgets('does not come back once closed, nor when already added, nor in the phone app', (t) async {
+      browser
+        ..homeScreen = AddHome.menu
+        ..homeTipClosed = true;
+      await pumpApp(t, device: browser);
+      await t.pump(const Duration(seconds: 3));
+      expect(find.text(title), findsNothing);
+    });
+
+    testWidgets('leaves the phone app alone', (t) async {
+      await pumpApp(t);
+      await t.pump(const Duration(seconds: 3));
+      expect(find.text(title), findsNothing);
+    });
   });
 
   testWidgets('the footer leads to the owner, the code, the policy and the terms', (t) async {

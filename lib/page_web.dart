@@ -47,3 +47,23 @@ Future<String> slowHash(String code, String salt) async {
 extension type _Pbkdf2._(JSObject _) implements JSObject {
   external factory _Pbkdf2({String name, JSUint8Array salt, int iterations, String hash});
 }
+
+/// Whether the website was opened from the Home Screen, like an app.
+bool onHomeScreen() => window.matchMedia('(display-mode: standalone)').matches || (_standalone ?? false);
+@JS('navigator.standalone')
+external bool? get _standalone;
+
+/// Some browsers offer to add the page themselves. index.html keeps that offer.
+@JS('rupologAdd')
+external _Offer? get _offer;
+@JS('rupologAdd')
+external set _offer(_Offer? o);
+bool canAddToHomeScreen() => _offer != null;
+void askToAdd() {
+  _offer?.prompt();
+  _offer = null;
+}
+
+extension type _Offer._(JSObject _) implements JSObject {
+  external void prompt();
+}

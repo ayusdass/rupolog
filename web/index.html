@@ -27,6 +27,8 @@
   <div id="opening" role="status" aria-label="Opening Rupolog"><img src="icons/icon-192.png" alt=""></div>
   <noscript>Rupolog needs JavaScript.</noscript>
   <script>
+    // The browser's offer to add the page to the Home Screen, for the app's own suggestion.
+    addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.rupologAdd = e; });
     addEventListener('flutter-first-frame', () => document.getElementById('opening').remove(), { once: true });
   </script>
   <script src="flutter_bootstrap.js" async></script>

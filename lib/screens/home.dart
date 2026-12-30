@@ -7,6 +7,7 @@ import '../money.dart';
 import 'account.dart';
 import 'common.dart';
 import 'footer.dart';
+import 'home_tip.dart';
 import 'expenses.dart';
 import 'sign_in.dart';
 
@@ -106,7 +107,7 @@ class HomeScreen extends StatelessWidget {
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [spending, const SizedBox(height: 18), personal, const SizedBox(height: 24), quote],
+                  children: [spending, const SizedBox(height: 18), personal, const SizedBox(height: 24), const HomeTip(), quote],
                 ),
               ),
               const SizedBox(width: 32),
@@ -130,6 +131,7 @@ class HomeScreen extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [title, rows]),
             ),
           const SizedBox(height: 24),
+          const HomeTip(),
           quote,
         ],
       ],

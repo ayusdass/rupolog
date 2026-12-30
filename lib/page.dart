@@ -7,4 +7,10 @@ bool download(String name, String text) => false;
 
 void removeCopy(String projectId) {}
 
+bool onHomeScreen() => false;
+
+bool canAddToHomeScreen() => false;
+
+void askToAdd() {}
+
 Future<String> slowHash(String code, String salt) => throw UnsupportedError('only in a browser');

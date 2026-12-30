@@ -34,6 +34,10 @@ class LockSetting {
 typedef Shared = ({String text, String? picture});
 
 /// Everything the app asks of the phone itself.
+/// How this browser can put the website on the Home Screen. [no] also when it
+/// is already opened from there.
+enum AddHome { no, button, iPhone, menu }
+
 /// Where a browser keeps its passcode, never as typed.
 const passcodeKey = 'passcode';
 
@@ -89,6 +93,11 @@ abstract interface class Device {
   Future<bool> readHidden();
   Future<void> writeHidden(bool hidden);
   Future<void> writeLock(LockSetting s);
+
+  AddHome get homeScreen;
+  void addToHomeScreen();
+  Future<bool> readHomeTipClosed();
+  Future<void> closeHomeTip();
 
   /// What is kept about the website's passcode, or null without one.
   Future<String?> readCode();
@@ -272,6 +281,16 @@ class PhoneDevice implements Device {
 
   @override
   Future<void> writeLock(LockSetting s) => s.on ? SharedPreferencesAsync().setInt(_key, s.minutes) : SharedPreferencesAsync().remove(_key);
+
+  // The app is already there.
+  @override
+  AddHome get homeScreen => AddHome.no;
+  @override
+  void addToHomeScreen() {}
+  @override
+  Future<bool> readHomeTipClosed() async => true;
+  @override
+  Future<void> closeHomeTip() async {}
 
   // A phone has App Lock instead.
   @override

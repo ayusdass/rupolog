@@ -267,6 +267,16 @@ class FakeDevice implements Device {
   @override
   var inBrowser = false;
 
+  @override
+  var homeScreen = AddHome.no;
+  var homeTipClosed = false, addedToHome = 0;
+  @override
+  Future<bool> readHomeTipClosed() async => homeTipClosed;
+  @override
+  Future<void> closeHomeTip() async => homeTipClosed = true;
+  @override
+  void addToHomeScreen() => addedToHome++;
+
   /// What the website keeps about its passcode.
   String? code;
   @override

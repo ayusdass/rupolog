@@ -1,5 +1,4 @@
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -44,6 +43,25 @@ class Browser implements Device {
   Future<bool> readHidden() async => await SharedPreferencesAsync().getBool('hide_amounts') ?? false;
   @override
   Future<void> writeHidden(bool hidden) => SharedPreferencesAsync().setBool('hide_amounts', hidden);
+
+  @override
+  AddHome get homeScreen {
+    if (onHomeScreen()) return AddHome.no;
+    if (canAddToHomeScreen()) return AddHome.button;
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.iOS => AddHome.iPhone,
+      TargetPlatform.android => AddHome.menu,
+      _ => AddHome.no,
+    };
+  }
+
+  @override
+  void addToHomeScreen() => askToAdd();
+  static const _tip = 'home_tip_closed';
+  @override
+  Future<bool> readHomeTipClosed() async => await SharedPreferencesAsync().getBool(_tip) ?? false;
+  @override
+  Future<void> closeHomeTip() => SharedPreferencesAsync().setBool(_tip, true);
 
   // Here the lock is a passcode, which the locked page itself asks for.
   static const _minutes = 'passcode_minutes';
