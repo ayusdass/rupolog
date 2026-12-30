@@ -139,8 +139,11 @@ class AppLock extends ChangeNotifier {
 
 /// Covers the whole app while it is locked, keeping open forms underneath.
 class LockGate extends StatelessWidget {
-  const LockGate({super.key, required this.lock, required this.device, this.waiting = false, required this.child});
+  const LockGate({super.key, required this.lock, required this.device, this.waiting = false, this.off = false, required this.child});
   final AppLock lock;
+
+  /// Nobody is signed in, so there is nothing to hide.
+  final bool off;
   final Device device;
 
   /// Whether something shared to the app will open after unlocking.
@@ -154,9 +157,9 @@ class LockGate extends StatelessWidget {
     builder: (context, app) => Stack(
       children: [
         // Not drawn, not read aloud and not tappable, but not forgotten.
-        Visibility(visible: !lock.locked && !lock.covered, maintainState: true, maintainAnimation: true, maintainSize: true, child: app!),
-        if (lock.covered && !lock.locked) const Backdrop(child: Center(child: AppIcon('lock', size: 48))),
-        if (lock.locked) _LockScreen(lock, device, waiting),
+        Visibility(visible: off || !lock.locked && !lock.covered, maintainState: true, maintainAnimation: true, maintainSize: true, child: app!),
+        if (!off && lock.covered && !lock.locked) const Backdrop(child: Center(child: AppIcon('lock', size: 48))),
+        if (!off && lock.locked) _LockScreen(lock, device, waiting),
       ],
     ),
   );

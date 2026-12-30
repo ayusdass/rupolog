@@ -6,6 +6,7 @@ import '../ledger.dart';
 import '../look.dart';
 import '../money.dart';
 import 'common.dart';
+import 'sign_in.dart';
 
 class SubscriptionsScreen extends StatelessWidget {
   const SubscriptionsScreen({super.key});
@@ -70,7 +71,7 @@ Future<void> _edit(BuildContext context, [Subscription? old]) {
         }
       }
 
-      void save() {
+      Future<void> save() async {
         final n = name.text.trim(), p = parsePaise(amount.text), now = Scope.today(context);
         setState(() {
           nameError = n.isEmpty ? 'Enter a name.' : null;
@@ -78,6 +79,7 @@ Future<void> _edit(BuildContext context, [Subscription? old]) {
           dateError = next.compareTo(now) < 0 ? 'Choose today or a later date.' : null;
         });
         if (n.isEmpty || p == null || dateError != null) return;
+        if (!await signedIn(context) || !context.mounted) return;
         final s = Subscription(
           id: old?.id ?? data.newId(),
           name: n,

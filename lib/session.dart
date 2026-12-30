@@ -46,10 +46,12 @@ abstract interface class Accounts {
   Future<void> delete();
 }
 
-/// One signed-in account, for the screens inside the app.
+/// Who is signed in, for the screens inside the app.
 class Session {
   const Session({required this.account, required this.accounts, required this.signOut, required this.delete});
-  final Account account;
+
+  /// Null while nobody is signed in.
+  final Account? account;
   final Accounts accounts;
   final Future<void> Function() signOut, delete;
 }

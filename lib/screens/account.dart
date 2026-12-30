@@ -8,6 +8,7 @@ import '../reminder.dart';
 import 'about.dart';
 import 'common.dart';
 import 'delete_account.dart';
+import 'sign_in.dart';
 
 const _delays = {0: 'Immediately', 1: 'After 1 minute', 5: 'After 5 minutes'};
 
@@ -23,50 +24,67 @@ class AccountScreen extends StatelessWidget {
       listenable: lock,
       builder: (context, _) => AppPage(
         title: 'Account',
-        bottom: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const _SignOut(),
-            const SizedBox(height: 6),
-            Pressable(
-              onTap: () => openPage(context, const DeleteAccountScreen()),
-              radius: 24,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: Center(
-                  child: Text('Delete account', style: type(16, weight: 600, color: red)),
-                ),
+        bottom: account == null
+            ? null
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const _SignOut(),
+                  const SizedBox(height: 6),
+                  Pressable(
+                    onTap: () => openPage(context, const DeleteAccountScreen()),
+                    radius: 24,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Center(
+                        child: Text('Delete account', style: type(16, weight: 600, color: red)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+        children: [
+          if (account == null)
+            GlassCard(
+              padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('You are not signed in', style: type(20, weight: 700)),
+                  const SizedBox(height: 4),
+                  Text('Sign in to save your records and get them back on any phone.', style: type(15.5, color: muted, height: 1.4)),
+                  const SizedBox(height: 16),
+                  PillButton(label: 'Sign in', onTap: () => signedIn(context, saving: false)),
+                ],
+              ),
+            )
+          else
+            GlassCard(
+              child: Row(
+                children: [
+                  Pressable(onTap: () => _changePicture(context), semanticLabel: 'Change profile picture', radius: 32, child: const MyAvatar(size: 64)),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(account.label, style: type(20, weight: 700)),
+                        if (account.name.isNotEmpty) Text(account.email, style: type(14.5, color: muted, height: 1.35)),
+                        const SizedBox(height: 6),
+                        const _Sent(),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
-        children: [
-          GlassCard(
-            child: Row(
-              children: [
-                Pressable(onTap: () => _changePicture(context), semanticLabel: 'Change profile picture', radius: 32, child: const MyAvatar(size: 64)),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(account.label, style: type(20, weight: 700)),
-                      if (account.name.isNotEmpty) Text(account.email, style: type(14.5, color: muted, height: 1.35)),
-                      const SizedBox(height: 6),
-                      const _Sent(),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
           const SectionTitle('Settings'),
           SolidList(
             children: [
               RowTile(leading: const AppIcon('upi'), title: 'My UPI ID', sub: upi.isEmpty ? 'Not set' : upi, end: arrow, onTap: () => editUpi(context)),
             ],
           ),
-          if (!web) ...[
+          if (!web && account != null) ...[
             const SectionTitle('Privacy'),
             SolidList(
               children: [
@@ -122,7 +140,7 @@ class AccountScreen extends StatelessWidget {
 
   static Future<void> _changePicture(BuildContext context) async {
     final data = Scope.read(context), device = Scope.deviceOf(context), lock = Scope.lockOf(context);
-    final google = Scope.sessionOf(context).account.picture.isNotEmpty;
+    final google = Scope.sessionOf(context).account!.picture.isNotEmpty;
     final choose = await showSheet<bool>(
       context,
       title: 'Profile picture',
@@ -276,9 +294,10 @@ Future<String?> editUpi(BuildContext context) {
       const SizedBox(height: 18),
       PillButton(
         label: 'Save',
-        onTap: () {
+        onTap: () async {
           final id = upi.text.trim();
           if (!validUpi(id)) return setState(() => warning = 'Enter a UPI ID like name@bank.');
+          if (!await signedIn(context) || !context.mounted) return;
           data.saveUpi(id);
           Navigator.pop(context, id);
         },

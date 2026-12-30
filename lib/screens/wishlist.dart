@@ -5,6 +5,7 @@ import '../ledger.dart';
 import '../look.dart';
 import '../money.dart';
 import 'common.dart';
+import 'sign_in.dart';
 import 'entry_form.dart';
 
 class WishlistScreen extends StatelessWidget {
@@ -76,7 +77,7 @@ Future<void> _edit(BuildContext context, [Wish? wish]) async {
     context,
     title: wish?.name ?? 'Add to wishlist',
     children: (context, setState) {
-      void save() {
+      Future<void> save() async {
         final n = name.text.trim(), p = parsePaise(price.text), l = webLink(link.text);
         if (n.isEmpty || p == null || l == null) {
           return setState(() {
@@ -85,6 +86,7 @@ Future<void> _edit(BuildContext context, [Wish? wish]) async {
             linkError = l == null ? 'Enter a web link, like https://shop.com/item.' : null;
           });
         }
+        if (!await signedIn(context) || !context.mounted) return;
         data.saveWish(Wish(id: wish?.id ?? data.newId(), name: n, paise: p, link: l));
         Navigator.pop(context);
       }

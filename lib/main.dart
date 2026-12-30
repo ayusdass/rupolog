@@ -52,7 +52,7 @@ Future<void> main() async {
   }
 }
 
-AppData openData(Account account) => AppData(FirebaseFirestore.instance, account.uid);
+AppData openData(Account? account) => account == null ? AppData.guest(FirebaseFirestore.instance) : AppData(FirebaseFirestore.instance, account.uid);
 
 Future<Accounts> connect() async {
   if (Firebase.apps.isEmpty) {

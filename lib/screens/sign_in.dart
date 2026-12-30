@@ -1,17 +1,57 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../app.dart';
 import '../look.dart';
 import '../session.dart';
+import '../store.dart';
 
-class SignInScreen extends StatefulWidget {
-  const SignInScreen(this.accounts, {super.key});
+/// Whether there is an account to save to. Asks a guest to sign in, over
+/// whatever is open, and then waits for the records already in the account.
+Future<bool> signedIn(BuildContext context, {bool saving = true}) async {
+  final data = Scope.read(context);
+  if (!data.guest) return true;
+  final accounts = Scope.sessionOf(context).accounts;
+  final ok = await showSheet<bool>(
+    context,
+    title: saving ? 'Sign in to save this' : 'Sign in',
+    text: saving
+        ? 'What you typed stays here. After signing in it is saved to your account, and you get it back on any phone.'
+        : 'Your records come back on this device.',
+    children: (context, _) => [_SignIn(accounts)],
+  );
+  if (ok != true) return false;
+  final here = await _arrived(data);
+  if (!here && context.mounted) toast(context, 'You are signed in, but your records have not arrived yet. Please try again.');
+  return here && context.mounted;
+}
+
+/// Saving checks what is already there, such as a loan being repaid.
+Future<bool> _arrived(AppData data) async {
+  final done = Completer<bool>();
+  void look() {
+    if (!done.isCompleted && !data.guest && data.confirmed) done.complete(true);
+  }
+
+  data.addListener(look);
+  look();
+  try {
+    return await done.future.timeout(const Duration(seconds: 15), onTimeout: () => false);
+  } finally {
+    data.removeListener(look);
+  }
+}
+
+class _SignIn extends StatefulWidget {
+  const _SignIn(this.accounts);
   final Accounts accounts;
 
   @override
-  State<SignInScreen> createState() => _SignInScreenState();
+  State<_SignIn> createState() => _SignInState();
 }
 
-class _SignInScreenState extends State<SignInScreen> {
+class _SignInState extends State<_SignIn> {
   var _busy = false;
   String? _problem;
 
@@ -23,15 +63,15 @@ class _SignInScreenState extends State<SignInScreen> {
     });
     final result = await widget.accounts.signIn(testName);
     if (!mounted) return;
+    if (result == SignInResult.ok) return Navigator.pop(context, true);
     setState(() {
       _busy = false;
       _problem = switch (result) {
-        SignInResult.ok => null,
         // Google also reports a wrong setup as cancelled, so do not blame the user.
         SignInResult.cancelled => 'You are not signed in yet.',
         SignInResult.offline => 'No internet. Signing in the first time needs a connection.',
         SignInResult.blocked => 'Your browser stopped Google’s window. Allow pop-ups for this page, then try again.',
-        SignInResult.failed || SignInResult.otherAccount => 'Signing in did not work. Check your internet and try again.',
+        _ => 'Signing in did not work. Check your internet and try again.',
       };
     });
   }
@@ -39,64 +79,35 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     final names = widget.accounts.testNames;
-    return Backdrop(
-      child: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(28),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(28),
-                        border: Border.all(color: Colors.white, width: 2),
-                        boxShadow: const [BoxShadow(color: Color(0x403F9AA5), blurRadius: 24, offset: Offset(0, 10))],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(26),
-                        child: Image.asset('assets/logo.png', width: 104, height: 104, excludeFromSemantics: true),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Semantics(
-                    header: true,
-                    child: Text('Rupolog', textAlign: TextAlign.center, style: type(34, weight: 700, tight: -.03)),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Your spending, and who owes whom.',
-                    textAlign: TextAlign.center,
-                    style: type(17, color: muted),
-                  ),
-                  const SizedBox(height: 28),
-                  if (_busy)
-                    const Center(child: SizedBox.square(dimension: 48, child: CircularProgressIndicator()))
-                  else if (names.isEmpty)
-                    PillButton(label: 'Continue with Google', big: true, onTap: _signIn)
-                  else
-                    for (final n in names)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: PillButton(label: 'Continue as $n (test)', big: true, onTap: () => _signIn(n)),
-                      ),
-                  if (_problem != null) FieldWarning(_problem!),
-                  const SizedBox(height: 22),
-                  Text(
-                    'Only you see your records in this app. The person who set it up could technically see them in its database.',
-                    textAlign: TextAlign.center,
-                    style: type(14.5, color: muted, height: 1.4),
-                  ),
-                ],
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 8),
+        if (_busy)
+          const Center(
+            child: SizedBox.square(
+              dimension: 58,
+              child: Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator()),
             ),
-          ),
+          )
+        else if (names.isEmpty)
+          PillButton(label: 'Continue with Google', big: true, onTap: _signIn)
+        else
+          for (final n in names)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: PillButton(label: 'Continue as $n (test)', big: true, onTap: () => _signIn(n)),
+            ),
+        if (_problem != null) FieldWarning(_problem!),
+        const SizedBox(height: 10),
+        PillButton(label: 'Not now', kind: PillKind.plain, onTap: () => Navigator.pop(context, false)),
+        const SizedBox(height: 14),
+        Text(
+          'Only you see your records in this app. The person who set it up could technically see them in its database.',
+          textAlign: TextAlign.center,
+          style: type(14, color: muted, height: 1.4),
         ),
-      ),
+      ],
     );
   }
 }

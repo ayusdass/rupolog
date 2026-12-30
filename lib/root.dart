@@ -6,15 +6,17 @@ import 'app.dart';
 import 'device.dart';
 import 'lock.dart';
 import 'look.dart';
-import 'screens/sign_in.dart';
 import 'session.dart';
 import 'store.dart';
 
-/// Shows the sign-in screen or one account's records, never two accounts'.
+/// Shows the app, empty until someone signs in, and never two accounts'
+/// records.
 class Root extends StatefulWidget {
   const Root({super.key, required this.accounts, required this.open, required this.today, required this.device, required this.lock, this.deleted = false});
   final Accounts accounts;
-  final AppData Function(Account) open;
+
+  /// The records of an account, or none for nobody.
+  final AppData Function(Account?) open;
   final String Function() today;
   final Device device;
   final AppLock lock;
@@ -43,10 +45,14 @@ class _RootState extends State<Root> {
   void _changed(Account? account) {
     if (_known && account?.uid == _account?.uid) return;
     final old = _data;
+    if (account != null && old != null && old.guest) {
+      setState(() => _account = account);
+      return old.join(account.uid); // what is being typed stays open
+    }
     setState(() {
       _known = true;
       _account = account;
-      _data = account == null ? null : widget.open(account);
+      _data = widget.open(account);
     });
     // The next to sign in may be someone else, perhaps much later.
     if (account == null) widget.lock.relock();
@@ -92,12 +98,12 @@ class _RootState extends State<Root> {
 
   @override
   Widget build(BuildContext context) {
-    final account = _account, data = _data;
-    if (account != null && data != null) {
+    final data = _data;
+    if (data != null) {
       return ExpenseApp(
-        key: ValueKey(account.uid),
+        key: ObjectKey(data),
         messenger: _messenger,
-        session: Session(account: account, accounts: widget.accounts, signOut: _signOut, delete: _delete),
+        session: Session(account: _account, accounts: widget.accounts, signOut: _signOut, delete: _delete),
         data: data,
         today: widget.today,
         device: widget.device,
@@ -109,8 +115,8 @@ class _RootState extends State<Root> {
       scaffoldMessengerKey: _messenger,
       debugShowCheckedModeBanner: false,
       theme: appTheme(),
-      home: Scaffold(
-        body: _known && account == null ? SignInScreen(widget.accounts) : const Backdrop(child: Center(child: CircularProgressIndicator())),
+      home: const Scaffold(
+        body: Backdrop(child: Center(child: CircularProgressIndicator())),
       ),
     );
   }

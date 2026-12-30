@@ -7,6 +7,7 @@ import '../money.dart';
 import 'account.dart';
 import 'common.dart';
 import 'expenses.dart';
+import 'sign_in.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.onSeeAll});
@@ -76,7 +77,13 @@ class HomeScreen extends StatelessWidget {
             ),
     );
     final rows = recent.isEmpty
-        ? const EmptyNote('No transactions yet. Tap + to add your first.')
+        ? Column(
+            children: [
+              const EmptyNote('No transactions yet. Tap + to add your first.'),
+              if (Scope.of(context).guest)
+                PillButton(label: 'Sign in to see your records', kind: PillKind.plain, onTap: () => signedIn(context, saving: false)),
+            ],
+          )
         : SolidList(bleed: !isWide(context), inset: 60, children: [for (final t in recent) TxRow(t)]);
     return AppPage(
       title: 'Overview',

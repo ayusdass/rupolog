@@ -13,8 +13,21 @@ typedef _Json = Map<String, dynamic>;
 /// Saves return at once: Firestore updates its local copy immediately and its
 /// future does not finish until the phone is online, so nothing waits for it.
 class AppData extends ChangeNotifier {
-  AppData(this._db, String uid) : _home = _db.collection('users').doc(uid) {
+  AppData(this._db, String uid) {
+    join(uid);
+  }
+
+  /// Nobody is signed in: there is nothing to show, and saving must wait for
+  /// [join].
+  AppData.guest(this._db);
+  bool get guest => _home == null;
+
+  /// Becomes the records of the account that has just signed in, keeping the
+  /// screens that are open.
+  void join(String uid) {
+    _home = _db.collection('users').doc(uid);
     _connect();
+    notifyListeners();
   }
 
   void _connect() {
@@ -38,6 +51,7 @@ class AppData extends ChangeNotifier {
   /// Listens again, so that [confirmed] waits for the server's word. While the
   /// app was away, what it has may have become old without it being told.
   void refresh() {
+    if (guest) return;
     for (final s in _subs) {
       s.cancel();
     }
@@ -54,7 +68,7 @@ class AppData extends ChangeNotifier {
   }
 
   final FirebaseFirestore _db;
-  final DocumentReference<_Json> _home;
+  DocumentReference<_Json>? _home;
   final _subs = <StreamSubscription<Object?>>[];
   static const _kinds = {'transactions', 'people', 'wishes', 'subscriptions', 'settings'};
   final _seen = <String>{}, _stale = {..._kinds};
@@ -81,15 +95,15 @@ class AppData extends ChangeNotifier {
 
   /// The profile picture the user chose instead of Google's, or null.
   Uint8List? get picture => _picture;
-  bool get loaded => _seen.length == _kinds.length;
+  bool get loaded => guest || _seen.length == _kinds.length;
 
   /// Whether the records are up to date with the account, not just this
   /// phone's copy, which may be old or missing.
-  bool get confirmed => loaded && _stale.isEmpty;
+  bool get confirmed => guest || loaded && _stale.isEmpty;
   Object? get error => _error;
 
   Person? person(String? id) => people.where((p) => p.id == id).firstOrNull;
-  String newId() => _home.collection('transactions').doc().id;
+  String newId() => _db.collection('users').doc().id;
 
   /// Saves everything in one batch, or nothing.
   void saveTxs(List<Tx> txs, {String? removeWishId}) {
@@ -151,11 +165,11 @@ class AppData extends ChangeNotifier {
     }
   }
 
-  DocumentReference<_Json> _doc(String kind, String id) => _home.collection(kind).doc(id);
+  DocumentReference<_Json> _doc(String kind, String id) => _home!.collection(kind).doc(id);
 
   void _listen(String kind, void Function(List<QueryDocumentSnapshot<_Json>>) read) {
     _subs.add(
-      _home.collection(kind).snapshots(includeMetadataChanges: true).listen((s) {
+      _home!.collection(kind).snapshots(includeMetadataChanges: true).listen((s) {
         try {
           read(s.docs);
         } catch (e) {

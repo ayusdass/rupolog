@@ -203,6 +203,7 @@ void main() {
     }
 
     Future<void> signIn(String name) async {
+      await tap(find.text('Sign in to see your records'));
       await tap(find.text('Continue as $name (test)'));
       await until(find.text('Overview'));
     }
@@ -213,7 +214,7 @@ void main() {
       await tap(find.text('Sign out'));
       await until(find.text('Sign out?'));
       await tap(find.text('Sign out'));
-      await until(find.text('Continue as Meera (test)'));
+      await until(find.text('Sign in to see your records'));
     }
 
     await t.pumpWidget(Root(accounts: accounts, open: app.openData, today: () => '2026-12-30', device: device, lock: AppLock(device, const LockSetting())));
@@ -262,7 +263,7 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await tap(find.text('Delete my account'));
     await tap(find.text('Delete everything for ever'));
-    await until(find.text('Continue as Meera (test)'));
+    await until(find.text('Sign in to see your records'));
     expect(await accounts.current.first, isNull);
     await signIn('Meera');
     final again = (await accounts.current.first)!;

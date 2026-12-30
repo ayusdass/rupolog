@@ -5,6 +5,7 @@ import '../ledger.dart';
 import '../look.dart';
 import '../money.dart';
 import 'common.dart';
+import 'sign_in.dart';
 import 'entry_form.dart';
 import 'remind.dart';
 
@@ -174,9 +175,10 @@ Future<Person?> editPerson(BuildContext context, {Person? existing}) {
     context,
     title: existing == null ? 'Add person' : 'Edit contact',
     children: (context, setState) {
-      void save({bool archived = false}) {
+      Future<void> save({bool archived = false}) async {
         final n = name.text.trim();
         if (n.isEmpty) return setState(() => nameError = 'Enter a name.');
+        if (!await signedIn(context) || !context.mounted) return;
         final p = Person(id: existing?.id ?? data.newId(), name: n, phone: phone.text.trim(), archived: archived);
         data.savePerson(p);
         Navigator.pop(context, p);
