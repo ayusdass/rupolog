@@ -142,6 +142,20 @@ void main() {
     expect((a.txs.single.paise, a.subscriptions.single.next), (450, '2027-01-30'));
   });
 
+  test('an own profile picture is kept, can be removed, and a broken one is ignored', () async {
+    a.saveUpi('me@bank');
+    a.savePicture(dot);
+    await pumpEventQueue();
+    expect(a.picture, dot);
+    expect(a.upi, 'me@bank');
+    a.savePicture(null);
+    await pumpEventQueue();
+    expect(a.picture, isNull);
+    await db.doc('users/A/settings/main').set({'picture': '***'});
+    await pumpEventQueue();
+    expect((a.picture, a.error), (null, null));
+  });
+
   test('the budget and UPI ID do not erase each other, and stay in one account', () async {
     a.saveBudget(500);
     a.saveUpi('me@bank');

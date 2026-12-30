@@ -4,6 +4,7 @@ import '../app.dart';
 import '../device.dart';
 import '../look.dart';
 import '../reminder.dart';
+import 'common.dart';
 
 const _delays = {0: 'Immediately', 1: 'After 1 minute', 5: 'After 5 minutes'};
 
@@ -23,7 +24,7 @@ class AccountScreen extends StatelessWidget {
           GlassCard(
             child: Row(
               children: [
-                ExcludeSemantics(child: Avatar(account.label)),
+                Pressable(onTap: () => _changePicture(context), semanticLabel: 'Change profile picture', radius: 32, child: const MyAvatar(size: 64)),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(
@@ -62,6 +63,37 @@ class AccountScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static Future<void> _changePicture(BuildContext context) async {
+    final data = Scope.read(context), device = Scope.deviceOf(context), lock = Scope.lockOf(context);
+    final google = Scope.sessionOf(context).account.picture.isNotEmpty;
+    final choose = await showSheet<bool>(
+      context,
+      title: 'Profile picture',
+      text: 'Only you see it.',
+      children: (context, _) => [
+        const SizedBox(height: 10),
+        PillButton(label: 'Choose a picture', onTap: () => Navigator.pop(context, true)),
+        if (data.picture != null) ...[
+          const SizedBox(height: 10),
+          PillButton(label: google ? 'Use my Google picture' : 'Remove picture', kind: PillKind.plain, onTap: () => Navigator.pop(context, false)),
+        ],
+        const SizedBox(height: 10),
+        PillButton(label: 'Cancel', kind: PillKind.plain, onTap: () => Navigator.pop(context)),
+      ],
+    );
+    if (choose == false) data.savePicture(null);
+    if (choose != true) return;
+    try {
+      final picture = await lock.visit(device.pickPicture);
+      if (picture == null) return;
+      if (picture.length > 290000) throw const FormatException('too large');
+      data.savePicture(picture);
+    } catch (e) {
+      debugPrint('Choosing a picture failed: ${e.runtimeType}');
+      if (context.mounted) toast(context, 'That picture could not be used. Please try another.');
+    }
   }
 
   static Future<void> _pickDelay(BuildContext context) async {

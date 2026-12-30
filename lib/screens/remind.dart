@@ -56,7 +56,7 @@ Future<void> remind(BuildContext context, Person person) async {
           OptionRow(label: 'Everything', sub: '${rupees(total)} in total', selected: loan == null, onTap: () => choose(null)),
           for (final l in loans)
             OptionRow(
-              label: 'Lent on ${dayLabel(l.loan.date, today: today)}',
+              label: 'Given on ${dayLabel(l.loan.date, today: today)}',
               sub: '${rupees(l.left)} left',
               selected: l.loan.id == loan?.loan.id,
               onTap: () => choose(l),

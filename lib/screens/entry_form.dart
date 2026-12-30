@@ -16,6 +16,36 @@ import 'transaction.dart';
 Future<bool?> openEntry(BuildContext context, {Tx? existing, TxType? type, String? personId, int? paise, String? note, String? category, String? wishId}) =>
     openPage<bool>(context, EntryForm(existing: existing, type: type, personId: personId, paise: paise, note: note, category: category, wishId: wishId));
 
+/// Asks which way the money went, then opens the form. The switch in the
+/// form's title is easy to miss.
+Future<void> addEntry(BuildContext context, {String? personId}) async {
+  RowTile row(BuildContext context, String title, String sub, String icon, bool incoming) => RowTile(
+    leading: AppIcon(icon),
+    title: title,
+    sub: sub,
+    end: const AppIcon('right', size: 20, color: navy, stroke: 2),
+    onTap: () => Navigator.pop(context, incoming),
+  );
+  final incoming = await showSheet<bool>(
+    context,
+    title: 'What are you adding?',
+    children: (context, _) => [
+      row(context, 'Expense', 'Money going out', 'up', false),
+      row(context, 'Money received', 'Money coming in', 'down', true),
+      const SizedBox(height: 10),
+      PillButton(label: 'Cancel', kind: PillKind.plain, onTap: () => Navigator.pop(context)),
+    ],
+  );
+  if (incoming == null || !context.mounted) return;
+  final owed = personId != null && balanceOf(Scope.read(context).txs, personId) > 0;
+  final type = incoming
+      ? (owed ? TxType.repaymentReceived : TxType.borrowed)
+      : personId == null
+      ? TxType.personal
+      : TxType.lent;
+  await openEntry(context, type: type, personId: personId);
+}
+
 class EntryForm extends StatefulWidget {
   const EntryForm({super.key, this.existing, this.type, this.personId, this.paise, this.note, this.category, this.wishId, this.receipt});
   final Tx? existing;
@@ -268,9 +298,9 @@ class _EntryFormState extends State<EntryForm> {
       context,
       title: 'That is $extra too much',
       text: room == 0
-          ? '${received ? '$name does not owe you anything.' : 'You do not owe $name anything.'} You can save it as $excess instead.'
-          : '${received ? '$name owes you' : 'You owe $name'} ${rupees(room)}. Splitting saves ${_type.label} ${rupees(room)}, and $excess $extra.',
-      yes: room == 0 ? 'Save it as $excess' : 'Split it into two entries',
+          ? '${received ? '$name does not owe you anything.' : 'You do not owe $name anything.'} You can save it as “$excess” instead.'
+          : '${received ? '$name owes you' : 'You owe $name'} ${rupees(room)}. Splitting saves “${_type.label}” ${rupees(room)} and “$excess” $extra.',
+      yes: room == 0 ? 'Save it as “$excess”' : 'Split it into two entries',
       no: 'Correct the amount',
     );
   }
@@ -480,7 +510,7 @@ class _EntryFormState extends State<EntryForm> {
                       ? _standingNow(data.txs, person.id)
                       : _receipt?.party.isNotEmpty ?? false
                       ? 'The receipt says ${_receipt!.party}'
-                      : 'Needed for lending and borrowing',
+                      : 'Needed for loans',
                   end: const AppIcon('right', size: 20, color: navy, stroke: 2),
                   onTap: _pickPerson,
                 ),

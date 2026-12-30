@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
@@ -25,6 +26,12 @@ class AppData extends ChangeNotifier {
       final main = docs.where((d) => d.id == 'main').firstOrNull?.data();
       _budget = main?['budget'] as int? ?? 0;
       _upi = main?['upi'] as String? ?? '';
+      try {
+        final p = main?['picture'] as String? ?? '';
+        _picture = p.isEmpty ? null : base64Decode(p);
+      } on FormatException {
+        _picture = null;
+      }
     });
   }
 
@@ -58,6 +65,7 @@ class AppData extends ChangeNotifier {
   List<Subscription>? _subscriptions;
   var _budget = 0;
   var _upi = '';
+  Uint8List? _picture;
   Object? _error;
 
   List<Tx> get txs => _txs ?? const [];
@@ -70,6 +78,9 @@ class AppData extends ChangeNotifier {
 
   /// The user's own UPI ID for reminders, or empty.
   String get upi => _upi;
+
+  /// The profile picture the user chose instead of Google's, or null.
+  Uint8List? get picture => _picture;
   bool get loaded => _seen.length == _kinds.length;
 
   /// Whether the records are up to date with the account, not just this
@@ -92,10 +103,11 @@ class AppData extends ChangeNotifier {
 
   void deleteTx(String id) => _watch(_doc('transactions', id).delete());
   void savePerson(Person p) => _watch(_doc('people', p.id).set({'name': p.name, 'phone': p.phone, 'archived': p.archived}));
-  void saveWish(Wish w) => _watch(_doc('wishes', w.id).set({'name': w.name, 'paise': w.paise}));
+  void saveWish(Wish w) => _watch(_doc('wishes', w.id).set({'name': w.name, 'paise': w.paise, 'link': w.link}));
   void deleteWish(String id) => _watch(_doc('wishes', id).delete());
 
   void saveBudget(int paise) => _saveSetting('budget', paise);
+  void savePicture(Uint8List? picture) => _saveSetting('picture', picture == null ? '' : base64Encode(picture));
   void saveUpi(String upi) => _saveSetting('upi', upi);
   void _saveSetting(String name, Object value) => _watch(_doc('settings', 'main').set({name: value}, SetOptions(merge: true)));
   void saveSubscription(Subscription s) => _watch(_doc('subscriptions', s.id).set(_subscriptionJson(s)));
@@ -210,5 +222,6 @@ class AppData extends ChangeNotifier {
   );
   static Person _person(QueryDocumentSnapshot<_Json> d) =>
       Person(id: d.id, name: d['name'] as String, phone: d['phone'] as String, archived: d['archived'] as bool);
-  static Wish _wish(QueryDocumentSnapshot<_Json> d) => Wish(id: d.id, name: d['name'] as String, paise: d['paise'] as int);
+  static Wish _wish(QueryDocumentSnapshot<_Json> d) =>
+      Wish(id: d.id, name: d['name'] as String, paise: d['paise'] as int, link: d.data()['link'] as String? ?? '');
 }

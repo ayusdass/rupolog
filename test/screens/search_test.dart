@@ -10,7 +10,7 @@ void main() {
   testWidgets('finds by name, type, amount and date', (t) async {
     await pumpApp(t);
     await t.tab('Activity');
-    for (final (q, n) in [('rahul', 2), ('rahul repayment', 1), ('₹2,450', 1), ('2450', 1), ('26 dec', 1), ('groceries', 2)]) {
+    for (final (q, n) in [('rahul', 2), ('rahul got', 1), ('₹2,450', 1), ('2450', 1), ('26 dec', 1), ('groceries', 2)]) {
       await t.fill(box, q);
       expect(rows(t), n, reason: q);
       expect(find.text('$n found'), findsOneWidget, reason: q);

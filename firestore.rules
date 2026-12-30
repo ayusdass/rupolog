@@ -32,9 +32,9 @@ service cloud.firestore {
       // Any ID can be read, because the app lists the collection; only main can be written.
       match /settings/{id} {
         allow read, delete: if mine();
-        allow create, update: if mine() && id == 'main' && request.resource.data.keys().hasOnly(['budget', 'upi'])
+        allow create, update: if mine() && id == 'main' && request.resource.data.keys().hasOnly(['budget', 'upi', 'picture'])
           && request.resource.data.get('budget', 0) is int && request.resource.data.get('budget', 0) >= 0
-          && text(request.resource.data.get('upi', ''), 330);
+          && text(request.resource.data.get('upi', ''), 330) && text(request.resource.data.get('picture', ''), 400000);
       }
       match /subscriptions/{id} {
         allow read, delete: if mine();
@@ -47,7 +47,7 @@ service cloud.firestore {
       match /wishes/{id} {
         allow read, delete: if mine();
         allow create, update: if mine() && text(request.resource.data.name, 200) && request.resource.data.name.size() > 0
-          && amount(request.resource.data.paise);
+          && amount(request.resource.data.paise) && text(request.resource.data.get('link', ''), 2000);
       }
     }
   }

@@ -10,13 +10,13 @@ const music = Subscription(id: 'music', name: 'Music plan', paise: 11900, next: 
 
 void main() {
   Future<void> open(WidgetTester t) async {
-    await t.tapOn('Personal expenses');
+    await t.tapOn('Personal');
     await t.tapOn('Subscriptions');
   }
 
   testWidgets('shows the monthly total and the next dates', (t) async {
     final d = await pumpApp(t, subscriptions: const [music, rent]);
-    await t.tapOn('Personal expenses');
+    await t.tapOn('Personal');
     expect(find.text('₹5,119 a month'), findsOneWidget);
     await t.tapOn('Subscriptions');
     for (final s in ['₹5,119', 'Next on 31 Dec', 'Next on 12 Jan 2027']) {

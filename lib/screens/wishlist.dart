@@ -36,7 +36,14 @@ class WishlistScreen extends StatelessWidget {
         else
           SolidList(
             children: [
-              for (final w in wishes) RowTile(leading: const AppIcon('heart'), title: w.name, amount: rupees(w.paise), onTap: () => _edit(context, w)),
+              for (final w in wishes)
+                RowTile(
+                  leading: const AppIcon('heart'),
+                  title: w.name,
+                  sub: Uri.tryParse(w.link)?.host.replaceFirst(RegExp(r'^www\.'), ''),
+                  amount: rupees(w.paise),
+                  onTap: () => _edit(context, w),
+                ),
             ],
           ),
       ],
@@ -44,10 +51,21 @@ class WishlistScreen extends StatelessWidget {
   }
 }
 
+/// The web link in what someone typed or pasted, which is often a whole
+/// message. Empty when nothing was typed, null when there is no link.
+String? webLink(String text) {
+  final s = text.trim();
+  if (s.isEmpty) return '';
+  final found = RegExp(r'https?://\S+', caseSensitive: false).firstMatch(s)?[0]?.replaceFirst(RegExp(r'[.,;)\]]+$'), '');
+  final link = found ?? (RegExp(r'^[\w-]+(\.[\w-]+)+([/?#]\S*)?$').hasMatch(s) ? 'https://$s' : '');
+  return link.length <= 2000 && (Uri.tryParse(link)?.host.contains('.') ?? false) ? link : null;
+}
+
 Future<void> _edit(BuildContext context, [Wish? wish]) async {
   final data = Scope.read(context);
   final name = TextEditingController(text: wish?.name), price = TextEditingController(text: wish == null ? '' : plain(wish.paise));
-  String? nameError, priceError;
+  final link = TextEditingController(text: wish?.link), device = Scope.deviceOf(context);
+  String? nameError, priceError, linkError;
 
   /// What the fields say now, falling back to what was saved.
   Wish typed(Wish w) => Wish(id: w.id, name: name.text.trim().isEmpty ? w.name : name.text.trim(), paise: parsePaise(price.text) ?? w.paise);
@@ -56,14 +74,15 @@ Future<void> _edit(BuildContext context, [Wish? wish]) async {
     title: wish?.name ?? 'Add to wishlist',
     children: (context, setState) {
       void save() {
-        final n = name.text.trim(), p = parsePaise(price.text);
-        if (n.isEmpty || p == null) {
+        final n = name.text.trim(), p = parsePaise(price.text), l = webLink(link.text);
+        if (n.isEmpty || p == null || l == null) {
           return setState(() {
             nameError = n.isEmpty ? 'Enter what you want to buy.' : null;
             priceError = p == null ? 'Enter a price above ₹0.' : null;
+            linkError = l == null ? 'Enter a web link, like https://shop.com/item.' : null;
           });
         }
-        data.saveWish(Wish(id: wish?.id ?? data.newId(), name: n, paise: p));
+        data.saveWish(Wish(id: wish?.id ?? data.newId(), name: n, paise: p, link: l));
         Navigator.pop(context);
       }
 
@@ -71,9 +90,20 @@ Future<void> _edit(BuildContext context, [Wish? wish]) async {
         if (wish != null) ...[
           const SizedBox(height: 10),
           PillButton(label: 'I bought it', icon: 'bag', onTap: () => Navigator.pop(context, typed(wish))),
+          if (wish.link.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            PillButton(
+              label: 'Open link',
+              icon: 'link',
+              kind: PillKind.plain,
+              onTap: () async {
+                if (!await device.openLink(wish.link)) setState(() => linkError = 'That link could not be opened.');
+              },
+            ),
+          ],
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text('This opens Add expense, filled in for you.', style: type(14.5, color: muted)),
+            child: Text('“I bought it” opens Add expense, filled in for you.', style: type(14.5, color: muted)),
           ),
         ],
         LabeledField(
@@ -90,6 +120,15 @@ Future<void> _edit(BuildContext context, [Wish? wish]) async {
           keyboard: const TextInputType.numberWithOptions(decimal: true),
           warning: priceError,
           formatters: [AmountFormatter((m) => m == priceError ? null : setState(() => priceError = m))],
+        ),
+        LabeledField(
+          label: 'Link (optional)',
+          hint: 'Paste it from the shop',
+          controller: link,
+          keyboard: TextInputType.url,
+          maxLength: 3000,
+          warning: linkError,
+          onChanged: (_) => linkError == null ? null : setState(() => linkError = null),
         ),
         const SizedBox(height: 18),
         PillButton(label: wish == null ? 'Add item' : 'Save changes', kind: wish == null ? PillKind.primary : PillKind.plain, onTap: save),

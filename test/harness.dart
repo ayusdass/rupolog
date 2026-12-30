@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:expensetracker/app.dart';
 import 'package:expensetracker/device.dart';
@@ -62,6 +64,12 @@ extension Steps on WidgetTester {
 
   Future<void> tapLabel(String label) => tapOn(find.bySemanticsLabel(label));
 
+  /// Presses + and says what to add.
+  Future<void> add([String what = 'Expense']) async {
+    await tapLabel('Add transaction');
+    await tapOn(what);
+  }
+
   Future<void> tab(String name) async {
     await tap(find.descendant(of: find.byType(Dock), matching: find.text(name)));
     await pumpAndSettle();
@@ -74,6 +82,9 @@ extension Steps on WidgetTester {
 
   int balance(AppData d, String who) => balanceOf(d.txs, who);
 }
+
+/// A tiny real picture.
+final dot = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
 
 const aarav = Account(uid: 'A', name: 'Aarav', email: 'aarav@example.com');
 const meera = Account(uid: 'B', name: 'Meera', email: 'meera@example.com');
@@ -158,11 +169,30 @@ class FakeDevice implements Device {
     return true;
   }
 
+  /// Web links the app asked to open.
+  final links = <String>[];
+  var linkFails = false;
+  @override
+  Future<bool> openLink(String link) async {
+    if (!linkFails) links.add(link);
+    return !linkFails;
+  }
+
   @override
   Future<AuthResult> authenticate(String reason) async {
     prompts++;
     whileAway?.call();
     return auth;
+  }
+
+  /// What the picture chooser returns. Null when the user backs out.
+  Uint8List? picked;
+  var pickFails = false;
+  @override
+  Future<Uint8List?> pickPicture() async {
+    whileAway?.call();
+    if (pickFails) throw Exception('unreadable');
+    return picked;
   }
 
   @override

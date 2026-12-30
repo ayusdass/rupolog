@@ -49,17 +49,17 @@ void main() {
     await pumpApp(t);
     await t.tab('People');
     await t.tapOn('Rahul');
-    for (final s in ['Rahul owes you', '+₹600', 'Money lent', '5 Dec', '₹1,000']) {
+    for (final s in ['Rahul owes you', '+₹600', 'Gave loan', '5 Dec', '₹1,000']) {
       expect(find.text(s), findsOneWidget, reason: s);
     }
     await t.tapOn('Record payment');
-    expect(t.widget<OptionRow>(find.widgetWithText(OptionRow, 'Repayment received')).selected, isTrue);
+    expect(t.widget<OptionRow>(find.widgetWithText(OptionRow, 'Got back')).selected, isTrue);
     await t.tapLabel('Back');
     await t.tapLabel('Back');
     await t.tapOn('Priya');
     expect(find.text('You owe Priya'), findsOneWidget);
     await t.tapOn('Record payment');
-    expect(t.widget<OptionRow>(find.widgetWithText(OptionRow, 'Loan repayment')).selected, isTrue);
+    expect(t.widget<OptionRow>(find.widgetWithText(OptionRow, 'Paid back')).selected, isTrue);
   });
 
   testWidgets('no payment to record once settled', (t) async {

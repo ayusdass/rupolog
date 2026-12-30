@@ -8,7 +8,7 @@ const amount = 'Amount in rupees';
 
 void main() {
   Future<void> start(WidgetTester t, String rupees, List<String> friends) async {
-    await t.tapLabel('Add transaction');
+    await t.add();
     await t.fill(amount, rupees);
     await t.tapOn('Split with friends');
     for (final f in friends) {
@@ -60,7 +60,7 @@ void main() {
     final d = await pumpApp(t);
     await start(t, '500', ['Rahul']);
     await t.tapOn('Done');
-    await t.tapOn('Money lent');
+    await t.tapOn('Gave loan');
     await t.tapOn('Choose person');
     await t.tapOn('Priya');
     await t.tapOn('Save');
@@ -101,7 +101,7 @@ void main() {
       ],
       txs: [],
     );
-    await t.tapLabel('Add transaction');
+    await t.add();
     await t.tapOn('Split with friends');
     expect(find.text('Number ending 1001'), findsOneWidget);
     expect(find.text('No number'), findsOneWidget);

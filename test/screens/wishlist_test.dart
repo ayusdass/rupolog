@@ -1,5 +1,6 @@
 import 'package:expensetracker/ledger.dart';
 import 'package:expensetracker/look.dart';
+import 'package:expensetracker/screens/wishlist.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../harness.dart';
@@ -63,6 +64,68 @@ void main() {
     await t.fill('Price in rupees', '1800');
     await t.tapOn('I bought it');
     expect(find.text('1800'), findsOneWidget);
+  });
+
+  testWidgets('an item can have a link, which opens and can be removed', (t) async {
+    final phone = FakeDevice(), d = await pumpApp(t, wishes: [], device: phone);
+    await t.tab('Wishlist');
+    await t.tapOn('Add item');
+    await t.fill('What do you want to buy?', 'Trousers');
+    await t.fill('Price in rupees', '1200');
+    await t.fill('Link', 'not a link');
+    await t.tapOn(find.widgetWithText(PillButton, 'Add item').last);
+    expect(find.text('Enter a web link, like https://shop.com/item.'), findsOneWidget);
+    expect(d.wishes, isEmpty);
+    await t.fill('Link', 'Look at this! https://www.shop.example/p/1?x=2');
+    await t.tapOn(find.widgetWithText(PillButton, 'Add item').last);
+    expect(d.wishes.single.link, 'https://www.shop.example/p/1?x=2');
+    expect(find.text('shop.example'), findsOneWidget);
+    await t.tapOn('Trousers');
+    await t.tapOn('Open link');
+    expect(phone.links, ['https://www.shop.example/p/1?x=2']);
+    // Changing the price keeps the link; clearing it removes it.
+    await t.fill('Price in rupees', '1100');
+    await t.tapOn('Save changes');
+    expect((d.wishes.single.paise, d.wishes.single.link), (110000, 'https://www.shop.example/p/1?x=2'));
+    await t.tapOn('Trousers');
+    await t.fill('Link', '');
+    await t.tapOn('Save changes');
+    expect(d.wishes.single.link, '');
+    await t.tapOn('Trousers');
+    expect(find.text('Open link'), findsNothing);
+  });
+
+  testWidgets('says when a link cannot be opened', (t) async {
+    final phone = FakeDevice()..linkFails = true;
+    await pumpApp(
+      t,
+      wishes: const [Wish(id: 'w', name: 'Trousers', paise: 100, link: 'https://shop.example')],
+      device: phone,
+    );
+    await t.tab('Wishlist');
+    await t.tapOn('Trousers');
+    await t.tapOn('Open link');
+    expect(find.text('That link could not be opened.'), findsOneWidget);
+  });
+
+  test('understands links as people paste them', () {
+    expect(webLink(''), '');
+    expect(webLink('  '), '');
+    expect(webLink('shop.example/p/1'), 'https://shop.example/p/1');
+    expect(webLink('HTTP://shop.example'), 'HTTP://shop.example');
+    expect(webLink('Buy now https://shop.example/a.'), 'https://shop.example/a');
+    for (final bad in [
+      'trousers',
+      'two words',
+      'javascript:alert(1)',
+      'file:///etc/x',
+      'upi://pay?pa=a@b',
+      'https://',
+      'me@bank.com',
+      'https://shop.example/${'a' * 2000}',
+    ]) {
+      expect(webLink(bad), null, reason: bad);
+    }
   });
 
   testWidgets('items are listed by name', (t) async {

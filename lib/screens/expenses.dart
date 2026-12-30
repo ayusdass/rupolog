@@ -20,7 +20,7 @@ class ExpensesScreen extends StatelessWidget {
       final groups = byCategory(txs, month), total = spentIn(txs, month), monthly = data.subscriptions.fold(0, (a, s) => a + s.paise);
       const arrow = AppIcon('right', size: 20, color: navy, stroke: 2);
       return AppPage(
-        title: 'Personal expenses',
+        title: 'Personal',
         bottom: PillButton(label: 'Add purchase', icon: 'plus', kind: PillKind.glass, big: true, onTap: () => openEntry(context)),
         children: [
           const SpendingCard(size: 55),
@@ -115,11 +115,12 @@ class CategoryBar extends StatelessWidget {
 
 Future<void> _editBudget(BuildContext context) {
   final data = Scope.read(context), amount = TextEditingController(text: data.budget == 0 ? '' : plain(data.budget));
+  const step = 500.0, most = 50000.0;
   String? warning;
   return showSheet<void>(
     context,
     title: 'Monthly budget',
-    text: 'You get a warning at 80%, and again if you go over. Lending and borrowing are not counted.',
+    text: 'You get a warning at 80%, and again if you go over. Loans are not counted.',
     children: (context, setState) => [
       LabeledField(
         label: 'Most you want to spend in a month',
@@ -128,6 +129,34 @@ Future<void> _editBudget(BuildContext context) {
         keyboard: const TextInputType.numberWithOptions(decimal: true),
         warning: warning,
         formatters: <TextInputFormatter>[AmountFormatter((m) => m == warning ? null : setState(() => warning = m))],
+        onChanged: (_) => setState(() {}),
+      ),
+      const SizedBox(height: 8),
+      SliderTheme(
+        data: SliderThemeData(trackHeight: 8, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 14), tickMarkShape: SliderTickMarkShape.noTickMark),
+        child: Slider(
+          max: most,
+          divisions: most ~/ step,
+          activeColor: teal,
+          inactiveColor: const Color(0xFFBFE9E4),
+          // Moves in steps, but typing any amount still works.
+          value: (((parsePaise(amount.text) ?? 0) / 100 / step).round() * step).clamp(0, most),
+          semanticFormatterCallback: (v) => rupees(v.round() * 100),
+          onChanged: (v) => setState(() {
+            amount.text = v == 0 ? '' : '${v.round()}';
+            warning = null;
+          }),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('₹0', style: type(14, color: muted)),
+            Text(rupees(most.round() * 100), style: type(14, color: muted)),
+          ],
+        ),
       ),
       const SizedBox(height: 18),
       PillButton(

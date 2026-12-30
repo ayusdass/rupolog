@@ -88,10 +88,7 @@ void main() {
 
     Future<void> add(String who, TxType type, String amount) async {
       await tapOn(label('Add transaction'));
-      if (type.incoming) {
-        await tapOn(find.text('Add expense'));
-        await tapOn(find.text('Money received'));
-      }
+      await tapOn(find.text(type.incoming ? 'Money received' : 'Expense'));
       await fill('Amount in rupees', amount);
       await tapOn(find.text(type.label));
       await tapOn(find.text('Choose person'));
@@ -107,7 +104,7 @@ void main() {
 
     await tab('People');
     await tapOn(find.text('Rahul'));
-    await tapOn(find.text('Money lent'));
+    await tapOn(find.text('Gave loan'));
     await tapOn(find.text('Edit'));
     await fill('Amount in rupees', '1200');
     await tapOn(find.text('Save'));
@@ -125,6 +122,7 @@ void main() {
 
     await tab('Home');
     await tapOn(label('Add transaction'));
+    await tapOn(find.text('Expense'));
     await fill('Paid to', 'Fresh Mart');
     await tapOn(label('Open calculator'));
     for (final k in '120+45.50+80'.split('')) {
@@ -142,6 +140,7 @@ void main() {
     data.saveBudget(100000);
     await shows('₹754.50 left of ₹1,000');
     await tapOn(label('Add transaction'));
+    await tapOn(find.text('Expense'));
     await fill('Amount in rupees', '1000.01');
     await tapOn(find.text('Split with friends'));
     await tapOn(find.text('Kabir'));
@@ -194,6 +193,7 @@ void main() {
     Finder label(String s) => find.bySemanticsLabel(RegExp('^${RegExp.escape(s)}'));
     Future<void> buy(String name) async {
       await tap(label('Add transaction'));
+      await tap(find.text('Expense'));
       await until(find.text('Save expense'));
       await t.enterText(label('Paid to').last, name);
       await t.enterText(label('Amount in rupees').last, '50');

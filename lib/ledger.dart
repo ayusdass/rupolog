@@ -3,11 +3,11 @@ import 'dart:math';
 import 'money.dart';
 
 enum TxType {
-  personal('Personal expense', incoming: false, sign: 0),
-  lent('Money lent', incoming: false, sign: 1),
-  loanRepayment('Loan repayment', incoming: false, sign: 1),
-  borrowed('Money borrowed', incoming: true, sign: -1),
-  repaymentReceived('Repayment received', incoming: true, sign: -1);
+  personal('Personal', incoming: false, sign: 0),
+  lent('Gave loan', incoming: false, sign: 1),
+  loanRepayment('Paid back', incoming: false, sign: 1),
+  borrowed('Took loan', incoming: true, sign: -1),
+  repaymentReceived('Got back', incoming: true, sign: -1);
 
   const TxType(this.label, {required this.incoming, required this.sign});
   final String label;
@@ -73,9 +73,12 @@ class Person {
 }
 
 class Wish {
-  const Wish({required this.id, required this.name, required this.paise});
+  const Wish({required this.id, required this.name, required this.paise, this.link = ''});
   final String id, name;
   final int paise;
+
+  /// Where it can be bought, or empty.
+  final String link;
 }
 
 int balanceOf(Iterable<Tx> txs, String personId, {String? exceptId}) =>

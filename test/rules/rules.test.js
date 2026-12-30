@@ -74,6 +74,21 @@ test('an imported payment keeps its transaction number', async () => {
   await assertFails(setDoc(tx(as('A')), { ...good, reference: 5 }));
   await assertFails(setDoc(tx(as('A')), { ...good, reference: 'x'.repeat(61) }));
 });
+test('a wishlist link has a sensible length', async () => {
+  const wish = { name: 'Trousers', paise: 100 }, at = doc(as('A'), 'users/A/wishes/w');
+  await assertSucceeds(setDoc(at, { ...wish, link: 'https://shop.example/1' }));
+  await assertSucceeds(setDoc(at, wish));
+  await assertFails(setDoc(at, { ...wish, link: 'x'.repeat(2001) }));
+  await assertFails(setDoc(at, { ...wish, link: 5 }));
+});
+test('a profile picture is private to its owner and has a sensible size', async () => {
+  const at = (uid) => doc(as(uid), 'users/A/settings/main');
+  await assertSucceeds(setDoc(at('A'), { picture: 'x'.repeat(100000), upi: 'me@bank', budget: 5 }));
+  await assertSucceeds(setDoc(at('A'), { picture: '' }));
+  await assertFails(getDoc(at('B')));
+  await assertFails(setDoc(at('A'), { picture: 'x'.repeat(400001) }));
+  await assertFails(setDoc(at('A'), { picture: 5 }));
+});
 test('places the app does not use are closed', async () => {
   await assertFails(setDoc(doc(as('A'), 'users/A/other/x'), { a: 1 }));
   await assertFails(setDoc(doc(as('A'), 'public/x'), { a: 1 }));

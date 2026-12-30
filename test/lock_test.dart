@@ -93,7 +93,7 @@ void main() {
   testWidgets('leaving locks at once, and an open form survives', (t) async {
     await pumpApp(t, device: phone, lock: lock(true));
     await t.tapOn('Unlock');
-    await t.tapLabel('Add transaction');
+    await t.add();
     await t.fill('Amount in rupees', '321');
     leave(t);
     await comeBack(t);

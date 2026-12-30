@@ -31,7 +31,7 @@ class HomeScreen extends StatelessWidget {
         onTap: () => openPage(context, const AccountScreen()),
         semanticLabel: 'Account and settings',
         radius: 24,
-        child: SizedBox.square(dimension: 48, child: Center(child: Avatar(Scope.sessionOf(context).account.label, size: 44))),
+        child: const SizedBox.square(dimension: 48, child: Center(child: MyAvatar(size: 44))),
       ),
       bottomSpace: dockSpace,
       children: [
@@ -58,7 +58,7 @@ class HomeScreen extends StatelessWidget {
           children: [
             RowTile(
               leading: const AppIcon('bag', size: 28),
-              title: 'Personal expenses',
+              title: 'Personal',
               end: const AppIcon('right', size: 20, color: navy, stroke: 2),
               onTap: () => openPage(context, const ExpensesScreen()),
             ),

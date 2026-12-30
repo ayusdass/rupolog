@@ -17,27 +17,27 @@ void main() {
 
   Future<void> editLoan(WidgetTester t) async {
     await openRahul(t);
-    await t.tapOn('Money lent');
+    await t.tapOn('Gave loan');
     await t.tapOn('Edit');
   }
 
   testWidgets('starts as a personal expense and can switch to money received', (t) async {
     await pumpApp(t);
-    await t.tapLabel('Add transaction');
+    await t.add();
     expect(find.text('Add expense'), findsOneWidget);
-    expect(t.widget<OptionRow>(find.widgetWithText(OptionRow, 'Personal expense')).selected, isTrue);
+    expect(t.widget<OptionRow>(find.widgetWithText(OptionRow, 'Personal')).selected, isTrue);
     expect(find.text('Save expense'), findsOneWidget);
     await t.tapOn('Add expense');
     await t.tapOn('Money received');
-    for (final s in ['Add money received', 'Money borrowed', 'Repayment received', 'Save']) {
+    for (final s in ['Add money received', 'Took loan', 'Got back', 'Save']) {
       expect(find.text(s), findsOneWidget, reason: s);
     }
-    expect(find.text('Personal expense'), findsNothing);
+    expect(find.text('Personal'), findsNothing);
   });
 
   testWidgets('saves a purchase', (t) async {
     final d = await pumpApp(t);
-    await t.tapLabel('Add transaction');
+    await t.add();
     await t.fill('Paid to', 'Fresh Mart');
     await t.fill(amount, '600');
     await t.fill('Note', 'Groceries');
@@ -50,14 +50,14 @@ void main() {
 
   testWidgets('asks only for what is missing', (t) async {
     final d = await pumpApp(t);
-    await t.tapLabel('Add transaction');
+    await t.add();
     await t.tapOn('Save expense');
     expect(find.text('Enter an amount above ₹0.'), findsOneWidget);
     await t.fill(amount, '5a');
     expect(find.text('Only numbers are allowed.'), findsOneWidget);
     await t.fill(amount, '50');
     expect(find.text('Only numbers are allowed.'), findsNothing);
-    await t.tapOn('Money lent');
+    await t.tapOn('Gave loan');
     await t.tapOn('Save');
     expect(find.text('Choose a person.'), findsOneWidget);
     await t.tapOn('Choose person');
@@ -69,9 +69,9 @@ void main() {
 
   testWidgets('a new person can be added from the form', (t) async {
     final d = await pumpApp(t);
-    await t.tapLabel('Add transaction');
+    await t.add();
     await t.fill(amount, '80');
-    await t.tapOn('Money lent');
+    await t.tapOn('Gave loan');
     await t.tapOn('Choose person');
     await t.tapOn('Add someone new');
     await t.fill('Name', 'Anita');
@@ -167,7 +167,7 @@ void main() {
 
   testWidgets('two quick taps save once', (t) async {
     final d = await pumpApp(t);
-    await t.tapLabel('Add transaction');
+    await t.add();
     await t.fill(amount, '10');
     await t.ensureVisible(find.text('Save expense'));
     await t.pumpAndSettle();
@@ -181,7 +181,7 @@ void main() {
   testWidgets('midnight does not change a chosen date', (t) async {
     var now = '2026-12-29';
     final d = await pumpApp(t, today: () => now);
-    await t.tapLabel('Add transaction');
+    await t.add();
     await t.fill(amount, '10');
     now = '2026-12-30';
     await t.tapOn('Save expense');
@@ -191,7 +191,7 @@ void main() {
   testWidgets('a date in the future is refused', (t) async {
     var now = '2026-12-29';
     final d = await pumpApp(t, today: () => now);
-    await t.tapLabel('Add transaction');
+    await t.add();
     await t.fill(amount, '10');
     now = '2026-12-28';
     await t.tapOn('Save expense');
@@ -203,8 +203,12 @@ void main() {
     final d = await pumpApp(t);
     d.savePerson(const Person(id: 'neha', name: 'Neha', archived: true));
     await t.tab('Activity');
-    await t.scrollUntilVisible(find.text('Money lent · 15 Nov'), 300, scrollable: find.byType(Scrollable).first);
-    await t.tapOn('Money lent · 15 Nov');
+    await t.scrollUntilVisible(
+      find.text('Gave loan · 15 Nov'),
+      300,
+      scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.vertical).first,
+    );
+    await t.tapOn('Gave loan · 15 Nov');
     await t.tapOn('Edit');
     expect(find.text('Neha'), findsWidgets);
     await t.fill('Note', 'Lunch');
@@ -225,7 +229,7 @@ void main() {
       ],
     );
     await openRahul(t);
-    await t.tapOn('Repayment received');
+    await t.tapOn('Got back');
     await t.tapOn('Edit');
     await t.tapOn('Rahul');
     await t.tapOn('Kabir');
@@ -243,7 +247,7 @@ void main() {
 
   testWidgets('the whole amount stays in view while typing', (t) async {
     await pumpApp(t, size: const Size(360, 640), textScale: 2);
-    await t.tapLabel('Add transaction');
+    await t.add();
     for (final typed in ['12500', '999999999.99']) {
       await t.fill(amount, typed);
       final box = find.descendant(of: find.bySemanticsLabel(RegExp('^$amount')), matching: find.byType(Scrollable)).first;
@@ -255,7 +259,7 @@ void main() {
     final d = await pumpApp(t);
     await t.tab('People');
     await t.tapOn('Neha');
-    await t.tapOn('Money lent');
+    await t.tapOn('Gave loan');
     await t.tapOn('Edit');
     await t.tapOn('Delete');
     await t.tapOn(find.widgetWithText(PillButton, 'Delete'));
@@ -266,7 +270,7 @@ void main() {
 
   testWidgets('a message about the amount goes once it is fixed', (t) async {
     await pumpApp(t);
-    await t.tapLabel('Add transaction');
+    await t.add();
     await t.tapOn('Save expense');
     expect(find.text('Enter an amount above ₹0.'), findsOneWidget);
     await t.fill(amount, '5');
@@ -275,8 +279,8 @@ void main() {
 
   testWidgets('people are listed by name when choosing one', (t) async {
     await pumpApp(t, people: [...sample.samplePeople.reversed]);
-    await t.tapLabel('Add transaction');
-    await t.tapOn('Money lent');
+    await t.add();
+    await t.tapOn('Gave loan');
     await t.tapOn('Choose person');
     final tops = [
       for (final n in ['Kabir', 'Neha', 'Priya', 'Rahul']) t.getTopLeft(find.text(n)).dy,
@@ -287,7 +291,7 @@ void main() {
 
   testWidgets('the keyboard stays away after choosing from a panel', (t) async {
     await pumpApp(t);
-    await t.tapLabel('Add transaction');
+    await t.add();
     await t.fill(amount, '250');
     expect(t.testTextInput.isVisible, isTrue);
     await t.tapOn('Category');
@@ -297,7 +301,7 @@ void main() {
 
   testWidgets('the message about the last save does not cover the next form', (t) async {
     await pumpApp(t);
-    await t.tapLabel('Add transaction');
+    await t.add();
     await t.fill(amount, '50');
     await t.ensureVisible(find.text('Save expense'));
     await t.pumpAndSettle();
@@ -306,8 +310,37 @@ void main() {
     expect(find.text('Saved'), findsWidgets);
     await t.tap(find.bySemanticsLabel('Add transaction').hitTestable());
     await t.pump();
-    await t.pump(const Duration(milliseconds: 700));
+    await t.pump(const Duration(milliseconds: 500));
+    await t.tap(find.text('Expense'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
     expect(find.text('Saved'), findsNothing);
     expect(find.text('Split with friends').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('+ asks which way the money goes, from the dock and from a person', (t) async {
+    final d = await pumpApp(t);
+    await t.tapLabel('Add transaction');
+    expect(find.text('What are you adding?'), findsOneWidget);
+    expect(find.text('Add expense'), findsNothing);
+    await t.tapOn('Cancel');
+    expect(find.text('Overview'), findsOneWidget);
+    await t.add('Money received');
+    expect(find.text('Add money received'), findsOneWidget);
+    await t.tapLabel('Back');
+
+    bool chosen(String type) => t.widget<OptionRow>(find.widgetWithText(OptionRow, type)).selected;
+    await openRahul(t);
+    await t.tapOn('Add transaction');
+    await t.tapOn('Expense');
+    expect(chosen('Gave loan'), isTrue);
+    expect(find.text('Rahul'), findsWidgets);
+    await t.tapLabel('Back');
+    await t.tapOn('Add transaction');
+    await t.tapOn('Money received');
+    expect(chosen('Got back'), isTrue, reason: 'Rahul owes money');
+    await t.fill(amount, '100');
+    await t.tapOn('Save');
+    expect(t.balance(d, 'rahul'), 50000);
   });
 }

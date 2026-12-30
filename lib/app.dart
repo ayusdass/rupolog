@@ -178,7 +178,32 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   var _tab = 0;
-  void _go(int tab) => setState(() => _tab = tab);
+  var _pages = PageController();
+
+  void _go(int tab) {
+    final near = (tab - _tab).abs() == 1;
+    if (!_pages.hasClients) {
+      // Nothing to swipe yet; start on this page when there is.
+      _pages.dispose();
+      _pages = PageController(initialPage: tab);
+      setState(() => _tab = tab);
+    } else if (near && !MediaQuery.disableAnimationsOf(context)) {
+      _pages.animateToPage(tab, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic);
+    } else {
+      _pages.jumpToPage(tab);
+    }
+  }
+
+  void _arrived(int tab) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _tab = tab);
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -226,18 +251,22 @@ class _ShellState extends State<Shell> {
                 ),
               )
             else
-              switch (_tab) {
-                0 => HomeScreen(onSeeAll: () => _go(1)),
-                1 => const ActivityScreen(),
-                2 => const PeopleScreen(),
-                _ => const WishlistScreen(),
-              },
+              PageView(
+                controller: _pages,
+                onPageChanged: _arrived,
+                children: [
+                  HomeScreen(onSeeAll: () => _go(1)),
+                  const ActivityScreen(),
+                  const PeopleScreen(),
+                  const WishlistScreen(),
+                ],
+              ),
             if (data.loaded && !data.confirmed) Positioned(left: 24, right: 24, bottom: 96 + MediaQuery.paddingOf(context).bottom, child: const _CopyOnly()),
             Positioned(
               left: 16,
               right: 16,
               bottom: 18 + MediaQuery.paddingOf(context).bottom,
-              child: Dock(index: _tab, onTab: _go, onAdd: () => data.loaded ? openEntry(context) : null),
+              child: Dock(index: _tab, onTab: _go, onAdd: () => data.loaded ? addEntry(context) : null),
             ),
           ],
         ),

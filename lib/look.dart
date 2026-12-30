@@ -539,21 +539,41 @@ class RowTile extends StatelessWidget {
 }
 
 class Avatar extends StatelessWidget {
-  const Avatar(this.name, {super.key, this.size = 42});
+  const Avatar(this.name, {super.key, this.size = 42, this.picture});
   final String name;
   final double size;
+
+  /// Shown instead of the first letter, once it has loaded.
+  final ImageProvider? picture;
+
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: const BoxDecoration(color: Color(0xFFBFE9E4), shape: BoxShape.circle),
-      child: Text(
-        name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-        textScaler: TextScaler.noScaling,
-        style: type(size * .45, weight: 600, color: const Color(0xFF005F57)),
+  Widget build(BuildContext context) {
+    final p = picture;
+    if (p == null) return ExcludeSemantics(child: _letter());
+    return ExcludeSemantics(
+      child: ClipOval(
+        child: Image(
+          image: p,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          gaplessPlayback: true,
+          frameBuilder: (_, image, frame, _) => frame == null ? _letter() : image,
+          errorBuilder: (_, _, _) => _letter(),
+        ),
       ),
+    );
+  }
+
+  Widget _letter() => Container(
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: const BoxDecoration(color: Color(0xFFBFE9E4), shape: BoxShape.circle),
+    child: Text(
+      name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+      textScaler: TextScaler.noScaling,
+      style: type(size * .45, weight: 600, color: const Color(0xFF005F57)),
     ),
   );
 }

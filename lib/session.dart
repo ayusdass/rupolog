@@ -7,8 +7,11 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 class Account {
-  const Account({required this.uid, required this.name, required this.email});
+  const Account({required this.uid, required this.name, required this.email, this.picture = ''});
   final String uid, name, email;
+
+  /// Where the Google account's picture is, or empty.
+  final String picture;
 
   /// Some Google accounts have no name.
   String get label => name.isNotEmpty ? name : email;
@@ -54,7 +57,12 @@ class FirebaseAccounts implements Accounts {
   FirebaseFirestore get _db => FirebaseFirestore.instance;
 
   @override
-  Stream<Account?> get current => _auth.authStateChanges().map((u) => u == null ? null : Account(uid: u.uid, name: u.displayName ?? '', email: u.email ?? ''));
+  Stream<Account?> get current => _auth.authStateChanges().map(
+    (u) => u == null ? null : Account(uid: u.uid, name: u.displayName ?? '', email: u.email ?? '', picture: _sharp(u.photoURL ?? '')),
+  );
+
+  /// Google gives a very small picture unless asked.
+  static String _sharp(String url) => url.replaceFirst(RegExp(r'=s\d+-c$'), '=s256-c');
 
   @override
   List<String> get testNames => test ? const ['Aarav', 'Meera'] : const [];

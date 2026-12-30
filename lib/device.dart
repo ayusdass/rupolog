@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_native_contact_picker/flutter_native_contact_picker.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -37,9 +38,15 @@ abstract interface class Device {
   /// The one contact the user picks, or null when they back out.
   Future<({String name, String phone})?> pickContact();
 
+  /// A small copy of the one picture the user picks, or null when they back out.
+  Future<Uint8List?> pickPicture();
+
   /// Opens the other app with the message filled in. The user sends it there.
   /// False when that app cannot be opened.
   Future<bool> openChat(Channel channel, String number, String message);
+
+  /// Opens a web page in the browser or the shop's own app.
+  Future<bool> openLink(String link);
 
   /// The phone's own fingerprint, face or screen lock check.
   Future<AuthResult> authenticate(String reason);
@@ -70,6 +77,26 @@ class PhoneDevice implements Device {
   Future<({String name, String phone})?> pickContact() async {
     final c = await FlutterNativeContactPicker().selectPhoneNumber();
     return c == null ? null : (name: c.fullName ?? '', phone: c.selectedPhoneNumber ?? c.phoneNumbers?.firstOrNull ?? '');
+  }
+
+  @override
+  Future<Uint8List?> pickPicture() async {
+    final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 256, maxHeight: 256, imageQuality: 80);
+    if (f == null) return null;
+    try {
+      return await f.readAsBytes();
+    } finally {
+      await File(f.path).delete().catchError((Object _) => File(f.path));
+    }
+  }
+
+  @override
+  Future<bool> openLink(String link) async {
+    try {
+      return await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+    } catch (_) {
+      return false;
+    }
   }
 
   @override

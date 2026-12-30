@@ -33,6 +33,26 @@ class EmptyNote extends StatelessWidget {
   );
 }
 
+/// The user's own picture, else their Google one, else their first letter.
+class MyAvatar extends StatelessWidget {
+  const MyAvatar({super.key, required this.size});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final own = Scope.of(context).picture, account = Scope.sessionOf(context).account;
+    return Avatar(
+      account.label,
+      size: size,
+      picture: own != null
+          ? MemoryImage(own)
+          : account.picture.isNotEmpty
+          ? NetworkImage(account.picture)
+          : null,
+    );
+  }
+}
+
 /// Says that an entry was filled in from a shared receipt.
 class ImportedLine extends StatelessWidget {
   const ImportedLine({super.key});

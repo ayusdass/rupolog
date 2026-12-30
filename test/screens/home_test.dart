@@ -17,7 +17,7 @@ void main() {
       expect(find.text(s), findsOneWidget, reason: s);
     }
     expect(rows(t), ['Book Nook', 'Corner Cafe', 'Star Cinema', 'Green Basket', 'Rahul']);
-    expect(find.text('Repayment received · 10 Dec'), findsOneWidget);
+    expect(find.text('Got back · 10 Dec'), findsOneWidget);
   });
 
   testWidgets('choosing a month changes spending only', (t) async {
@@ -28,7 +28,7 @@ void main() {
       expect(find.text(s), findsOneWidget, reason: s);
     }
     expect(rows(t).first, 'Book Nook');
-    await t.tapOn('Personal expenses');
+    await t.tapOn('Personal');
     expect(rows(t), ['Train tickets', 'Green Basket', 'Electricity bill']);
     expect(find.text('Add purchase'), findsOneWidget);
   });
@@ -37,7 +37,7 @@ void main() {
     final d = await pumpApp(t);
     await t.tapOn('See all');
     expect(find.text('Dec'), findsOneWidget);
-    await t.scrollUntilVisible(find.text('₹1,980'), 300, scrollable: find.byType(Scrollable).first);
+    await t.scrollUntilVisible(find.text('₹1,980'), 300, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.vertical).first);
     expect(find.text('Nov'), findsOneWidget);
     expect(d.txs.length, 18);
   });
@@ -45,7 +45,7 @@ void main() {
   testWidgets('a row opens its transaction', (t) async {
     await pumpApp(t);
     await t.tapOn('Rahul');
-    for (final s in ['Received from Rahul', '₹400', '10 Dec', 'Repayment received', 'Edit']) {
+    for (final s in ['Received from Rahul', '₹400', '10 Dec', 'Got back', 'Edit']) {
       expect(find.text(s), findsOneWidget, reason: s);
     }
   });
@@ -57,7 +57,7 @@ void main() {
     await t.tab('Activity');
     expect(find.text('No transactions yet. Tap + to add your first.'), findsOneWidget);
     await t.tab('People');
-    expect(find.text('Add someone you lend to or borrow from.'), findsOneWidget);
+    expect(find.text('Add someone you give money to or take money from.'), findsOneWidget);
     await t.tab('Wishlist');
     expect(find.text('Add something you want to buy later.'), findsOneWidget);
   });
@@ -82,7 +82,7 @@ void main() {
       await t.tab(tab);
       expect(t.takeException(), isNull, reason: tab);
     }
-    await t.tapOn('Personal expenses');
+    await t.tapOn('Personal');
     expect(t.takeException(), isNull);
     await t.tapOn('Subscriptions');
     expect(t.takeException(), isNull, reason: 'Subscriptions');
@@ -103,7 +103,7 @@ void main() {
     await t.tab('People');
     await t.tapOn(find.text(name));
     expect(t.takeException(), isNull);
-    await t.tapOn('Add transaction');
+    await t.add();
     expect(t.takeException(), isNull);
     await t.tapOn('Add expense');
     await t.tapOn('Money received');
@@ -138,5 +138,44 @@ void main() {
     await leaveAndReturn(t);
     expect(find.text('Spent in Nov 2026'), findsOneWidget);
     expect(find.text('₹7,920'), findsOneWidget);
+  });
+
+  testWidgets('a swipe moves between the four pages, and the dock follows', (t) async {
+    await pumpApp(t);
+    Future<void> swipe(double dx) async {
+      await t.fling(find.byType(PageView), Offset(dx, 0), 1200);
+      await t.pumpAndSettle();
+    }
+
+    int tab() => t.widget<Dock>(find.byType(Dock)).index;
+    for (final (i, title) in ['Overview', 'Activity', 'People', 'Wishlist'].indexed) {
+      expect(tab(), i);
+      expect(find.descendant(of: find.byType(PageView), matching: find.text(title)).hitTestable(), findsOneWidget);
+      await swipe(-300);
+    }
+    expect(tab(), 3, reason: 'there is nothing after Wishlist');
+    await swipe(300);
+    expect(tab(), 2);
+    await t.tab('Home');
+    expect(tab(), 0);
+    expect(find.text('Overview').hitTestable(), findsOneWidget);
+    await t.tab('Wishlist');
+    expect(find.text('Planned to buy').hitTestable(), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(tab(), 0, reason: 'back goes Home first');
+  });
+
+  testWidgets('swiping away from a search hides the keyboard, and scrolling is not a swipe', (t) async {
+    await pumpApp(t);
+    await t.tab('Activity');
+    await t.fill('Search transactions', 'rahul');
+    expect(t.testTextInput.isVisible, isTrue);
+    await t.fling(find.byType(PageView), const Offset(-300, 0), 1200);
+    await t.pumpAndSettle();
+    expect(t.testTextInput.isVisible, isFalse);
+    await t.fling(find.byType(PageView), const Offset(20, -300), 1200);
+    await t.pumpAndSettle();
+    expect(t.widget<Dock>(find.byType(Dock)).index, 2);
   });
 }

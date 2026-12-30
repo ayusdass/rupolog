@@ -216,7 +216,7 @@ void main() {
       List<String> find(String q) => [for (final t in search(l, q, nameOf: (_) => 'Rahul', today: '2026-12-29')) t.id];
       expect(find(' '), ['book', 'back', 'loan']);
       expect(find('RAHUL'), ['back', 'loan']);
-      expect(find('repayment rahul'), ['back']);
+      expect(find('got rahul'), ['back']);
       for (final q in ['₹2,450', '2,450', '2450', '₹2450', '26 dec', 'gifts', '<3', 'nook dec']) {
         expect(find(q), ['book'], reason: q);
       }
