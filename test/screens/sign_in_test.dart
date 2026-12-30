@@ -2,10 +2,12 @@ import 'package:expensetracker/device.dart';
 import 'package:expensetracker/ledger.dart';
 import 'package:expensetracker/lock.dart';
 import 'package:expensetracker/root.dart';
+import 'package:expensetracker/screens/sign_in.dart';
 import 'package:expensetracker/session.dart';
 import 'package:expensetracker/store.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../harness.dart';
@@ -76,6 +78,15 @@ void main() {
     expect(find.text('Aarav'), findsOneWidget);
     expect(find.text('aarav@example.com'), findsOneWidget);
     expect(find.text('Everything is saved to your account'), findsOneWidget);
+  });
+
+  testWidgets('the Google button carries Google’s logo', (t) async {
+    await start(t);
+    await t.tapOn(already);
+    final logo = find.descendant(of: find.byType(GoogleButton), matching: find.byType(SvgPicture));
+    expect(logo, findsOneWidget);
+    expect(t.getRect(logo).right, lessThan(t.getRect(find.text(button)).left), reason: 'before the words');
+    expect(t.widget<SvgPicture>(logo).colorFilter, isNull, reason: 'in its own colours');
   });
 
   testWidgets('saving asks for an account, and keeps what was typed', (t) async {

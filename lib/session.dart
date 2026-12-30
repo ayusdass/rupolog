@@ -77,7 +77,10 @@ class FirebaseAccounts implements Accounts {
   static String _sharp(String url) => url.replaceFirst(RegExp(r'=s\d+-c$'), '=s256-c');
 
   @override
-  List<String> get testNames => test ? const ['Aarav', 'Meera'] : const [];
+  List<String> get testNames => test && !_asReal ? const ['Aarav', 'Meera'] : const [];
+
+  /// For showing the real sign-in button with the made-up accounts.
+  static const _asReal = bool.fromEnvironment('LOOK_REAL');
 
   @override
   Future<SignInResult> signIn([String? testName]) => _ask(testName ?? 'Aarav', _auth.signInWithCredential, _auth.signInWithPopup);

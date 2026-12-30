@@ -2,7 +2,7 @@
 
 Your spending, and who owes whom, in one calm place. An expense and lending tracker for Android, iPhone and desktop, made in India for rupees and UPI.
 
-**Try it: https://rupolog.web.app** (sign in with Google; each person sees only their own records)
+**Try it: https://rupolog.web.app** (look around freely; sign in with Google to save. Each person sees only their own records)
 
 <p>
   <img src="docs/pictures/home.png" width="24%" alt="Home: monthly spending, what to receive and to pay, and recent transactions">
