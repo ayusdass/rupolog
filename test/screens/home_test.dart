@@ -204,4 +204,32 @@ void main() {
     expect(t.widget<Text>(line).style!.fontFamily, 'Dancing Script');
     expect(t.getTopLeft(line).dy, greaterThan(t.getTopLeft(find.text('Recent transactions')).dy));
   });
+
+  testWidgets('a finger sliding along the dock moves the pages', (t) async {
+    await pumpApp(t);
+    int tab() => t.widget<Dock>(find.byType(Dock)).index;
+    Offset at(String name) => t.getCenter(find.descendant(of: find.byType(Dock), matching: find.text(name)));
+    final step = at('Activity') - at('Home');
+    // Slowly to People and a little short of it: it settles there.
+    final finger = await t.startGesture(at('Home'));
+    for (var i = 0; i < 20; i++) {
+      await finger.moveBy(step * .1);
+      await t.pump(const Duration(milliseconds: 30));
+    }
+    await t.pump(const Duration(milliseconds: 300));
+    await finger.up();
+    await t.pumpAndSettle();
+    expect(tab(), 2);
+    expect(find.text('Rahul').hitTestable(), findsOneWidget);
+    // Past the end, and back past the start.
+    await t.drag(find.byType(Dock), step * 5, warnIfMissed: false);
+    await t.pumpAndSettle();
+    expect(tab(), 3);
+    await t.dragFrom(at('Wishlist'), -step * 6);
+    await t.pumpAndSettle();
+    expect(tab(), 0);
+    // A tap still works.
+    await t.tab('Activity');
+    expect(tab(), 1);
+  });
 }

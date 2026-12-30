@@ -892,92 +892,115 @@ class Dock extends StatelessWidget {
   final VoidCallback onAdd;
   static const tabs = [('home', 'Home'), ('hist', 'Activity'), ('users', 'People'), ('heart', 'Wishlist')];
 
+  /// Moves the pages with a finger sliding along the dock.
+  void _drag(double by) {
+    final p = pages;
+    if (p == null || !p.hasClients) return;
+    p.jumpTo((p.position.pixels + by * p.position.viewportDimension).clamp(0, p.position.maxScrollExtent));
+  }
+
+  /// Comes to rest on the nearest page, or the next one after a flick.
+  void _settle(double speed, bool still) {
+    final p = pages;
+    if (p == null || !p.hasClients) return;
+    final to = (p.page! + speed.clamp(-4, 4) * .12).round().clamp(0, tabs.length - 1);
+    still ? p.jumpToPage(to) : p.animateToPage(to, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic);
+  }
+
   @override
   Widget build(BuildContext context) {
     final still = MediaQuery.disableAnimationsOf(context);
     return Row(
       children: [
         Expanded(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(36),
-              boxShadow: const [BoxShadow(color: Color(0x2E3F9AA5), blurRadius: 24, offset: Offset(0, 10))],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(36),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                child: Container(
-                  height: 70,
-                  padding: const EdgeInsets.all(5),
-                  decoration: BoxDecoration(
-                    color: const Color(0xC2E9F8FA),
-                    borderRadius: BorderRadius.circular(36),
-                    border: Border.all(color: const Color(0xE6FFFFFF), width: 1.5),
-                  ),
-                  child: Stack(
-                    children: [
-                      ListenableBuilder(
-                        listenable: pages ?? const AlwaysStoppedAnimation(0),
-                        builder: (context, glass) {
-                          final p = pages, moving = p != null && p.hasClients && p.position.haveDimensions;
-                          final at = moving ? p.page!.clamp(0, tabs.length - 1).toDouble() : index.toDouble();
-                          // Between two tabs it stretches, like a drop of water.
-                          final stretch = still ? 0 : .22 * math.sin(math.pi * (at - at.floor()));
-                          return Align(
-                            alignment: Alignment(-1 + at * 2 / (tabs.length - 1), 0),
-                            child: FractionallySizedBox(widthFactor: (1 + stretch) / tabs.length, heightFactor: 1 - stretch * .35, child: glass),
-                          );
-                        },
-                        child: DecoratedBox(
-                          key: const ValueKey('dock glass'),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(30),
-                            border: Border.all(color: const Color(0xCCFFFFFF)),
-                            gradient: const LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [Color(0xB3FFFFFF), Color(0x4DFFFFFF), Color(0x80FFFFFF)],
-                            ),
-                          ),
-                        ),
+          child: LayoutBuilder(
+            builder: (context, box) => GestureDetector(
+              excludeFromSemantics: true,
+              onHorizontalDragUpdate: (d) => _drag(d.delta.dx / box.maxWidth * tabs.length),
+              onHorizontalDragEnd: (d) => _settle(d.velocity.pixelsPerSecond.dx / box.maxWidth * tabs.length, still),
+              onHorizontalDragCancel: () => _settle(0, still),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(36),
+                  boxShadow: const [BoxShadow(color: Color(0x2E3F9AA5), blurRadius: 24, offset: Offset(0, 10))],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(36),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                    child: Container(
+                      height: 70,
+                      padding: const EdgeInsets.all(5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xC2E9F8FA),
+                        borderRadius: BorderRadius.circular(36),
+                        border: Border.all(color: const Color(0xE6FFFFFF), width: 1.5),
                       ),
-                      Row(
+                      child: Stack(
                         children: [
-                          for (final (i, (icon, label)) in tabs.indexed)
-                            Expanded(
-                              child: MergeSemantics(
-                                child: Semantics(
-                                  selected: i == index,
-                                  child: Pressable(
-                                    onTap: () => onTab(i),
-                                    radius: 30,
-                                    child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        AppIcon(icon, size: 26, stroke: 1.7, color: i == index ? teal : const Color(0xFF33475A)),
-                                        const SizedBox(height: 3),
-                                        Padding(
-                                          padding: const EdgeInsets.symmetric(horizontal: 2),
-                                          child: FittedBox(
-                                            fit: BoxFit.scaleDown,
-                                            child: Text(
-                                              label,
-                                              maxLines: 1,
-                                              textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
-                                              style: type(13, weight: i == index ? 600 : 500, color: i == index ? teal : const Color(0xFF33475A)),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
+                          ListenableBuilder(
+                            listenable: pages ?? const AlwaysStoppedAnimation(0),
+                            builder: (context, glass) {
+                              final p = pages, moving = p != null && p.hasClients && p.position.haveDimensions;
+                              final at = moving ? p.page!.clamp(0, tabs.length - 1).toDouble() : index.toDouble();
+                              // Between two tabs it stretches, like a drop of water.
+                              final stretch = still ? 0 : .22 * math.sin(math.pi * (at - at.floor()));
+                              return Align(
+                                alignment: Alignment(-1 + at * 2 / (tabs.length - 1), 0),
+                                child: FractionallySizedBox(widthFactor: (1 + stretch) / tabs.length, heightFactor: 1 - stretch * .35, child: glass),
+                              );
+                            },
+                            child: DecoratedBox(
+                              key: const ValueKey('dock glass'),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(30),
+                                border: Border.all(color: const Color(0xCCFFFFFF)),
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [Color(0xB3FFFFFF), Color(0x4DFFFFFF), Color(0x80FFFFFF)],
                                 ),
                               ),
                             ),
+                          ),
+                          Row(
+                            children: [
+                              for (final (i, (icon, label)) in tabs.indexed)
+                                Expanded(
+                                  child: MergeSemantics(
+                                    child: Semantics(
+                                      selected: i == index,
+                                      child: Pressable(
+                                        onTap: () => onTab(i),
+                                        radius: 30,
+                                        child: Column(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: [
+                                            AppIcon(icon, size: 26, stroke: 1.7, color: i == index ? teal : const Color(0xFF33475A)),
+                                            const SizedBox(height: 3),
+                                            Padding(
+                                              padding: const EdgeInsets.symmetric(horizontal: 2),
+                                              child: FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                child: Text(
+                                                  label,
+                                                  maxLines: 1,
+                                                  textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+                                                  style: type(13, weight: i == index ? 600 : 500, color: i == index ? teal : const Color(0xFF33475A)),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
