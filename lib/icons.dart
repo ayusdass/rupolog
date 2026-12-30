@@ -26,6 +26,7 @@ const iconPaths = {
   'right': '<path d="M9 5l7 7-7 7"/>',
   'chev': '<path d="M5 9l7 7 7-7"/>',
   'plus': '<path d="M12 4v16M4 12h16"/>',
+  'phone': '<rect x="6.500" y="2.500" width="11" height="19" rx="2.800"/><path d="M10.500 18.500h3"/>',
   'close': '<path d="M6 6l12 12M18 6L6 18"/>',
   'check': '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
   'home': '<path d="M12 2.500l9 7.300V20a1.500 1.500 0 0 1-1.500 1.500H15V15H9v6.500H4.500A1.500 1.500 0 0 1 3 20V9.800z" fill="#000"/>',

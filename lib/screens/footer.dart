@@ -57,7 +57,7 @@ class SiteFooter extends StatelessWidget {
               words('Privacy', () => openPage<void>(context, const PrivacyScreen())),
               words('Terms', () => openPage<void>(context, const TermsScreen())),
               words('Contact', () => contactUs(context)),
-              words('Android app', () => open('$sourceCode/releases/latest')),
+              if (!isWide(context)) words('Android app', () => open(androidApp)), // else in the side bar
               words('View source on GitHub', () => open(sourceCode)),
             ],
           ),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'about.dart';
 import 'device.dart';
 import 'lock.dart';
 import 'look.dart';
@@ -240,7 +241,7 @@ class _ShellState extends State<Shell> {
 
   @override
   Widget build(BuildContext context) {
-    final data = Scope.of(context), wide = isWide(context);
+    final data = Scope.of(context), wide = isWide(context), device = Scope.deviceOf(context);
     void add() => data.loaded ? addEntry(context) : null;
     return PopScope(
       canPop: _tab == 0,
@@ -253,7 +254,7 @@ class _ShellState extends State<Shell> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (wide) SideBar(index: _tab, onTab: _go, onAdd: add),
+              if (wide) SideBar(index: _tab, onTab: _go, onAdd: add, onAndroid: device.inBrowser ? () => device.openLink(androidApp) : null),
               Expanded(
                 child: Stack(
                   key: _keep,

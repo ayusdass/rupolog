@@ -55,6 +55,24 @@ void main() {
     expect(find.byType(SiteFooter), findsNothing);
   });
 
+  testWidgets('the Android app is offered in the side bar, and in the footer only where there is none', (t) async {
+    await pumpApp(t, device: browser, size: desktop);
+    final offer = find.descendant(of: find.byType(SideBar), matching: find.text('Get the Android app'));
+    expect(t.getTopLeft(offer).dy, greaterThan(t.getBottomLeft(find.descendant(of: find.byType(SideBar), matching: find.text('Wishlist'))).dy));
+    expect(find.text('Android app'), findsNothing);
+    await t.tapOn(offer);
+    expect(browser.links.single, 'https://github.com/ayusdass/rupolog/releases/latest');
+    t.view.physicalSize = const Size(393, 852);
+    await t.pumpAndSettle();
+    expect(find.text('Android app'), findsOneWidget);
+  });
+
+  testWidgets('the phone app does not offer itself on a wide screen', (t) async {
+    await pumpApp(t, size: desktop);
+    expect(find.byType(SideBar), findsOneWidget);
+    expect(find.text('Get the Android app'), findsNothing);
+  });
+
   group('Add to Home Screen', () {
     const title = 'Keep Rupolog on your Home Screen';
 

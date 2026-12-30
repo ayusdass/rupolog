@@ -6,7 +6,7 @@ library;
 const appVersion = '1.5.0';
 const contactEmail = 'itsayusdas@gmail.com';
 const ownerGitHub = 'https://github.com/ayusdass', ownerInstagram = 'https://www.instagram.com/ayusdass';
-const sourceCode = '$ownerGitHub/rupolog';
+const sourceCode = '$ownerGitHub/rupolog', androidApp = '$sourceCode/releases/latest';
 const _changed = 'Last changed on 30 December 2026.';
 
 typedef Passage = ({String title, String text});
