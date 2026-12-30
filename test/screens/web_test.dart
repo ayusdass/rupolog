@@ -76,6 +76,12 @@ void main() {
       expect(find.text(title), findsNothing);
     });
 
+    testWidgets('speaks of the computer on a computer', (t) async {
+      browser.homeScreen = AddHome.button;
+      await pumpApp(t, device: browser, size: desktop);
+      expect(find.text('Keep Rupolog on this computer'), findsOneWidget);
+    });
+
     testWidgets('waits for a browser that says so a little later', (t) async {
       await pumpApp(t, device: browser);
       expect(find.text(title), findsNothing);

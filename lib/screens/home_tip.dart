@@ -61,7 +61,7 @@ class _HomeTipState extends State<HomeTip> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Keep Rupolog on your Home Screen', style: type(16.5, weight: 600)),
+                  Text('Keep Rupolog on ${isWide(context) ? 'this computer' : 'your Home Screen'}', style: type(16.5, weight: 600)),
                   const SizedBox(height: 3),
                   Text(switch (_way) {
                     AddHome.iPhone => 'It opens like an app. In Safari, tap Share, then Add to Home Screen.',
