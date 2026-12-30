@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_native_contact_picker/flutter_native_contact_picker.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -34,15 +35,32 @@ typedef Shared = ({String text, String? picture});
 
 /// Everything the app asks of the phone itself.
 abstract interface class Device {
+  /// A browser has no App Lock, contacts, receipts from other apps or app file
+  /// to pass on, so the app does not offer them there.
+  bool get inBrowser;
+
   /// The one contact the user picks, or null when they back out.
   Future<({String name, String phone})?> pickContact();
+
+  /// A small copy of the one picture the user picks, or null when they back out.
+  Future<Uint8List?> pickPicture();
 
   /// Opens the other app with the message filled in. The user sends it there.
   /// False when that app cannot be opened.
   Future<bool> openChat(Channel channel, String number, String message);
 
+  /// Opens a web page in the browser or the shop's own app.
+  Future<bool> openLink(String link);
+
+  /// Offers a copy of this app to another app, such as WhatsApp, to send.
+  Future<bool> shareApp();
+
   /// The phone's own fingerprint, face or screen lock check.
   Future<AuthResult> authenticate(String reason);
+
+  /// Calls [changed] when another app or recent apps comes in front, and when
+  /// this one is back. A screenshot or the notification panel does not count.
+  void watchFront(void Function(bool front) changed);
 
   /// Keeps the app's contents out of the recent-apps screen.
   Future<void> hidePreview(bool hide);
@@ -60,6 +78,10 @@ abstract interface class Device {
   /// Goes to the home screen, keeping the app as it is.
   Future<void> leaveApp();
   Future<LockSetting> readLock();
+
+  /// Whether amounts are shown as dots on this phone.
+  Future<bool> readHidden();
+  Future<void> writeHidden(bool hidden);
   Future<void> writeLock(LockSetting s);
 }
 
@@ -67,9 +89,32 @@ class PhoneDevice implements Device {
   static const _native = MethodChannel('expensetracker/device');
 
   @override
+  bool get inBrowser => false;
+
+  @override
   Future<({String name, String phone})?> pickContact() async {
     final c = await FlutterNativeContactPicker().selectPhoneNumber();
     return c == null ? null : (name: c.fullName ?? '', phone: c.selectedPhoneNumber ?? c.phoneNumbers?.firstOrNull ?? '');
+  }
+
+  @override
+  Future<Uint8List?> pickPicture() async {
+    final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 256, maxHeight: 256, imageQuality: 80);
+    if (f == null) return null;
+    try {
+      return await f.readAsBytes();
+    } finally {
+      await File(f.path).delete().catchError((Object _) => File(f.path));
+    }
+  }
+
+  @override
+  Future<bool> openLink(String link) async {
+    try {
+      return await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+    } catch (_) {
+      return false;
+    }
   }
 
   @override
@@ -81,6 +126,15 @@ class PhoneDevice implements Device {
     };
     try {
       return await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> shareApp() async {
+    try {
+      return await _native.invokeMethod<bool>('shareApp') ?? false;
     } on PlatformException {
       return false;
     }
@@ -107,6 +161,11 @@ class PhoneDevice implements Device {
       return AuthResult.failed;
     }
   }
+
+  @override
+  void watchFront(void Function(bool front) changed) => _native.setMethodCallHandler((call) async {
+    if (call.method == 'front') changed(call.arguments as bool);
+  });
 
   @override
   Future<void> hidePreview(bool hide) => _native.invokeMethod('hidePreview', hide);
@@ -177,6 +236,12 @@ class PhoneDevice implements Device {
 
   // Minutes when on; missing when off.
   static const _key = 'lockAfterMinutes';
+  @override
+  Future<bool> readHidden() async => await SharedPreferencesAsync().getBool('hide_amounts') ?? false;
+
+  @override
+  Future<void> writeHidden(bool hidden) => SharedPreferencesAsync().setBool('hide_amounts', hidden);
+
   @override
   Future<LockSetting> readLock() async {
     final minutes = await SharedPreferencesAsync().getInt(_key);

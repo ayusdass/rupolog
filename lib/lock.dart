@@ -1,36 +1,12 @@
-import 'dart:ffi';
-import 'dart:io';
 import 'dart:math';
 
-import 'package:ffi/ffi.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'boot_clock.dart' if (dart.library.js_interop) 'boot_clock_web.dart';
 import 'device.dart';
 import 'look.dart';
 
-final class _Timespec extends Struct {
-  @Long()
-  external int seconds;
-  @Long()
-  external int nanoseconds;
-}
-
-final _clockGettime = DynamicLibrary.process().lookupFunction<Int32 Function(Int32, Pointer<_Timespec>), int Function(int, Pointer<_Timespec>)>(
-  'clock_gettime',
-);
-
-/// Time since the phone started, sleep included. Unlike the date and time,
-/// nobody can set it to make the app think it was left only a moment ago.
-Duration sinceBoot() {
-  final t = calloc<_Timespec>();
-  try {
-    // CLOCK_BOOTTIME on Android, CLOCK_MONOTONIC on Apple systems.
-    if (_clockGettime(Platform.isAndroid || Platform.isLinux ? 7 : 6, t) != 0) throw StateError('no system timer');
-    return Duration(seconds: t.ref.seconds, microseconds: t.ref.nanoseconds ~/ 1000);
-  } finally {
-    calloc.free(t);
-  }
-}
+export 'boot_clock.dart' if (dart.library.js_interop) 'boot_clock_web.dart';
 
 /// Whether an app left at [left] must be locked again. Both are times since
 /// the phone started.
@@ -50,7 +26,10 @@ class AppLock extends ChangeNotifier {
   LockSetting _setting;
   bool _locked;
   AuthResult? _problem;
-  Duration? _left;
+  Duration? _left, _answered;
+
+  /// Whether to ask by itself as soon as the app is in front.
+  late var _due = _setting.on;
   var _asking = false, _visiting = false, _leftOnVisit = false, _covered = false;
 
   LockSetting get setting => _setting;
@@ -69,7 +48,24 @@ class AppLock extends ChangeNotifier {
       return await _device.authenticate(reason);
     } finally {
       _asking = false;
+      _answered = _now();
     }
+  }
+
+  /// Locks at once, if App Lock is on.
+  void relock() {
+    if (!_setting.on) return;
+    _locked = _due = true;
+    _problem = null;
+    notifyListeners();
+  }
+
+  /// Asks without a tap, once each time the app is opened or returned to.
+  /// After that the user has the Unlock button.
+  void askIfDue() {
+    if (!_due || !_locked) return;
+    _due = false;
+    unlock();
   }
 
   Future<void> unlock() async {
@@ -125,10 +121,16 @@ class AppLock extends ChangeNotifier {
   void returned() {
     final left = _left;
     _left = null;
-    if (left == null || _locked) return;
+    if (left == null) return;
+    if (_locked) {
+      // Coming back from the phone's own prompt is not a new visit.
+      final answered = _answered;
+      if (!_asking && (answered == null || _now() - answered > const Duration(seconds: 2))) _due = true;
+      return;
+    }
     final s = _leftOnVisit ? LockSetting(on: _setting.on, minutes: max(2, _setting.minutes)) : _setting;
     if (!shouldLock(s, left: left, now: _now())) return;
-    _locked = true;
+    _locked = _due = true;
     _problem = null;
     FocusManager.instance.primaryFocus?.unfocus();
     notifyListeners();

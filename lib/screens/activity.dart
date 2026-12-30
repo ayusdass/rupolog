@@ -31,33 +31,35 @@ class _ActivityScreenState extends State<ActivityScreen> {
     return Backdrop(
       child: SafeArea(
         bottom: false,
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(16, 0, 16, dockSpace + MediaQuery.paddingOf(context).bottom),
-          children: [
-            const PageHeader(title: 'Activity', back: false),
-            if (data.txs.isEmpty) const EmptyNote('No transactions yet. Tap + to add your first.') else _searchBox(),
-            if (searching)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(txs.isEmpty ? 'Nothing found' : '${txs.length} found', style: type(16, weight: 600, color: muted)),
-                ),
-              ),
-            for (final MapEntry(:key, :value) in months.entries) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    monthLabel(key, today: today),
-                    style: type(16, weight: 600, color: muted),
+        child: LayoutBuilder(
+          builder: (context, box) => ListView(
+            padding: EdgeInsets.fromLTRB(sideSpace(box.maxWidth), 0, sideSpace(box.maxWidth), dockSpace + MediaQuery.paddingOf(context).bottom),
+            children: [
+              const PageHeader(title: 'Activity', back: false),
+              if (data.txs.isEmpty) const EmptyNote('No transactions yet. Tap + to add your first.') else _searchBox(),
+              if (searching)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(txs.isEmpty ? 'Nothing found' : '${txs.length} found', style: type(16, weight: 600, color: muted)),
                   ),
                 ),
-              ),
-              SolidList(children: [for (final t in value) TxRow(t)]),
+              for (final MapEntry(:key, :value) in months.entries) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      monthLabel(key, today: today),
+                      style: type(16, weight: 600, color: muted),
+                    ),
+                  ),
+                ),
+                SolidList(inset: 60, children: [for (final t in value) TxRow(t)]),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

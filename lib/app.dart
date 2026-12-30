@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'device.dart';
 import 'lock.dart';
 import 'look.dart';
+import 'screens/account.dart';
 import 'screens/activity.dart';
 import 'screens/common.dart';
 import 'screens/entry_form.dart';
@@ -12,18 +13,28 @@ import 'screens/home.dart';
 import 'screens/import.dart';
 import 'screens/people.dart';
 import 'screens/wishlist.dart';
+import 'session.dart';
 import 'store.dart';
 
 /// Gives every screen the records, today's date and the chosen month.
 class Scope extends InheritedNotifier<AppData> {
-  Scope({super.key, required AppData data, required this.clock, required this.month, required this.device, required this.lock, required super.child})
-    : _day = clock(),
-      super(notifier: data);
+  Scope({
+    super.key,
+    required AppData data,
+    required this.clock,
+    required this.month,
+    required this.device,
+    required this.lock,
+    required this.session,
+    required super.child,
+  }) : _day = clock(),
+       super(notifier: data);
   final String Function() clock;
   final String _day;
   final ValueNotifier<String> month;
   final Device device;
   final AppLock lock;
+  final Session session;
 
   static Scope _of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<Scope>()!;
   static AppData of(BuildContext context) => _of(context).notifier!;
@@ -32,6 +43,8 @@ class Scope extends InheritedNotifier<AppData> {
   static Device deviceOf(BuildContext context) => _of(context).device;
   static AppLock lockOf(BuildContext context) => _of(context).lock;
 
+  static Session sessionOf(BuildContext context) => _of(context).session;
+
   @override
   bool updateShouldNotify(Scope oldWidget) => super.updateShouldNotify(oldWidget) || _day != oldWidget._day;
 
@@ -39,8 +52,11 @@ class Scope extends InheritedNotifier<AppData> {
   static AppData read(BuildContext context) => context.getInheritedWidgetOfExactType<Scope>()!.notifier!;
 }
 
+/// The app for one signed-in account.
 class ExpenseApp extends StatefulWidget {
-  const ExpenseApp({super.key, required this.data, required this.today, required this.device, required this.lock});
+  const ExpenseApp({super.key, this.messenger, required this.session, required this.data, required this.today, required this.device, required this.lock});
+  final GlobalKey<ScaffoldMessengerState>? messenger;
+  final Session session;
   final AppData data;
   final String Function() today;
   final Device device;
@@ -55,6 +71,9 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
   late final _month = ValueNotifier(_current);
   final _navigator = GlobalKey<NavigatorState>();
 
+  /// Dots until the phone has said which it was.
+  final _hidden = ValueNotifier(true);
+
   /// Whether something shared to the app is waiting to open.
   var _waiting = false;
 
@@ -65,8 +84,17 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     widget.data.addListener(_addDue);
     widget.data.addListener(_openShared);
     widget.lock.addListener(_openShared);
+    widget.device.watchFront(widget.lock.inFront);
     _addDue();
     _lookForShared();
+    widget.device.readHidden().then((hidden) {
+      if (mounted) _hidden.value = hidden;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final state = WidgetsBinding.instance.lifecycleState;
+      // Otherwise the phone says when the app comes to the front.
+      if (mounted && (state == null || state == AppLifecycleState.resumed)) widget.lock.askIfDue();
+    });
   }
 
   Future<void> _lookForShared() async {
@@ -100,14 +128,16 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.hidden) widget.lock.left();
-    widget.lock.inFront(state == AppLifecycleState.resumed);
+    // Being merely inactive can also be a screenshot; the phone tells the rest.
+    if (state != AppLifecycleState.inactive) widget.lock.inFront(state == AppLifecycleState.resumed);
     // Drawing starts again at inactive, before the app is resumed.
     if (state == AppLifecycleState.inactive || state == AppLifecycleState.resumed) widget.lock.returned();
     if (state != AppLifecycleState.resumed) return;
+    widget.lock.askIfDue();
     final now = widget.today().substring(0, 7);
     if (_month.value == _current) _month.value = now;
     setState(() => _current = now);
-    _addDue();
+    widget.data.refresh(); // and then adds what is due
     _lookForShared();
   }
 
@@ -126,12 +156,14 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     widget.lock.removeListener(_openShared);
     WidgetsBinding.instance.removeObserver(this);
     _month.dispose();
+    _hidden.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Expense Tracker',
+    title: 'Rupolog',
+    scaffoldMessengerKey: widget.messenger,
     navigatorKey: _navigator,
     debugShowCheckedModeBanner: false,
     theme: appTheme(),
@@ -141,11 +173,15 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
       month: _month,
       device: widget.device,
       lock: widget.lock,
+      session: widget.session,
       child: LockGate(
         lock: widget.lock,
         device: widget.device,
         waiting: _waiting,
-        child: _Trouble(child: child!),
+        child: HideAmounts(
+          notifier: _hidden,
+          child: _Trouble(child: child!),
+        ),
       ),
     ),
     home: const Shell(),
@@ -160,11 +196,39 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   var _tab = 0;
-  void _go(int tab) => setState(() => _tab = tab);
+  var _pages = PageController();
+
+  /// Keeps the pages as they are when the window becomes wide or narrow.
+  final _keep = GlobalKey();
+
+  void _go(int tab) {
+    if (!_pages.hasClients) {
+      // Nothing to swipe yet; start on this page when there is.
+      _pages.dispose();
+      _pages = PageController(initialPage: tab);
+      setState(() => _tab = tab);
+    } else if (!MediaQuery.disableAnimationsOf(context) && !isWide(context)) {
+      _pages.animateToPage(tab, duration: const Duration(milliseconds: 340), curve: Curves.easeOutCubic);
+    } else {
+      _pages.jumpToPage(tab);
+    }
+  }
+
+  void _arrived(int tab) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _tab = tab);
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final data = Scope.of(context);
+    final data = Scope.of(context), wide = isWide(context);
+    void add() => data.loaded ? addEntry(context) : null;
     return PopScope(
       canPop: _tab == 0,
       onPopInvokedWithResult: (left, _) {
@@ -172,45 +236,130 @@ class _ShellState extends State<Shell> {
       },
       child: Scaffold(
         resizeToAvoidBottomInset: false,
-        body: Stack(
-          children: [
-            if (!data.loaded)
-              Backdrop(
-                child: Center(
-                  child: data.error == null
-                      ? const CircularProgressIndicator()
-                      : Padding(
-                          padding: const EdgeInsets.fromLTRB(32, 0, 32, dockSpace),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              const FieldWarning('Your records could not be loaded.'),
-                              const SizedBox(height: 16),
-                              PillButton(label: 'Try again', onTap: data.retry),
-                            ],
+        body: Backdrop(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (wide) SideBar(index: _tab, onTab: _go, onAdd: add),
+              Expanded(
+                child: Stack(
+                  key: _keep,
+                  children: [
+                    if (!data.loaded)
+                      Backdrop(
+                        child: Center(
+                          child: data.error == null
+                              ? const CircularProgressIndicator()
+                              : Padding(
+                                  padding: const EdgeInsets.fromLTRB(32, 0, 32, dockSpace),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      const FieldWarning('Your records could not be loaded.'),
+                                      const SizedBox(height: 16),
+                                      PillButton(label: 'Try again', onTap: data.retry),
+                                      const SizedBox(height: 10),
+                                      const _AccountButton(),
+                                    ],
+                                  ),
+                                ),
+                        ),
+                      )
+                    else if (!data.confirmed && data.txs.isEmpty && data.people.isEmpty && data.wishes.isEmpty && data.subscriptions.isEmpty)
+                      const Backdrop(
+                        child: Center(
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(32, 0, 32, dockSpace),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [EmptyNote('Waiting for the internet. Records saved to your account will appear here.'), _AccountButton()],
+                            ),
                           ),
                         ),
+                      )
+                    else
+                      PageView(
+                        controller: _pages,
+                        physics: wide ? const NeverScrollableScrollPhysics() : null,
+                        onPageChanged: _arrived,
+                        children: [
+                          HomeScreen(onSeeAll: () => _go(1)),
+                          const ActivityScreen(),
+                          const PeopleScreen(),
+                          const WishlistScreen(),
+                        ],
+                      ),
+                    if (data.loaded && !data.confirmed)
+                      Positioned(left: 24, right: 24, bottom: (wide ? 24 : 96) + MediaQuery.paddingOf(context).bottom, child: const _CopyOnly()),
+                    if (!wide)
+                      Positioned(
+                        left: 16,
+                        right: 16,
+                        bottom: 18 + MediaQuery.paddingOf(context).bottom,
+                        child: Dock(index: _tab, pages: _pages, onTab: _go, onAdd: add),
+                      ),
+                  ],
                 ),
-              )
-            else
-              switch (_tab) {
-                0 => HomeScreen(onSeeAll: () => _go(1)),
-                1 => const ActivityScreen(),
-                2 => const PeopleScreen(),
-                _ => const WishlistScreen(),
-              },
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 18 + MediaQuery.paddingOf(context).bottom,
-              child: Dock(index: _tab, onTab: _go, onAdd: () => data.loaded ? openEntry(context) : null),
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// Home's way to Account, for when Home cannot be shown.
+class _AccountButton extends StatelessWidget {
+  const _AccountButton();
+  @override
+  Widget build(BuildContext context) => PillButton(label: 'Account', kind: PillKind.plain, onTap: () => openPage<void>(context, const AccountScreen()));
+}
+
+/// Says that the account has not answered. Waits a little first, as it often
+/// takes a moment.
+class _CopyOnly extends StatefulWidget {
+  const _CopyOnly();
+  @override
+  State<_CopyOnly> createState() => _CopyOnlyState();
+}
+
+class _CopyOnlyState extends State<_CopyOnly> {
+  var _shown = false;
+  late final _wait = Timer(const Duration(seconds: 4), () => setState(() => _shown = true));
+
+  @override
+  void initState() {
+    super.initState();
+    _wait;
+  }
+
+  @override
+  void dispose() {
+    _wait.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => !_shown
+      ? const SizedBox()
+      : Center(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: mist,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: hairline),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              child: Semantics(
+                liveRegion: true,
+                child: Text('No internet. Showing only what is saved on this device.', textAlign: TextAlign.center, style: type(14, weight: 600)),
+              ),
+            ),
+          ),
+        );
 }
 
 /// Shows a failed save or load above whatever screen is open.
@@ -243,4 +392,4 @@ class _Trouble extends StatelessWidget {
 }
 
 /// Room under the last row so the dock never covers it.
-const dockSpace = 116.0;
+const dockSpace = 136.0;

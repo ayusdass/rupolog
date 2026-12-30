@@ -3,6 +3,8 @@ import 'package:expensetracker/store.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'harness.dart';
+
 void main() {
   late FakeFirebaseFirestore db;
   late AppData a;
@@ -112,6 +114,25 @@ void main() {
     expect(a.txs.single.id, 's_2026-12-30');
   });
 
+  test('due payments wait until the server has confirmed the records', () async {
+    final old = StaleData(db, 'A')..saveSubscription(const Subscription(id: 's', name: 'Rent', paise: 500, next: '2026-12-30', day: 30, category: 'Bills'));
+    addTearDown(old.dispose);
+    await pumpEventQueue();
+    expect((old.loaded, old.confirmed), (true, false));
+    expect(old.addDueSubscriptions('2026-12-31'), 0);
+    await pumpEventQueue();
+    expect(old.txs, isEmpty);
+    old.stale = false;
+    old.saveTxs([lunch]);
+    old.saveBudget(1);
+    old.savePerson(const Person(id: 'p', name: 'P'));
+    old.saveWish(const Wish(id: 'w', name: 'W', paise: 1));
+    old.saveSubscription(const Subscription(id: 's', name: 'Rent', paise: 501, next: '2026-12-30', day: 30, category: 'Bills'));
+    await pumpEventQueue();
+    expect(old.confirmed, isTrue);
+    expect(old.addDueSubscriptions('2026-12-31'), 1);
+  });
+
   test('an entry already added and edited is not overwritten', () async {
     a.saveSubscription(const Subscription(id: 's', name: 'Rent', paise: 500, next: '2026-12-30', day: 30, category: 'Bills'));
     a.saveTxs([const Tx(id: 's_2026-12-30', type: TxType.personal, paise: 450, date: '2026-12-30', category: 'Bills', createdAt: 1)]);
@@ -119,6 +140,38 @@ void main() {
     a.addDueSubscriptions('2026-12-31');
     await pumpEventQueue();
     expect((a.txs.single.paise, a.subscriptions.single.next), (450, '2027-01-30'));
+  });
+
+  test('an own profile picture is kept, can be removed, and a broken one is ignored', () async {
+    a.saveUpi('me@bank');
+    a.savePicture(dot);
+    await pumpEventQueue();
+    expect(a.picture, dot);
+    expect(a.upi, 'me@bank');
+    a.savePicture(null);
+    await pumpEventQueue();
+    expect(a.picture, isNull);
+    await db.doc('users/A/settings/main').set({'picture': '***'});
+    await pumpEventQueue();
+    expect((a.picture, a.error), (null, null));
+  });
+
+  test('erasing an account removes everything of it and nothing of others', () async {
+    final b = AppData(db, 'B')..saveTxs([lunch]);
+    a
+      ..saveTxs([for (var i = 0; i < 850; i++) Tx(id: 'x$i', type: TxType.personal, paise: 100, date: '2026-12-01', createdAt: i)])
+      ..savePerson(const Person(id: 'p', name: 'P'))
+      ..saveWish(const Wish(id: 'w', name: 'W', paise: 1))
+      ..saveSubscription(const Subscription(id: 's', name: 'S', paise: 1, next: '2027-01-01', day: 1, category: 'Bills'))
+      ..saveUpi('me@bank');
+    await pumpEventQueue();
+    await AppData.erase(db, 'A');
+    for (final kind in ['transactions', 'people', 'wishes', 'subscriptions', 'settings']) {
+      expect((await db.collection('users/A/$kind').get()).docs, isEmpty, reason: kind);
+    }
+    await pumpEventQueue();
+    expect(b.txs.single.id, lunch.id);
+    b.dispose();
   });
 
   test('the budget and UPI ID do not erase each other, and stay in one account', () async {

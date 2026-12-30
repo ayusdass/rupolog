@@ -24,7 +24,9 @@ Stage 5: real Google sign-in, sync and restore. Before one account can be used o
 
 Stage 6: motion polish, accessibility and real-phone checks, then a signed release APK for friends. Sign every release with the same key, kept outside the source code and backed up by the owner, because losing it means friends cannot update without reinstalling. Use Google's free limited distribution account (up to 50 authorized devices, no government ID), because Google is extending developer verification worldwide during 2027.
 
-Stage 7: iPhone, including the share extension, Face ID or Touch ID, and the iPhone acceptance checks. An iPhone app file (IPA) cannot be passed around like an APK, so sharing with friends needs the paid Apple Developer Program. Do not buy it; leave that decision to the owner.
+Stage 7, changed by the owner on 30 December 2026: a web version for iPhone and desktop instead of a separate iPhone app. One address, the same Google accounts and records, on Firebase's free hosting. It can be added to an iPhone's Home Screen and uses the wider screen on a desktop. App Lock, phone contacts and receipt sharing do not work in a browser, so they are hidden there. Decide with the owner who may sign in, and ask before putting anything online.
+
+Set aside, unless the owner asks for it again: a native iPhone app, including the share extension, Face ID or Touch ID, and the iPhone acceptance checks. An iPhone app file (IPA) cannot be passed around like an APK, so sharing with friends needs the paid Apple Developer Program. Do not buy it; leave that decision to the owner.
 
 ## 01 Keep the approved design
 

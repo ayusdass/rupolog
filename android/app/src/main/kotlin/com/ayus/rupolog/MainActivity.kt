@@ -1,12 +1,19 @@
-package dev.placeholder.expensetracker
+package com.ayus.rupolog
 
+import android.content.BroadcastReceiver
+import android.content.ClipData
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Parcelable
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -18,6 +25,25 @@ import kotlin.concurrent.thread
 // A FragmentActivity, because the system fingerprint prompt needs one.
 class MainActivity : FlutterFragmentActivity() {
     private val shared = mutableListOf<Intent>()
+    private var channel: MethodChannel? = null
+    private var leavingAt = -LEAVING_MS
+
+    /**
+     * Android says when home or recent apps is asked for. A screenshot also takes
+     * the focus for a moment, but without this, so it does not cover the records.
+     */
+    private val leaving = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val why = intent.getStringExtra("reason") ?: return
+            if (listOf("recent", "home", "gesture").none { it in why }) return
+            leavingAt = SystemClock.uptimeMillis()
+            if (!hasWindowFocus()) front(false)
+        }
+    }
+
+    private fun front(inFront: Boolean) {
+        channel?.invokeMethod("front", inFront)
+    }
     private val pictures get() = File(cacheDir, "shared")
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,11 +58,31 @@ class MainActivity : FlutterFragmentActivity() {
             keep(intent)
         }
         super.onCreate(savedInstanceState)
+        @Suppress("DEPRECATION")
+        ContextCompat.registerReceiver(this, leaving, IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS), ContextCompat.RECEIVER_EXPORTED)
+    }
+
+    override fun onDestroy() {
+        unregisterReceiver(leaving)
+        super.onDestroy()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) front(true) else if (SystemClock.uptimeMillis() - leavingAt < LEAVING_MS) front(false)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putParcelableArrayList(WAITING, ArrayList(shared))
+    }
+
+    /**
+     * Another app came in front, for example in split screen.
+     */
+    override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
+        super.onTopResumedActivityChanged(isTopResumedActivity)
+        front(isTopResumedActivity)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -55,7 +101,9 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "expensetracker/device").setMethodCallHandler { call, result ->
+        val device = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "expensetracker/device")
+        channel = device
+        device.setMethodCallHandler { call, result ->
             when (call.method) {
                 "hidePreview" -> {
                     hidePreview(call.arguments as Boolean)
@@ -67,6 +115,7 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 "hasShared" -> result.success(shared.isNotEmpty())
                 "takeShared" -> takeShared(result)
+                "shareApp" -> shareApp(result)
                 "leaveApp" -> {
                     moveTaskToBack(true)
                     result.success(null)
@@ -74,6 +123,25 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    /** Shares the installed app file itself, under a name people recognise. */
+    private fun shareApp(result: MethodChannel.Result) = thread {
+        val sent = try {
+            val copy = File(File(cacheDir, "apk").apply { mkdirs() }, "Rupolog.apk")
+            File(applicationInfo.sourceDir).copyTo(copy, overwrite = true)
+            val uri = FileProvider.getUriForFile(this, "$packageName.share", copy)
+            val send = Intent(Intent.ACTION_SEND)
+                .setType("application/vnd.android.package-archive")
+                .putExtra(Intent.EXTRA_STREAM, uri)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            send.clipData = ClipData.newRawUri("Rupolog", uri)
+            runOnUiThread { startActivity(Intent.createChooser(send, "Share Rupolog")) }
+            true
+        } catch (e: Exception) {
+            false
+        }
+        runOnUiThread { result.success(sent) }
     }
 
     private fun takeShared(result: MethodChannel.Result) {
@@ -128,5 +196,6 @@ class MainActivity : FlutterFragmentActivity() {
 
     private companion object {
         const val WAITING = "sharedWaiting"
+        const val LEAVING_MS = 4000L
     }
 }

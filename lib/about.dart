@@ -1,0 +1,124 @@
+/// The words of the help and about pages. Keep them true: change them together
+/// with what the app stores or does.
+library;
+
+/// The same as in pubspec.yaml; a test compares them.
+const appVersion = '1.3.0';
+const contactEmail = 'itsayusdas@gmail.com';
+const _changed = 'Last changed on 30 December 2026.';
+
+typedef Passage = ({String title, String text});
+
+const faqs = <Passage>[
+  (title: 'How do I add something?', text: 'Tap +, then choose Expense or Money received. Enter the amount, choose what it was, and tap Save.'),
+  (
+    title: 'What do Gave loan, Paid back, Took loan and Got back mean?',
+    text:
+        'Gave loan: you gave someone money, and they owe you.\n'
+        'Got back: they returned money they owed you.\n'
+        'Took loan: someone gave you money, and you owe them.\n'
+        'Paid back: you returned money you owed.\n'
+        'Personal is your own spending. Loans are never counted in it.',
+  ),
+  (title: 'Does Rupolog move any money?', text: 'No. It only keeps a record of what you enter. Pay in your usual payment app or in cash.'),
+  (
+    title: 'How do I add a payment from PhonePe, Paytm or Google Pay?',
+    text: 'Open the receipt or a screenshot of it, tap Share, and choose Rupolog. The form opens filled in. Check it, then tap Save.',
+  ),
+  (title: 'Why is the amount red?', text: 'The ₹ sign on the receipt was not clear, so a digit may be wrong. Choose the right amount before saving.'),
+  (title: 'How do I split a bill?', text: 'Tap +, then Expense, and enter the whole bill. Tap Split with friends, and choose who shared it and who paid.'),
+  (
+    title: 'How do I remind someone?',
+    text: 'Open the person in People and tap Remind. Rupolog writes a message and opens WhatsApp or SMS. Nothing is sent until you press Send there.',
+  ),
+  (
+    title: 'Does it work without internet?',
+    text: 'Yes. Only signing in needs it. What you add is saved on the phone and goes to your account when the internet is back. The web version needs internet to open.',
+  ),
+  (
+    title: 'I have a new phone. Are my records gone?',
+    text: 'No. Install or open Rupolog there and sign in with the same Google account. Your records come back.',
+  ),
+  (title: 'How do I lock the app?', text: 'Turn on App Lock in Account. It uses the fingerprint, face or screen lock of your phone.'),
+  (
+    title: 'How do I give Rupolog to a friend?',
+    text: 'Open Account and tap Share with friends. It sends the app file, which they open on an Android phone to install. Your records are not in it.',
+  ),
+  (
+    title: 'How do I delete my account?',
+    text: 'Open Account and tap Delete account at the bottom. Everything is erased for ever, so note down anything you still need first.',
+  ),
+];
+
+/// Questions about what a browser does not have.
+const phoneOnly = {
+  'How do I add a payment from PhonePe, Paytm or Google Pay?',
+  'Why is the amount red?',
+  'How do I lock the app?',
+  'How do I give Rupolog to a friend?',
+};
+
+const aboutText =
+    'Rupolog keeps your spending, and who owes whom, in one calm place.\n\n'
+    'It is a free app made by Ayus Das, for personal use and for friends. There are no ads.';
+
+const privacyIntro =
+    'In short: your records are yours. They are kept in your account so you can get them back, and they are not sold or used for ads. $_changed';
+const privacy = <Passage>[
+  (
+    title: 'What is saved',
+    text:
+        'From Google, when you sign in: your name, email address and profile picture.\n\n'
+        'What you enter: expenses, loans, notes, budget, subscriptions, wishlist, UPI ID, a profile picture if you choose one, and the names and phone numbers of people you add.',
+  ),
+  (title: 'Phone contacts', text: 'Rupolog sees only the one contact you pick. It cannot read the rest.'),
+  (
+    title: 'Receipts',
+    text:
+        'A receipt you share is read on your phone. The picture is not sent anywhere and is deleted after reading. '
+        'Only what you save is kept, with the payment’s number so the same receipt can be noticed twice.',
+  ),
+  (
+    title: 'Where it is kept',
+    text:
+        'On your phone or in the browser you use, and in Google’s Firebase service, in a database in Mumbai, India. '
+        'Google runs that service and handles technical details such as your internet address under its own privacy policy.',
+  ),
+  (
+    title: 'Who can see it',
+    text:
+        'Other people who use Rupolog cannot see your records. Ayus Das, who runs the app, could technically see them in the database, '
+        'and will look only if you ask for help or something is broken.',
+  ),
+  (title: 'What is not done', text: 'No ads, no selling of data, no tracking of how you use the app, and no reading of your messages or bank accounts.'),
+  (
+    title: 'Deleting your data',
+    text:
+        'You can delete any entry in the app. Signing out removes the copy on that phone or in that browser but keeps your account. '
+        'To delete everything, open Account and tap Delete account. Your records and your Rupolog account are then erased at once and cannot be brought back. '
+        'Your Google account itself is not touched.',
+  ),
+  (title: 'Changes', text: 'If this policy changes, the new one appears here with a new date.'),
+];
+
+const termsIntro = 'By using Rupolog you agree to these terms. $_changed';
+const terms = <Passage>[
+  (
+    title: 'What Rupolog is',
+    text: 'A free notebook for your own spending and loans. It is not a bank, a payment app or a money lender, and it does not give financial advice.',
+  ),
+  (
+    title: 'Your records',
+    text: 'You are responsible for what you enter. Check amounts, above all those read from a receipt. A record here does not prove that anyone paid or owes money.',
+  ),
+  (title: 'Other people', text: 'Add someone’s name and number only for your own records and reminders. Be fair and polite when you remind them.'),
+  (title: 'Your account', text: 'Keep your phone and Google account safe. Do not try to open anyone else’s records or harm the service.'),
+  (
+    title: 'No guarantee',
+    text:
+        'Rupolog is a personal project, given as it is. It can have mistakes, stop working for a while, or end one day. '
+        'As far as the law allows, its maker is not responsible for money or records lost by using it. Keep your own copy of anything important.',
+  ),
+  (title: 'Law', text: 'These terms follow the laws of India.'),
+  (title: 'Questions', text: 'Write to $contactEmail.'),
+];

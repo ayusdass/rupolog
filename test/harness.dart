@@ -1,12 +1,16 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:expensetracker/app.dart';
 import 'package:expensetracker/device.dart';
 import 'package:expensetracker/ledger.dart';
 import 'package:expensetracker/lock.dart';
 import 'package:expensetracker/look.dart';
+import 'package:expensetracker/session.dart';
 import 'package:expensetracker/receipt.dart';
 import 'package:expensetracker/store.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' show SnapshotMetadata;
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,7 +45,9 @@ Future<AppData> pumpApp(
   subscriptions.forEach(data.saveSubscription);
   addTearDown(data.dispose);
   final phone = device ?? FakeDevice();
-  await t.pumpWidget(ExpenseApp(data: data, today: today ?? () => sample.today, device: phone, lock: lock ?? AppLock(phone, const LockSetting())));
+  await t.pumpWidget(
+    ExpenseApp(session: testSession, data: data, today: today ?? () => sample.today, device: phone, lock: lock ?? AppLock(phone, const LockSetting())),
+  );
   await t.pumpAndSettle();
   return data;
 }
@@ -58,6 +64,17 @@ extension Steps on WidgetTester {
 
   Future<void> tapLabel(String label) => tapOn(find.bySemanticsLabel(label));
 
+  /// Taps Unlock if the app did not open by itself.
+  Future<void> unlock() async {
+    if (find.text('Unlock').evaluate().isNotEmpty) await tapOn('Unlock');
+  }
+
+  /// Presses + and says what to add.
+  Future<void> add([String what = 'Expense']) async {
+    await tapLabel('Add transaction');
+    await tapOn(what);
+  }
+
   Future<void> tab(String name) async {
     await tap(find.descendant(of: find.byType(Dock), matching: find.text(name)));
     await pumpAndSettle();
@@ -69,6 +86,62 @@ extension Steps on WidgetTester {
   }
 
   int balance(AppData d, String who) => balanceOf(d.txs, who);
+}
+
+/// A tiny real picture.
+final dot = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+
+const aarav = Account(uid: 'A', name: 'Aarav', email: 'aarav@example.com');
+const meera = Account(uid: 'B', name: 'Meera', email: 'meera@example.com');
+final testSession = Session(account: aarav, accounts: FakeAccounts(), signOut: () async {}, delete: () async {});
+
+/// Accounts that do what the test says.
+class FakeAccounts implements Accounts {
+  FakeAccounts([this.now]);
+  Account? now;
+  Account next = aarav;
+  var result = SignInResult.ok, sent = true, signOutFails = false;
+  final _changes = StreamController<Account?>.broadcast();
+
+  @override
+  Stream<Account?> get current async* {
+    yield now;
+    yield* _changes.stream;
+  }
+
+  @override
+  List<String> get testNames => const [];
+  @override
+  Future<SignInResult> signIn([String? testName]) async {
+    if (result == SignInResult.ok) _changes.add(now = next);
+    return result;
+  }
+
+  var confirmed = SignInResult.ok, deleteFails = false, deleted = 0;
+  @override
+  Future<SignInResult> confirm() async => confirmed;
+  @override
+  Future<void> delete() async {
+    if (deleteFails) throw Exception('no');
+    deleted++;
+    _changes.add(now = null);
+  }
+
+  @override
+  Future<bool> allSent() async => sent;
+  @override
+  Future<void> signOut() async {
+    if (signOutFails) throw Exception('no');
+    _changes.add(now = null);
+  }
+}
+
+/// Records the server has not confirmed yet.
+class StaleData extends AppData {
+  StaleData(super.db, super.uid);
+  var stale = true;
+  @override
+  bool fromCache(SnapshotMetadata m) => stale;
 }
 
 /// A phone that does what the test says and remembers what it was asked.
@@ -111,11 +184,37 @@ class FakeDevice implements Device {
     return true;
   }
 
+  /// Web links the app asked to open.
+  final links = <String>[];
+  var linkFails = false;
+  @override
+  Future<bool> openLink(String link) async {
+    if (!linkFails) links.add(link);
+    return !linkFails;
+  }
+
+  var shares = 0, shareFails = false;
+  @override
+  Future<bool> shareApp() async {
+    shares++;
+    return !shareFails;
+  }
+
   @override
   Future<AuthResult> authenticate(String reason) async {
     prompts++;
     whileAway?.call();
     return auth;
+  }
+
+  /// What the picture chooser returns. Null when the user backs out.
+  Uint8List? picked;
+  var pickFails = false;
+  @override
+  Future<Uint8List?> pickPicture() async {
+    whileAway?.call();
+    if (pickFails) throw Exception('unreadable');
+    return picked;
   }
 
   @override
@@ -128,12 +227,24 @@ class FakeDevice implements Device {
     return pictures.remove(path) ?? const [];
   }
 
+  /// Says whether another app has come in front, as recent apps does.
+  late void Function(bool front) front;
+  @override
+  void watchFront(void Function(bool front) changed) => front = changed;
+
   @override
   Future<void> hidePreview(bool hide) async => previewHidden = hide;
   @override
   Future<void> leaveApp() async => leftApp++;
   @override
   Future<void> openSecuritySettings() async => settingsOpened++;
+  @override
+  var inBrowser = false;
+  var amountsHidden = false;
+  @override
+  Future<bool> readHidden() async => amountsHidden;
+  @override
+  Future<void> writeHidden(bool hidden) async => amountsHidden = hidden;
   @override
   Future<LockSetting> readLock() async => saved ?? const LockSetting();
   @override

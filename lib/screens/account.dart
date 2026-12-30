@@ -1,9 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../about.dart';
 import '../app.dart';
 import '../device.dart';
 import '../look.dart';
 import '../reminder.dart';
+import 'about.dart';
+import 'common.dart';
+import 'delete_account.dart';
 
 const _delays = {0: 'Immediately', 1: 'After 1 minute', 5: 'After 5 minutes'};
 
@@ -12,36 +16,139 @@ class AccountScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final upi = Scope.of(context).upi, lock = Scope.lockOf(context);
+    final upi = Scope.of(context).upi, lock = Scope.lockOf(context), account = Scope.sessionOf(context).account;
+    final web = Scope.deviceOf(context).inBrowser;
     const arrow = AppIcon('right', size: 20, color: navy, stroke: 2);
     return ListenableBuilder(
       listenable: lock,
       builder: (context, _) => AppPage(
         title: 'Account',
+        bottom: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const _SignOut(),
+            const SizedBox(height: 6),
+            Pressable(
+              onTap: () => openPage(context, const DeleteAccountScreen()),
+              radius: 24,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Center(
+                  child: Text('Delete account', style: type(16, weight: 600, color: red)),
+                ),
+              ),
+            ),
+          ],
+        ),
         children: [
+          GlassCard(
+            child: Row(
+              children: [
+                Pressable(onTap: () => _changePicture(context), semanticLabel: 'Change profile picture', radius: 32, child: const MyAvatar(size: 64)),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(account.label, style: type(20, weight: 700)),
+                      if (account.name.isNotEmpty) Text(account.email, style: type(14.5, color: muted, height: 1.35)),
+                      const SizedBox(height: 6),
+                      const _Sent(),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
           const SectionTitle('Settings'),
           SolidList(
             children: [
               RowTile(leading: const AppIcon('upi'), title: 'My UPI ID', sub: upi.isEmpty ? 'Not set' : upi, end: arrow, onTap: () => editUpi(context)),
             ],
           ),
-          const SectionTitle('Privacy'),
+          if (!web) ...[
+            const SectionTitle('Privacy'),
+            SolidList(
+              children: [
+                SwitchRow(
+                  icon: 'lock',
+                  label: 'App Lock',
+                  sub: 'Uses your phone’s fingerprint, face or screen lock',
+                  on: lock.setting.on,
+                  onTap: () => _change(context, LockSetting(on: !lock.setting.on)),
+                ),
+                if (lock.setting.on)
+                  RowTile(
+                    leading: const AppIcon('hist'),
+                    title: 'Lock again',
+                    sub: _delays[lock.setting.minutes],
+                    end: arrow,
+                    onTap: () => _pickDelay(context),
+                  ),
+              ],
+            ),
+          ],
+          const SectionTitle('Help and support'),
           SolidList(
             children: [
-              SwitchRow(
-                icon: 'lock',
-                label: 'App Lock',
-                sub: 'Uses your phone’s fingerprint, face or screen lock',
-                on: lock.setting.on,
-                onTap: () => _change(context, LockSetting(on: !lock.setting.on)),
-              ),
-              if (lock.setting.on)
-                RowTile(leading: const AppIcon('hist'), title: 'Lock again', sub: _delays[lock.setting.minutes], end: arrow, onTap: () => _pickDelay(context)),
+              RowTile(leading: const AppIcon('help'), title: 'FAQs', sub: 'Common questions', end: arrow, onTap: () => openPage(context, const FaqScreen())),
+              RowTile(leading: const AppIcon('mail'), title: 'Contact us', sub: contactEmail, end: arrow, onTap: () => contactUs(context)),
+            ],
+          ),
+          const SectionTitle('About'),
+          SolidList(
+            children: [
+              if (!web)
+                RowTile(
+                  leading: const AppIcon('share'),
+                  title: 'Share with friends',
+                  sub: 'Sends the app file, for Android phones',
+                  end: arrow,
+                  onTap: () => _share(context),
+                ),
+              RowTile(leading: const AppIcon('info'), title: 'About Rupolog', end: arrow, onTap: () => openPage(context, const AboutScreen())),
+              RowTile(leading: const AppIcon('shield'), title: 'Privacy policy', end: arrow, onTap: () => openPage(context, const PrivacyScreen())),
+              RowTile(leading: const AppIcon('doc'), title: 'Terms and conditions', end: arrow, onTap: () => openPage(context, const TermsScreen())),
             ],
           ),
         ],
       ),
     );
+  }
+
+  static Future<void> _share(BuildContext context) async {
+    if (!await Scope.deviceOf(context).shareApp() && context.mounted) toast(context, 'The app file could not be shared. Please try again.');
+  }
+
+  static Future<void> _changePicture(BuildContext context) async {
+    final data = Scope.read(context), device = Scope.deviceOf(context), lock = Scope.lockOf(context);
+    final google = Scope.sessionOf(context).account.picture.isNotEmpty;
+    final choose = await showSheet<bool>(
+      context,
+      title: 'Profile picture',
+      text: 'Only you see it.',
+      children: (context, _) => [
+        const SizedBox(height: 10),
+        PillButton(label: 'Choose a picture', onTap: () => Navigator.pop(context, true)),
+        if (data.picture != null) ...[
+          const SizedBox(height: 10),
+          PillButton(label: google ? 'Use my Google picture' : 'Remove picture', kind: PillKind.plain, onTap: () => Navigator.pop(context, false)),
+        ],
+        const SizedBox(height: 10),
+        PillButton(label: 'Cancel', kind: PillKind.plain, onTap: () => Navigator.pop(context)),
+      ],
+    );
+    if (choose == false) data.savePicture(null);
+    if (choose != true) return;
+    try {
+      final picture = await lock.visit(device.pickPicture);
+      if (picture == null) return;
+      if (picture.length > 290000) throw const FormatException('too large');
+      data.savePicture(picture);
+    } catch (e) {
+      debugPrint('Choosing a picture failed: ${e.runtimeType}');
+      if (context.mounted) toast(context, 'That picture could not be used. Please try another.');
+    }
   }
 
   static Future<void> _pickDelay(BuildContext context) async {
@@ -81,6 +188,71 @@ class AccountScreen extends StatelessWidget {
         toast(context, 'That did not work. Please try again.');
     }
   }
+}
+
+/// Whether this phone's changes have reached the account.
+class _Sent extends StatefulWidget {
+  const _Sent();
+  @override
+  State<_Sent> createState() => _SentState();
+}
+
+class _SentState extends State<_Sent> {
+  Future<bool>? _sent;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Asks again whenever the records change, as they do when one is sent.
+    Scope.of(context);
+    _sent = Scope.sessionOf(context).accounts.allSent();
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+    future: _sent,
+    builder: (context, s) => Text(switch (s.data) {
+      null => 'Checking…',
+      true => 'Everything is saved to your account',
+      false => 'Some changes are waiting for the internet',
+    }, style: type(14.5, weight: 600, height: 1.35)),
+  );
+}
+
+class _SignOut extends StatefulWidget {
+  const _SignOut();
+  @override
+  State<_SignOut> createState() => _SignOutState();
+}
+
+class _SignOutState extends State<_SignOut> {
+  var _busy = false;
+
+  Future<void> _ask() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final session = Scope.sessionOf(context), web = Scope.deviceOf(context).inBrowser, sent = await session.accounts.allSent();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    final yes = await (sent
+        ? confirm(
+            context,
+            title: 'Sign out?',
+            text: 'Your records stay in your account. The copy ${web ? 'in this browser' : 'on this phone'} is removed.',
+            yes: 'Sign out',
+          )
+        : confirm(
+            context,
+            title: 'Some changes are not in your account yet',
+            text: 'Connect to the internet and wait a moment, so nothing is lost.',
+            yes: 'Sign out and lose them',
+            no: 'Stay signed in',
+          ));
+    if (yes) await session.signOut();
+  }
+
+  @override
+  Widget build(BuildContext context) => PillButton(label: _busy ? 'Checking…' : 'Sign out', kind: PillKind.glass, big: true, onTap: _ask);
 }
 
 /// Sets or removes the UPI ID that goes into reminders. Returns the new one.

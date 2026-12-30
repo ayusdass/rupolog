@@ -1,8 +1,35 @@
-# Expense Tracker
+# Rupolog
 
-A personal expense and lending tracker for Android, with iPhone to follow. It is being built in stages; see [the brief](Product-Brief-v2.md), the plans in `docs/superpowers/plans/` and the checks in `docs/`. The approved clickable demo is `demo/index.html`.
+Your spending, and who owes whom, in one calm place. An expense and lending tracker for Android, iPhone and desktop, made in India for rupees and UPI.
 
-**Where it stands:** stage 4, with receipts shared from other apps. The app works with test data on a virtual phone. It has no real account service yet, so do not enter real records.
+**Try it: https://rupolog-eb04e.web.app** (sign in with Google; each person sees only their own records)
+
+<p>
+  <img src="docs/pictures/home.png" width="24%" alt="Home: monthly spending, what to receive and to pay, and recent transactions">
+  <img src="docs/pictures/activity.png" width="24%" alt="Activity: every transaction by month, with search">
+  <img src="docs/pictures/people.png" width="24%" alt="People: who owes you and whom you owe">
+</p>
+
+![The same app on a desktop, with a side bar and two columns](docs/pictures/desktop.png)
+
+The names and amounts in the pictures are made up.
+
+## What it does
+
+- **Spending:** categories, a monthly budget, subscriptions that add themselves, and a comparison with the same days of last month.
+- **Loans:** who owes you and whom you owe, repayments, and bills split with friends.
+- **Reminders:** writes a polite message with your UPI ID and opens WhatsApp or SMS. You press Send yourself.
+- **Receipts (Android):** share a PhonePe, Paytm or other UPI screenshot to the app and the form fills itself in. The picture is read on the phone and never uploaded.
+- **Privacy:** fingerprint App Lock (Android), a button that hides every amount, and account deletion that removes everything.
+- **Works offline (Android):** changes are sent when the internet is back.
+
+It keeps records only. It never moves money.
+
+## How it is made
+
+Flutter, with Google sign-in and Cloud Firestore on Firebase's free plan. [The brief](Product-Brief-v2.md) says what was asked for, `docs/superpowers/plans/` holds the plans, and `docs/` holds what was checked at each stage and what was not. The first clickable mock-up is `demo/index.html`. Built with [Claude Code](https://claude.com/claude-code).
+
+To run your own copy, make your own Firebase project ([steps](docs/set-up-firebase.md)) and put its settings in `lib/main.dart`.
 
 ## What you need
 
@@ -27,11 +54,41 @@ PATH="$JAVA_HOME/bin:$PATH" firebase emulators:start --only auth,firestore --pro
 flutter run
 ```
 
-A physical phone cannot reach the test database yet. Real sign-in comes in stage 5 and the APK for friends in stage 6.
+A physical phone cannot reach the test database. To try the real accounts:
 
-## Run it on iPhone
+```bash
+flutter run --dart-define=TEST_DATABASE=false
+```
 
-The iPhone version is stage 7. The `ios` folder exists but has not been built or tested.
+The APK for friends comes in stage 6.
+
+## The web version, for iPhone and computers
+
+The same app as a web page. App Lock, phone contacts, receipts from other apps and sharing the app file are left out there. To try it with the made-up accounts, build it and start the local server, then open http://localhost:5055:
+
+```bash
+flutter build web --no-web-resources-cdn --dart-define=TEST_DATABASE=true
+```
+
+```bash
+firebase emulators:start --only auth,firestore,hosting --project demo-expense
+```
+
+It is online at https://rupolog-eb04e.web.app since 30 December 2026, on the free plan. Ask the owner before publishing again. To publish, sign in with `firebase login`, build without the test database, and deploy:
+
+```bash
+flutter build web --no-web-resources-cdn
+```
+
+```bash
+firebase deploy --only hosting --project rupolog-eb04e
+```
+
+The `ios` folder is not used.
+
+## Who may use it
+
+Anyone with a Google account, on the web and on Android, as the owner chose on 30 December 2026. Each person sees only their own records. The free plan's daily limits are shared by everyone.
 
 ## Tests
 
@@ -57,15 +114,22 @@ firebase emulators:exec --only firestore --project demo-expense "npm --prefix te
 |---|---|
 | `lib/money.dart` | Reads and shows rupees, and does the calculator sums |
 | `lib/ledger.dart` | Every lending and spending rule |
+| `lib/session.dart`, `lib/root.dart` | Signing in and out |
 | `lib/store.dart` | Saves and loads one account's records |
 | `lib/look.dart` | The approved design |
 | `lib/reminder.dart` | Reminder wording, UPI IDs and phone numbers |
 | `lib/lock.dart` | App Lock |
 | `lib/device.dart` | Everything asked of the phone: contacts, other apps, fingerprint |
+| `lib/browser.dart`, `lib/page_web.dart`, `web/` | The same for a browser, and its page |
 | `lib/screens/` | The screens |
 | `firestore.rules` | Stops one account from reading another's records |
 
 ## Settings that will change
 
-- The app ID `dev.placeholder.expensetracker` is in `android/app/build.gradle.kts`, `ios/Runner.xcodeproj` and the Kotlin folder name. Choose the real one before stage 5; it is hard to change later.
-- The Firebase values in `lib/main.dart` are placeholders for the local emulators, not secrets.
+- The app ID is `com.ayus.rupolog`. It cannot change without everyone installing a new app.
+- The Firebase values in `lib/main.dart` identify the project and are not secret. `firestore.rules` protects the records; publish it in the Firebase console after any change.
+- Google sign-in accepts only apps signed with a key whose SHA-1 is in the Firebase project. The key for friends' builds must be added before sharing the APK.
+
+## Licence
+
+No licence has been chosen, so all rights are reserved. The fonts Inter and Dancing Script are under the SIL Open Font License, in `assets/fonts/OFL.txt`.

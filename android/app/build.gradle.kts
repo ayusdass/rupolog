@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.placeholder.expensetracker"
+    namespace = "com.ayus.rupolog"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,8 +15,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "dev.placeholder.expensetracker"
+        applicationId = "com.ayus.rupolog"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -27,6 +26,11 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    // Packs the native parts tighter, so the file is easier to send to friends.
+    packaging {
+        jniLibs.useLegacyPackaging = true
     }
 
     buildTypes {

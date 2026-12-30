@@ -15,7 +15,7 @@ void main() {
 
   Future<void> open(WidgetTester t, {String? from}) async {
     await pumpApp(t);
-    await t.tapLabel('Add transaction');
+    await t.add();
     if (from != null) await t.fill('Amount in rupees', from);
     await t.tapLabel('Open calculator');
   }

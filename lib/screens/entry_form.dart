@@ -16,6 +16,42 @@ import 'transaction.dart';
 Future<bool?> openEntry(BuildContext context, {Tx? existing, TxType? type, String? personId, int? paise, String? note, String? category, String? wishId}) =>
     openPage<bool>(context, EntryForm(existing: existing, type: type, personId: personId, paise: paise, note: note, category: category, wishId: wishId));
 
+/// Asks which way the money went, then opens the form. The switch in the
+/// form's title is easy to miss.
+Future<void> addEntry(BuildContext context, {String? personId}) async {
+  final incoming = await showSheet<bool>(
+    context,
+    title: 'What are you adding?',
+    children: (context, _) => [
+      const SizedBox(height: 14),
+      IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: GlassTile(icon: 'up', label: 'Expense', sub: 'Money going out', onTap: () => Navigator.pop(context, false)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: GlassTile(icon: 'down', label: 'Money received', sub: 'Money coming in', onTap: () => Navigator.pop(context, true)),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
+      PillButton(label: 'Cancel', kind: PillKind.plain, onTap: () => Navigator.pop(context)),
+    ],
+  );
+  if (incoming == null || !context.mounted) return;
+  final owed = personId != null && balanceOf(Scope.read(context).txs, personId) > 0;
+  final type = incoming
+      ? (owed ? TxType.repaymentReceived : TxType.borrowed)
+      : personId == null
+      ? TxType.personal
+      : TxType.lent;
+  await openEntry(context, type: type, personId: personId);
+}
+
 class EntryForm extends StatefulWidget {
   const EntryForm({super.key, this.existing, this.type, this.personId, this.paise, this.note, this.category, this.wishId, this.receipt});
   final Tx? existing;
@@ -248,6 +284,7 @@ class _EntryFormState extends State<EntryForm> {
         ? 'Saved as two entries'
         : 'Saved';
     data.saveTxs(entries, removeWishId: widget.wishId);
+    HapticFeedback.lightImpact();
     toast(context, [saved, ?alert].join('. '));
     Navigator.pop(context);
     return true;
@@ -268,9 +305,9 @@ class _EntryFormState extends State<EntryForm> {
       context,
       title: 'That is $extra too much',
       text: room == 0
-          ? '${received ? '$name does not owe you anything.' : 'You do not owe $name anything.'} You can save it as $excess instead.'
-          : '${received ? '$name owes you' : 'You owe $name'} ${rupees(room)}. Splitting saves ${_type.label} ${rupees(room)}, and $excess $extra.',
-      yes: room == 0 ? 'Save it as $excess' : 'Split it into two entries',
+          ? '${received ? '$name does not owe you anything.' : 'You do not owe $name anything.'} You can save it as “$excess” instead.'
+          : '${received ? '$name owes you' : 'You owe $name'} ${rupees(room)}. Splitting saves “${_type.label}” ${rupees(room)} and “$excess” $extra.',
+      yes: room == 0 ? 'Save it as “$excess”' : 'Split it into two entries',
       no: 'Correct the amount',
     );
   }
@@ -480,7 +517,7 @@ class _EntryFormState extends State<EntryForm> {
                       ? _standingNow(data.txs, person.id)
                       : _receipt?.party.isNotEmpty ?? false
                       ? 'The receipt says ${_receipt!.party}'
-                      : 'Needed for lending and borrowing',
+                      : 'Needed for loans',
                   end: const AppIcon('right', size: 20, color: navy, stroke: 2),
                   onTap: _pickPerson,
                 ),

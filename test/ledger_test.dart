@@ -216,7 +216,7 @@ void main() {
       List<String> find(String q) => [for (final t in search(l, q, nameOf: (_) => 'Rahul', today: '2026-12-29')) t.id];
       expect(find(' '), ['book', 'back', 'loan']);
       expect(find('RAHUL'), ['back', 'loan']);
-      expect(find('repayment rahul'), ['back']);
+      expect(find('got rahul'), ['back']);
       for (final q in ['₹2,450', '2,450', '2450', '₹2450', '26 dec', 'gifts', '<3', 'nook dec']) {
         expect(find(q), ['book'], reason: q);
       }
@@ -292,5 +292,25 @@ void main() {
     ]) {
       expect((t.imported, t.reference), (true, '482190'), reason: t.id);
     }
+  });
+
+  test('compares a month with the same days of the month before', () {
+    Tx spent(String date, int rupees) => tx(TxType.personal, rupees, date);
+    int? change(List<Tx> l, String month, [String today = '2026-12-10']) => spendingTrend(l, month, today: today);
+    // Half way through December only the same days of November count.
+    expect(change([spent('2026-11-05', 1000), spent('2026-11-25', 5000), spent('2026-12-03', 880)], '2026-12'), -12);
+    expect(change([spent('2026-11-10', 1000), spent('2026-12-10', 1500)], '2026-12'), 50);
+    // A finished month is compared as a whole.
+    expect(change([spent('2026-10-31', 1000), spent('2026-11-30', 1000)], '2026-11'), 0);
+    // The end of a longer month takes in all of the shorter one before.
+    expect(change([spent('2027-02-28', 100), spent('2027-03-30', 200)], '2027-03', '2027-03-30'), 100);
+    expect(change([spent('2026-12-31', 100), spent('2027-01-31', 50)], '2027-01', '2027-02-01'), -50);
+    // Nothing to compare with.
+    expect(change([spent('2026-12-03', 880)], '2026-12'), null);
+    expect(change([spent('2026-11-25', 5000), spent('2026-12-03', 880)], '2026-12'), null, reason: 'nothing yet by this day');
+    expect(change([], '2026-12'), null);
+    expect(change([spent('2026-12-01', 500)], '2027-01', '2027-01-02'), null, reason: 'nothing spent yet');
+    // Loans are not spending.
+    expect(change([tx(TxType.lent, 1000, '2026-11-01', who: 'r'), spent('2026-12-03', 880)], '2026-12'), null);
   });
 }

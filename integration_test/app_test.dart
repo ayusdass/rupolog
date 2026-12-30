@@ -1,9 +1,12 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:expensetracker/app.dart';
 import 'package:expensetracker/device.dart';
 import 'package:expensetracker/ledger.dart';
 import 'package:expensetracker/lock.dart';
 import 'package:expensetracker/look.dart';
 import 'package:expensetracker/main.dart' as app;
+import 'package:expensetracker/root.dart';
+import 'package:expensetracker/session.dart';
 import 'package:expensetracker/store.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,7 +19,11 @@ void main() {
 
   testWidgets('lend, repay, edit, buy and reopen', (t) async {
     final device = PhoneDevice();
-    var data = await app.connect();
+    final accounts = await app.connect();
+    if (await accounts.current.first == null) await accounts.signIn('Aarav');
+    final account = (await accounts.current.first)!;
+    final session = Session(account: account, accounts: accounts, signOut: () async {}, delete: () async {});
+    var data = app.openData(account);
     Future<void> settle() => t.pumpAndSettle(const Duration(milliseconds: 50), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 20));
     Future<void> tapOn(Finder f) async {
       if (f.hitTestable().evaluate().isEmpty) {
@@ -45,7 +52,9 @@ void main() {
 
     Future<void> tab(String name) => tapOn(find.descendant(of: find.byType(Dock), matching: find.text(name)));
     Future<void> start(AppData data) async {
-      await t.pumpWidget(ExpenseApp(key: UniqueKey(), data: data, today: () => '2026-12-29', device: device, lock: AppLock(device, const LockSetting())));
+      await t.pumpWidget(
+        ExpenseApp(key: UniqueKey(), session: session, data: data, today: () => '2026-12-29', device: device, lock: AppLock(device, const LockSetting())),
+      );
       for (var i = 0; i < 100 && !data.loaded; i++) {
         await t.pump(const Duration(milliseconds: 100));
       }
@@ -79,10 +88,7 @@ void main() {
 
     Future<void> add(String who, TxType type, String amount) async {
       await tapOn(label('Add transaction'));
-      if (type.incoming) {
-        await tapOn(find.text('Add expense'));
-        await tapOn(find.text('Money received'));
-      }
+      await tapOn(find.text(type.incoming ? 'Money received' : 'Expense'));
       await fill('Amount in rupees', amount);
       await tapOn(find.text(type.label));
       await tapOn(find.text('Choose person'));
@@ -98,7 +104,7 @@ void main() {
 
     await tab('People');
     await tapOn(find.text('Rahul'));
-    await tapOn(find.text('Money lent'));
+    await tapOn(find.text('Gave loan'));
     await tapOn(find.text('Edit'));
     await fill('Amount in rupees', '1200');
     await tapOn(find.text('Save'));
@@ -116,6 +122,7 @@ void main() {
 
     await tab('Home');
     await tapOn(label('Add transaction'));
+    await tapOn(find.text('Expense'));
     await fill('Paid to', 'Fresh Mart');
     await tapOn(label('Open calculator'));
     for (final k in '120+45.50+80'.split('')) {
@@ -131,8 +138,9 @@ void main() {
 
     // Stage 2: a budget, a bill split with Kabir, and a subscription that is overdue.
     data.saveBudget(100000);
-    await shows('₹754.50 left of ₹1,000');
+    await shows('₹754.50 remaining');
     await tapOn(label('Add transaction'));
+    await tapOn(find.text('Expense'));
     await fill('Amount in rupees', '1000.01');
     await tapOn(find.text('Split with friends'));
     await tapOn(find.text('Kabir'));
@@ -140,7 +148,7 @@ void main() {
     await tapOn(find.text('Save expense'));
     await until(() => data.txs.length == 8, 'both halves of the split');
     expect(balanceOf(data.txs, 'kabir'), 140000);
-    await shows('₹254.49 left of ₹1,000');
+    await shows('₹254.49 remaining');
     data.saveSubscription(const Subscription(id: 'rent', name: 'Rent', paise: 50000, next: '2026-11-29', day: 29, category: 'Bills'));
     await until(() => data.txs.length == 10, 'two overdue payments');
     expect(data.subscriptions.single.next, '2027-01-29');
@@ -153,7 +161,7 @@ void main() {
     final before = {for (final x in data.txs) x.id: x.paise};
     await t.pumpWidget(const SizedBox());
     data.dispose();
-    data = await app.connect();
+    data = app.openData(account);
     await start(data);
     expect({for (final x in data.txs) x.id: x.paise}, before);
     await shows('+₹2,200');
@@ -161,4 +169,108 @@ void main() {
     await t.pumpWidget(const SizedBox());
     data.dispose();
   }, timeout: const Timeout(Duration(minutes: 3)));
+
+  testWidgets('two accounts, signing out, restoring and working offline', (t) async {
+    final accounts = await app.connect(), device = PhoneDevice();
+    await accounts.signOut();
+    final shop = 'Shop ${DateTime.now().millisecondsSinceEpoch}', offline = '$shop offline';
+    Future<void> until(Finder f, {bool gone = false}) async {
+      for (var i = 0; i < 150 && f.evaluate().isEmpty != gone; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(f, gone ? findsNothing : findsWidgets);
+      await t.pump(const Duration(milliseconds: 600));
+    }
+
+    Future<void> tap(Finder f) async {
+      await until(f);
+      await t.ensureVisible(f.last);
+      await t.pump(const Duration(milliseconds: 300));
+      await t.tap(f.hitTestable().last);
+      await t.pump(const Duration(milliseconds: 600));
+    }
+
+    Finder label(String s) => find.bySemanticsLabel(RegExp('^${RegExp.escape(s)}'));
+    Future<void> buy(String name) async {
+      await tap(label('Add transaction'));
+      await tap(find.text('Expense'));
+      await until(find.text('Save expense'));
+      await t.enterText(label('Paid to').last, name);
+      await t.enterText(label('Amount in rupees').last, '50');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tap(find.text('Save expense'));
+      await until(find.text(name));
+    }
+
+    Future<void> signIn(String name) async {
+      await tap(find.text('Continue as $name (test)'));
+      await until(find.text('Overview'));
+    }
+
+    Future<void> signOut() async {
+      await tap(label('Account and settings'));
+      await until(find.text('Everything is saved to your account'));
+      await tap(find.text('Sign out'));
+      await until(find.text('Sign out?'));
+      await tap(find.text('Sign out'));
+      await until(find.text('Continue as Meera (test)'));
+    }
+
+    await t.pumpWidget(Root(accounts: accounts, open: app.openData, today: () => '2026-12-30', device: device, lock: AppLock(device, const LockSetting())));
+    await signIn('Meera');
+    final meera = (await accounts.current.first)!;
+    await buy(shop);
+
+    // Nothing of Meera's is left on the phone, or shown to Aarav.
+    await signOut();
+    expect(await accounts.current.first, isNull);
+    final copy = await FirebaseFirestore.instance.collection('users/${meera.uid}/transactions').get(const GetOptions(source: Source.cache));
+    expect(copy.docs, isEmpty);
+    await signIn('Aarav');
+    await until(find.text(shop), gone: true);
+    await signOut();
+
+    // Signing in again brings it back from the account.
+    await signIn('Meera');
+    await until(find.text(shop));
+
+    // Offline: saved here, said to be waiting, and sent once afterwards.
+    await FirebaseFirestore.instance.disableNetwork();
+    await buy(offline);
+    await tap(label('Account and settings'));
+    await until(find.text('Some changes are waiting for the internet'));
+    await tap(find.text('Sign out'));
+    await until(find.text('Some changes are not in your account yet'));
+    await tap(find.text('Stay signed in'));
+    await FirebaseFirestore.instance.enableNetwork();
+    await until(find.text('Everything is saved to your account'));
+    await tap(label('Back'));
+    await signOut();
+    await signIn('Meera');
+    await until(find.text(offline));
+    final saved = await FirebaseFirestore.instance
+        .collection('users/${meera.uid}/transactions')
+        .where('merchant', isEqualTo: offline)
+        .get(const GetOptions(source: Source.server));
+    expect(saved.docs, hasLength(1));
+
+    // Deleting the account leaves nothing on the server, and Aarav's stays.
+    await tap(label('Account and settings'));
+    await tap(find.text('Delete account'));
+    await until(find.text('This cannot be undone'));
+    await t.enterText(label('Type DELETE').last, 'DELETE');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tap(find.text('Delete my account'));
+    await tap(find.text('Delete everything for ever'));
+    await until(find.text('Continue as Meera (test)'));
+    expect(await accounts.current.first, isNull);
+    await signIn('Meera');
+    final again = (await accounts.current.first)!;
+    expect(again.uid, isNot(meera.uid), reason: 'a new, empty account');
+    await until(find.textContaining('No transactions yet'));
+    await signOut();
+    await signIn('Aarav');
+    await until(find.text('See all'));
+    await t.pumpWidget(const SizedBox());
+  }, timeout: const Timeout(Duration(minutes: 5)));
 }

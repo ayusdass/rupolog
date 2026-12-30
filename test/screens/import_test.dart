@@ -141,7 +141,7 @@ void main() {
     final d = await pumpApp(t, device: phone);
     await share(t, 'Received from rahul\n₹200\n22 Dec 2026\nRef 610044');
     expect(find.text('Add money received'), findsOneWidget);
-    expect(chosen(t, 'Repayment received'), isTrue);
+    expect(chosen(t, 'Got back'), isTrue);
     await t.tapOn('Save');
     expect(t.balance(d, 'rahul'), 40000);
   });
@@ -151,7 +151,7 @@ void main() {
     await share(t, 'Paid to Rahul\n₹300\n22 Dec 2026');
     expect(
       [
-        for (final s in ['Personal expense', 'Money lent', 'Loan repayment']) chosen(t, s),
+        for (final s in ['Personal', 'Gave loan', 'Paid back']) chosen(t, s),
       ],
       [false, false, false],
     );
@@ -159,7 +159,7 @@ void main() {
     await t.tapOn('Save');
     expect(find.text('Choose a payment type.'), findsOneWidget);
     expect(d.txs.length, before);
-    await t.tapOn('Money lent');
+    await t.tapOn('Gave loan');
     await t.tapOn('Save');
     expect(t.balance(d, 'rahul'), 90000);
   });
@@ -168,7 +168,7 @@ void main() {
     final d = await pumpApp(t, device: phone), before = d.txs.length;
     await share(t, 'Received from Tara Rao\n₹200\n22 Dec 2026');
     expect(field(t, 'Received from'), 'Tara Rao');
-    await t.tapOn('Money borrowed');
+    await t.tapOn('Took loan');
     expect(find.text('The receipt says Tara Rao'), findsOneWidget);
     await t.tapOn('Save');
     expect(find.text('Choose a person.'), findsOneWidget);
@@ -187,8 +187,8 @@ void main() {
     );
     for (final name in ['Rahul', 'Vikram']) {
       await share(t, 'Paid to $name\n₹300\n22 Dec 2026');
-      expect(chosen(t, 'Personal expense'), isTrue, reason: name);
-      await t.tapOn('Money lent');
+      expect(chosen(t, 'Personal'), isTrue, reason: name);
+      await t.tapOn('Gave loan');
       expect(find.text('Choose person'), findsOneWidget, reason: name);
       await t.tapLabel('Back');
       await t.tapOn('Leave');
@@ -245,7 +245,7 @@ void main() {
 
   testWidgets('a form being filled in is still there afterwards', (t) async {
     await pumpApp(t, device: phone);
-    await t.tapLabel('Add transaction');
+    await t.add();
     await t.fill('Amount in rupees', '321');
     await share(t, mart);
     expect(field(t, 'Amount in rupees'), '600');
@@ -257,11 +257,11 @@ void main() {
   testWidgets('while locked it waits, shows no details, and then opens', (t) async {
     phone.shared.add((text: mart, picture: null));
     final lock = AppLock(phone, const LockSetting(on: true));
+    phone.auth = AuthResult.cancelled;
     await pumpApp(t, device: phone, lock: lock);
     expect(find.text('A shared payment is waiting. Unlock to see it.'), findsOneWidget);
     expect(find.textContaining('Fresh Mart', skipOffstage: false), findsNothing);
     expect(phone.shared, hasLength(1), reason: 'left with the phone, which keeps it if the app is stopped');
-    phone.auth = AuthResult.cancelled;
     await t.tapOn('Unlock');
     expect(find.text('Locked'), findsOneWidget);
     phone.auth = AuthResult.ok;
@@ -269,8 +269,10 @@ void main() {
     expect(find.text('Imported from receipt'), findsOneWidget);
     expect(field(t, 'Paid to'), 'Fresh Mart');
     // Shared again: the app was left, so it locks first.
+    phone.auth = AuthResult.cancelled;
     await share(t, cafe);
     expect(find.text('A shared payment is waiting. Unlock to see it.'), findsOneWidget);
+    phone.auth = AuthResult.ok;
     await t.tapOn('Unlock');
     expect(field(t, 'Paid to'), 'New Cafe');
   });

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
@@ -25,24 +26,38 @@ class AppData extends ChangeNotifier {
       final main = docs.where((d) => d.id == 'main').firstOrNull?.data();
       _budget = main?['budget'] as int? ?? 0;
       _upi = main?['upi'] as String? ?? '';
+      try {
+        final p = main?['picture'] as String? ?? '';
+        _picture = p.isEmpty ? null : base64Decode(p);
+      } on FormatException {
+        _picture = null;
+      }
     });
   }
 
-  /// Hides the error and listens again: Firestore stops a listener after an error.
-  void retry() {
+  /// Listens again, so that [confirmed] waits for the server's word. While the
+  /// app was away, what it has may have become old without it being told.
+  void refresh() {
     for (final s in _subs) {
       s.cancel();
     }
     _subs.clear();
-    _error = null;
+    _stale.addAll(_kinds);
     _connect();
+  }
+
+  /// Hides the error and listens again: Firestore stops a listener after an error.
+  void retry() {
+    _error = null;
+    refresh();
     notifyListeners();
   }
 
   final FirebaseFirestore _db;
   final DocumentReference<_Json> _home;
   final _subs = <StreamSubscription<Object?>>[];
-  final _seen = <String>{};
+  static const _kinds = {'transactions', 'people', 'wishes', 'subscriptions', 'settings'};
+  final _seen = <String>{}, _stale = {..._kinds};
 
   List<Tx>? _txs;
   List<Person>? _people;
@@ -50,6 +65,7 @@ class AppData extends ChangeNotifier {
   List<Subscription>? _subscriptions;
   var _budget = 0;
   var _upi = '';
+  Uint8List? _picture;
   Object? _error;
 
   List<Tx> get txs => _txs ?? const [];
@@ -62,7 +78,14 @@ class AppData extends ChangeNotifier {
 
   /// The user's own UPI ID for reminders, or empty.
   String get upi => _upi;
-  bool get loaded => _seen.length == 5;
+
+  /// The profile picture the user chose instead of Google's, or null.
+  Uint8List? get picture => _picture;
+  bool get loaded => _seen.length == _kinds.length;
+
+  /// Whether the records are up to date with the account, not just this
+  /// phone's copy, which may be old or missing.
+  bool get confirmed => loaded && _stale.isEmpty;
   Object? get error => _error;
 
   Person? person(String? id) => people.where((p) => p.id == id).firstOrNull;
@@ -80,17 +103,21 @@ class AppData extends ChangeNotifier {
 
   void deleteTx(String id) => _watch(_doc('transactions', id).delete());
   void savePerson(Person p) => _watch(_doc('people', p.id).set({'name': p.name, 'phone': p.phone, 'archived': p.archived}));
-  void saveWish(Wish w) => _watch(_doc('wishes', w.id).set({'name': w.name, 'paise': w.paise}));
+  void saveWish(Wish w) => _watch(_doc('wishes', w.id).set({'name': w.name, 'paise': w.paise, 'link': w.link}));
   void deleteWish(String id) => _watch(_doc('wishes', id).delete());
 
   void saveBudget(int paise) => _saveSetting('budget', paise);
+  void savePicture(Uint8List? picture) => _saveSetting('picture', picture == null ? '' : base64Encode(picture));
   void saveUpi(String upi) => _saveSetting('upi', upi);
   void _saveSetting(String name, Object value) => _watch(_doc('settings', 'main').set({name: value}, SetOptions(merge: true)));
   void saveSubscription(Subscription s) => _watch(_doc('subscriptions', s.id).set(_subscriptionJson(s)));
   void deleteSubscription(String id) => _watch(_doc('subscriptions', id).delete());
 
-  /// Records every subscription payment due by [today]. Returns how many.
+  /// Records every subscription payment due by [today]. Returns how many. Old
+  /// records could bring back one deleted on another phone, so it waits until
+  /// they are [confirmed].
   int addDueSubscriptions(String today) {
+    if (!confirmed) return 0;
     final batch = _db.batch();
     var added = 0;
     for (final s in subscriptions) {
@@ -107,21 +134,42 @@ class AppData extends ChangeNotifier {
     return added;
   }
 
+  /// Deletes everything an account has saved. Asks the server until nothing is
+  /// left, so it needs the internet.
+  static Future<void> erase(FirebaseFirestore db, String uid) async {
+    for (final kind in _kinds) {
+      final all = db.collection('users').doc(uid).collection(kind);
+      while (true) {
+        final some = await all.limit(400).get(const GetOptions(source: Source.server));
+        if (some.docs.isEmpty) break;
+        final batch = db.batch();
+        for (final d in some.docs) {
+          batch.delete(d.reference);
+        }
+        await batch.commit();
+      }
+    }
+  }
+
   DocumentReference<_Json> _doc(String kind, String id) => _home.collection(kind).doc(id);
 
   void _listen(String kind, void Function(List<QueryDocumentSnapshot<_Json>>) read) {
     _subs.add(
-      _home.collection(kind).snapshots().listen((s) {
+      _home.collection(kind).snapshots(includeMetadataChanges: true).listen((s) {
         try {
           read(s.docs);
         } catch (e) {
           return _fail(e); // an unreadable record must not pass for missing ones
         }
         _seen.add(kind);
+        fromCache(s.metadata) ? _stale.add(kind) : _stale.remove(kind);
         notifyListeners();
       }, onError: _fail),
     );
   }
+
+  @visibleForTesting
+  bool fromCache(SnapshotMetadata m) => m.isFromCache;
 
   void _watch(Future<void> write) => unawaited(write.catchError(_fail));
 
@@ -191,5 +239,6 @@ class AppData extends ChangeNotifier {
   );
   static Person _person(QueryDocumentSnapshot<_Json> d) =>
       Person(id: d.id, name: d['name'] as String, phone: d['phone'] as String, archived: d['archived'] as bool);
-  static Wish _wish(QueryDocumentSnapshot<_Json> d) => Wish(id: d.id, name: d['name'] as String, paise: d['paise'] as int);
+  static Wish _wish(QueryDocumentSnapshot<_Json> d) =>
+      Wish(id: d.id, name: d['name'] as String, paise: d['paise'] as int, link: d.data()['link'] as String? ?? '');
 }

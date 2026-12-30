@@ -22,7 +22,7 @@ class PeopleScreen extends StatelessWidget {
       bottomSpace: dockSpace,
       trailing: IconAction('addp', label: 'Add person', size: 31, onTap: () => editPerson(context)),
       children: [
-        if (shown.isEmpty) const EmptyNote('Add someone you lend to or borrow from.') else SolidList(children: [for (final p in shown) PersonRow(p)]),
+        if (shown.isEmpty) const EmptyNote('Add someone you give money to or take money from.') else SolidList(children: [for (final p in shown) PersonRow(p)]),
         if (archived.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
@@ -66,7 +66,7 @@ class PersonScreen extends StatelessWidget {
               icon: 'plus',
               kind: PillKind.glass,
               big: true,
-              onTap: () => openEntry(context, type: TxType.lent, personId: id),
+              onTap: () => addEntry(context, personId: id),
             ),
       children: [
         GlassCard(
@@ -114,10 +114,49 @@ class PersonScreen extends StatelessWidget {
           ],
         ),
         const SectionTitle('History'),
-        if (txs.isEmpty) const EmptyNote('Nothing recorded yet.') else SolidList(children: [for (final t in txs) TxRow(t, inPerson: true)]),
+        if (txs.isEmpty) const EmptyNote('Nothing recorded yet.') else SolidList(inset: 60, children: [for (final t in txs) TxRow(t, inPerson: true)]),
       ],
     );
   }
+}
+
+/// Stands out from the other buttons, as it saves the most typing.
+class _ContactsButton extends StatelessWidget {
+  const _ContactsButton({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(34),
+      gradient: glassTint,
+      border: Border.all(color: teal, width: 1.5),
+      boxShadow: const [BoxShadow(color: Color(0x264B9AA8), blurRadius: 18, offset: Offset(0, 7))],
+    ),
+    child: Pressable(
+      onTap: onTap,
+      radius: 34,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 8, 18, 8),
+        child: Row(
+          children: [
+            Container(
+              width: 50,
+              height: 50,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(color: teal, shape: BoxShape.circle),
+              child: const AppIcon('contacts', size: 27, color: Colors.white, stroke: 1.8),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text('Choose from phone contacts', style: type(17.5, weight: 700, color: const Color(0xFF005F57))),
+            ),
+            const AppIcon('right', size: 20, color: teal, stroke: 2.2),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 /// Adds a person, or edits [existing]. Returns what was saved, or null.
@@ -167,15 +206,17 @@ Future<Person?> editPerson(BuildContext context, {Person? existing}) {
 
       return [
         const SizedBox(height: 10),
-        PillButton(label: 'Choose from phone contacts', kind: existing == null ? PillKind.primary : PillKind.plain, onTap: fromPhone),
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(
-            cameBackEmpty ? 'No contact came back. If you picked someone, please try once more.' : 'The app sees only the person you pick.',
-            style: type(14.5, weight: cameBackEmpty ? 600 : 400, color: cameBackEmpty ? navy : muted),
+        if (!device.inBrowser) ...[
+          _ContactsButton(onTap: fromPhone),
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              cameBackEmpty ? 'No contact came back. If you picked someone, please try once more.' : 'The app sees only the person you pick.',
+              style: type(14.5, weight: cameBackEmpty ? 600 : 400, color: cameBackEmpty ? navy : muted),
+            ),
           ),
-        ),
-        if (contactError != null) FieldWarning(contactError!),
+          if (contactError != null) FieldWarning(contactError!),
+        ],
         LabeledField(label: 'Name', controller: name, warning: nameError, onChanged: (_) => nameError == null ? null : setState(() => nameError = null)),
         LabeledField(
           label: 'Phone number (optional)',

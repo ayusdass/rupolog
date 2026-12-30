@@ -3,11 +3,11 @@ import 'dart:math';
 import 'money.dart';
 
 enum TxType {
-  personal('Personal expense', incoming: false, sign: 0),
-  lent('Money lent', incoming: false, sign: 1),
-  loanRepayment('Loan repayment', incoming: false, sign: 1),
-  borrowed('Money borrowed', incoming: true, sign: -1),
-  repaymentReceived('Repayment received', incoming: true, sign: -1);
+  personal('Personal', incoming: false, sign: 0),
+  lent('Gave loan', incoming: false, sign: 1),
+  loanRepayment('Paid back', incoming: false, sign: 1),
+  borrowed('Took loan', incoming: true, sign: -1),
+  repaymentReceived('Got back', incoming: true, sign: -1);
 
   const TxType(this.label, {required this.incoming, required this.sign});
   final String label;
@@ -73,15 +73,30 @@ class Person {
 }
 
 class Wish {
-  const Wish({required this.id, required this.name, required this.paise});
+  const Wish({required this.id, required this.name, required this.paise, this.link = ''});
   final String id, name;
   final int paise;
+
+  /// Where it can be bought, or empty.
+  final String link;
 }
 
 int balanceOf(Iterable<Tx> txs, String personId, {String? exceptId}) =>
     txs.fold(0, (sum, t) => t.personId == personId && t.id != exceptId ? sum + t.type.sign * t.paise : sum);
 
 int spentIn(Iterable<Tx> txs, String month) => txs.fold(0, (sum, t) => t.type == TxType.personal && t.date.startsWith(month) ? sum + t.paise : sum);
+
+String monthBefore(String month) => DateTime(int.parse(month.substring(0, 4)), int.parse(month.substring(5, 7)) - 1).toIso8601String().substring(0, 7);
+
+/// The month's spending against the month before, in percent. A month still
+/// running is compared with the same days. Null with nothing to compare.
+int? spendingTrend(Iterable<Tx> txs, String month, {required String today}) {
+  final before = monthBefore(month);
+  final lastDay = today.startsWith(month) ? today.substring(8) : '31';
+  final soFar = txs.where((t) => t.date.substring(8).compareTo(lastDay) <= 0);
+  final then = spentIn(soFar, before), now = spentIn(soFar, month);
+  return then == 0 || now == 0 ? null : ((now - then) * 100 / then).round();
+}
 
 Map<String, int> _balances(Iterable<Tx> txs) {
   final all = <String, int>{};

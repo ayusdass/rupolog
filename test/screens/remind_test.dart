@@ -38,9 +38,9 @@ void main() {
   testWidgets('choosing one of two loans uses its date and what is left', (t) async {
     await open(t, 'Kabir');
     expect(message(t), contains('₹900 is still due in total'));
-    await t.tapOn('Lent on 2 Dec');
+    await t.tapOn('Given on 2 Dec');
     expect(message(t), contains('₹400 is still due from the amount I lent you on 2 Dec.'));
-    await t.tapOn('Lent on 20 Nov');
+    await t.tapOn('Given on 20 Nov');
     expect(message(t), contains('₹500 is still due from the amount I lent you on 20 Nov.'));
     await t.tapOn('Everything');
     expect(message(t), contains('₹900 is still due in total'));
