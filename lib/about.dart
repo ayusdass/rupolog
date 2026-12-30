@@ -3,8 +3,11 @@
 library;
 
 /// The same as in pubspec.yaml; a test compares them.
-const appVersion = '1.4.0';
+const appVersion = '1.5.0';
+const website = 'rupolog.web.app';
 const contactEmail = 'itsayusdas@gmail.com';
+const ownerGitHub = 'https://github.com/ayusdass', ownerInstagram = 'https://www.instagram.com/ayusdass';
+const sourceCode = '$ownerGitHub/rupolog', androidApp = '$sourceCode/releases/latest';
 const _changed = 'Last changed on 30 December 2026.';
 
 typedef Passage = ({String title, String text});
@@ -39,24 +42,42 @@ const faqs = <Passage>[
     title: 'I have a new phone. Are my records gone?',
     text: 'No. Install or open Rupolog there and sign in with the same Google account. Your records come back.',
   ),
-  (title: 'How do I lock the app?', text: 'Turn on App Lock in Account. It uses the fingerprint, face or screen lock of your phone.'),
+  (
+    title: 'How do I lock the app?',
+    text: 'In the phone app, turn on App Lock in Account. It uses the fingerprint, face or screen lock of your phone. On the website, turn on Passcode there and choose 6 digits.',
+  ),
   (
     title: 'How do I give Rupolog to a friend?',
     text: 'Open Account and tap Share with friends. It sends the app file, which they open on an Android phone to install. Your records are not in it.',
   ),
   (
+    title: 'Do I need an account?',
+    text: 'You can look around without one. To save something, sign in with your Google account, so that your records are kept and come back on a new phone.',
+  ),
+  (
+    title: 'How do I put the website on my Home Screen?',
+    text:
+        'On an iPhone, open rupolog.web.app in Safari, tap Share, then Add to Home Screen. '
+        'On an Android phone, open the menu in Chrome and tap Add to Home screen. You may have to sign in there once more.',
+  ),
+  (
+    title: 'Can I get a copy of my records?',
+    text: 'Yes. Open Account and tap Download my records. The file opens in Excel or Google Sheets. It is not locked, so keep it somewhere private.',
+  ),
+  (
+    title: 'Is it safe on a shared computer?',
+    text:
+        'When you sign in at rupolog.web.app, leave This is my own device off. Closing the page then signs you out and leaves no copy of your records. '
+        'If you turned it on, sign out in Account when you finish.',
+  ),
+  (
     title: 'How do I delete my account?',
-    text: 'Open Account and tap Delete account at the bottom. Everything is erased for ever, so note down anything you still need first.',
+    text: 'Open Account and tap Delete account at the bottom. Everything is erased for ever, so download your records first if you still need them.',
   ),
 ];
 
 /// Questions about what a browser does not have.
-const phoneOnly = {
-  'How do I add a payment from PhonePe, Paytm or Google Pay?',
-  'Why is the amount red?',
-  'How do I lock the app?',
-  'How do I give Rupolog to a friend?',
-};
+const phoneOnly = {'How do I add a payment from PhonePe, Paytm or Google Pay?', 'Why is the amount red?', 'How do I give Rupolog to a friend?'};
 
 const aboutText =
     'Rupolog keeps your spending, and who owes whom, in one calm place.\n\n'
@@ -65,6 +86,12 @@ const aboutText =
 const privacyIntro =
     'In short: your records are yours. They are kept in your account so you can get them back, and they are not sold or used for ads. $_changed';
 const privacy = <Passage>[
+  (
+    title: 'Who this is for',
+    text:
+        'Anyone aged 18 or over with a Google account can use Rupolog. It is run by Ayus Das, a private person in India, not a company. '
+        'You can look around without signing in; nothing about you is saved until you do.',
+  ),
   (
     title: 'What is saved',
     text:
@@ -85,6 +112,16 @@ const privacy = <Passage>[
         'Google runs that service and handles technical details such as your internet address under its own privacy policy.',
   ),
   (
+    title: 'In a browser',
+    text:
+        'If you say that it is your own device, you stay signed in and a copy of your records is kept in that browser until you sign out. '
+        'If not, closing the page signs you out and leaves no copy. The page itself, and the parts Google needs for signing in, are loaded from Google.',
+  ),
+  (
+    title: 'Why it is kept',
+    text: 'Only to show you your own records, on any device you sign in to. You agree to this by signing in, and can end it at any time by deleting your account.',
+  ),
+  (
     title: 'Who can see it',
     text:
         'Other people who use Rupolog cannot see your records. Ayus Das, who runs the app, could technically see them in the database, '
@@ -97,6 +134,12 @@ const privacy = <Passage>[
         'You can delete any entry in the app. Signing out removes the copy on that phone or in that browser but keeps your account. '
         'To delete everything, open Account and tap Delete account. Your records and your Rupolog account are then erased at once and cannot be brought back. '
         'Your Google account itself is not touched.',
+  ),
+  (
+    title: 'Your rights',
+    text:
+        'You can see, correct, download and delete everything that is saved about you, in the app itself. '
+        'For help with that, a question or a complaint about privacy, write to $contactEmail. If someone else has saved your name or number, write there too.',
   ),
   (title: 'Changes', text: 'If this policy changes, the new one appears here with a new date.'),
 ];
@@ -112,12 +155,13 @@ const terms = <Passage>[
     text: 'You are responsible for what you enter. Check amounts, above all those read from a receipt. A record here does not prove that anyone paid or owes money.',
   ),
   (title: 'Other people', text: 'Add someone’s name and number only for your own records and reminders. Be fair and polite when you remind them.'),
+  (title: 'Who can use it', text: 'You must be 18 or over, and use your own Google account.'),
   (title: 'Your account', text: 'Keep your phone and Google account safe. Do not try to open anyone else’s records or harm the service.'),
   (
     title: 'No guarantee',
     text:
         'Rupolog is a personal project, given as it is. It can have mistakes, stop working for a while, or end one day. '
-        'As far as the law allows, its maker is not responsible for money or records lost by using it. Keep your own copy of anything important.',
+        'As far as the law allows, its maker is not responsible for money or records lost by using it. You can download a copy of your records at any time in Account.',
   ),
   (title: 'Law', text: 'These terms follow the laws of India.'),
   (title: 'Questions', text: 'Write to $contactEmail.'),

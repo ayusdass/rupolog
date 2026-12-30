@@ -52,16 +52,22 @@ class MyAvatar extends StatelessWidget {
         color: const Color(0x80FFFFFF),
         border: Border.all(color: const Color(0x7300766C)),
       ),
-      child: Avatar(
-        account.label,
-        tint: mintTint,
-        size: size - 7,
-        picture: own != null
-            ? MemoryImage(own)
-            : account.picture.isNotEmpty
-            ? NetworkImage(account.picture)
-            : null,
-      ),
+      child: account == null
+          ? SoftCircle(
+              tint: mintTint,
+              size: size - 7,
+              child: AppIcon('person', size: size * .5, color: mintTint.color),
+            )
+          : Avatar(
+              account.label,
+              tint: mintTint,
+              size: size - 7,
+              picture: own != null
+                  ? MemoryImage(own)
+                  : account.picture.isNotEmpty
+                  ? NetworkImage(account.picture)
+                  : null,
+            ),
     );
   }
 }

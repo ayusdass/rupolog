@@ -2,12 +2,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../about.dart';
 import '../app.dart';
+import '../copy.dart';
 import '../device.dart';
 import '../look.dart';
+import '../passcode.dart';
 import '../reminder.dart';
 import 'about.dart';
 import 'common.dart';
 import 'delete_account.dart';
+import 'sign_in.dart';
 
 const _delays = {0: 'Immediately', 1: 'After 1 minute', 5: 'After 5 minutes'};
 
@@ -23,60 +26,87 @@ class AccountScreen extends StatelessWidget {
       listenable: lock,
       builder: (context, _) => AppPage(
         title: 'Account',
-        bottom: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const _SignOut(),
-            const SizedBox(height: 6),
-            Pressable(
-              onTap: () => openPage(context, const DeleteAccountScreen()),
-              radius: 24,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: Center(
-                  child: Text('Delete account', style: type(16, weight: 600, color: red)),
-                ),
+        bottom: account == null
+            ? null
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const _SignOut(),
+                  const SizedBox(height: 6),
+                  Pressable(
+                    onTap: () => openPage(context, const DeleteAccountScreen()),
+                    radius: 24,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Center(
+                        child: Text('Delete account', style: type(16, weight: 600, color: red)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+        children: [
+          if (account == null)
+            GlassCard(
+              padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('You are not signed in', style: type(20, weight: 700)),
+                  const SizedBox(height: 4),
+                  Text('Sign in to save your records and get them back on any phone.', style: type(15.5, color: muted, height: 1.4)),
+                  const SizedBox(height: 16),
+                  PillButton(label: 'Sign in', onTap: () => signedIn(context, saving: false)),
+                ],
+              ),
+            )
+          else
+            GlassCard(
+              child: Row(
+                children: [
+                  Pressable(onTap: () => _changePicture(context), semanticLabel: 'Change profile picture', radius: 32, child: const MyAvatar(size: 64)),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(account.label, style: type(20, weight: 700)),
+                        if (account.name.isNotEmpty) Text(account.email, style: type(14.5, color: muted, height: 1.35)),
+                        const SizedBox(height: 6),
+                        const _Sent(),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
-        children: [
-          GlassCard(
-            child: Row(
-              children: [
-                Pressable(onTap: () => _changePicture(context), semanticLabel: 'Change profile picture', radius: 32, child: const MyAvatar(size: 64)),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(account.label, style: type(20, weight: 700)),
-                      if (account.name.isNotEmpty) Text(account.email, style: type(14.5, color: muted, height: 1.35)),
-                      const SizedBox(height: 6),
-                      const _Sent(),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+          if (!web) const _WebCard(),
           const SectionTitle('Settings'),
           SolidList(
             children: [
               RowTile(leading: const AppIcon('upi'), title: 'My UPI ID', sub: upi.isEmpty ? 'Not set' : upi, end: arrow, onTap: () => editUpi(context)),
             ],
           ),
-          if (!web) ...[
+          if (account != null) ...[
             const SectionTitle('Privacy'),
             SolidList(
               children: [
-                SwitchRow(
-                  icon: 'lock',
-                  label: 'App Lock',
-                  sub: 'Uses your phone’s fingerprint, face or screen lock',
-                  on: lock.setting.on,
-                  onTap: () => _change(context, LockSetting(on: !lock.setting.on)),
-                ),
+                if (web)
+                  SwitchRow(
+                    icon: 'lock',
+                    label: 'Passcode',
+                    sub: '6 digits, asked for when this website is opened',
+                    on: lock.setting.on,
+                    onTap: () => lock.setting.on ? _changeCoded(context, const LockSetting()) : _choosePasscode(context),
+                  )
+                else
+                  SwitchRow(
+                    icon: 'lock',
+                    label: 'App Lock',
+                    sub: 'Uses your phone’s fingerprint, face or screen lock',
+                    on: lock.setting.on,
+                    onTap: () => _change(context, LockSetting(on: !lock.setting.on)),
+                  ),
                 if (lock.setting.on)
                   RowTile(
                     leading: const AppIcon('hist'),
@@ -85,6 +115,13 @@ class AccountScreen extends StatelessWidget {
                     end: arrow,
                     onTap: () => _pickDelay(context),
                   ),
+                RowTile(
+                  leading: const AppIcon('down'),
+                  title: 'Download my records',
+                  sub: 'A file that opens in Excel or Google Sheets',
+                  end: arrow,
+                  onTap: () => _download(context),
+                ),
               ],
             ),
           ],
@@ -116,13 +153,21 @@ class AccountScreen extends StatelessWidget {
     );
   }
 
+  static Future<void> _download(BuildContext context) async {
+    final data = Scope.read(context), device = Scope.deviceOf(context), name = 'Rupolog-records-${Scope.today(context)}.csv';
+    final ok = await Scope.lockOf(context).visit(() => device.saveCopy(name, recordsCsv(data)));
+    if (!context.mounted) return;
+    if (!ok) return toast(context, 'The file could not be saved. Please try again.');
+    if (device.inBrowser) toast(context, 'Saved in your downloads. Keep the file private.');
+  }
+
   static Future<void> _share(BuildContext context) async {
     if (!await Scope.deviceOf(context).shareApp() && context.mounted) toast(context, 'The app file could not be shared. Please try again.');
   }
 
   static Future<void> _changePicture(BuildContext context) async {
     final data = Scope.read(context), device = Scope.deviceOf(context), lock = Scope.lockOf(context);
-    final google = Scope.sessionOf(context).account.picture.isNotEmpty;
+    final google = Scope.sessionOf(context).account!.picture.isNotEmpty;
     final choose = await showSheet<bool>(
       context,
       title: 'Profile picture',
@@ -156,12 +201,64 @@ class AccountScreen extends StatelessWidget {
     final minutes = await showSheet<int>(
       context,
       title: 'Lock again',
-      text: 'After you leave the app.',
+      text: Scope.deviceOf(context).inBrowser ? 'After you leave the page.' : 'After you leave the app.',
       children: (context, _) => [
         for (final MapEntry(:key, :value) in _delays.entries) OptionRow(label: value, selected: key == now, onTap: () => Navigator.pop(context, key)),
       ],
     );
-    if (minutes != null && minutes != now && context.mounted) await _change(context, LockSetting(on: true, minutes: minutes));
+    if (minutes == null || minutes == now || !context.mounted) return;
+    await (Scope.deviceOf(context).inBrowser ? _changeCoded : _change)(context, LockSetting(on: true, minutes: minutes));
+  }
+
+  static Future<void> _choosePasscode(BuildContext context) async {
+    final code = CodeController(), again = CodeController(), device = Scope.deviceOf(context), lock = Scope.lockOf(context);
+    String? problem;
+    final chosen = await showSheet<String>(
+      context,
+      title: 'Choose a passcode',
+      text: 'If you forget it, sign out and sign in with Google again. Your records come back.',
+      children: (context, setState) => [
+        CodeField(label: '6 digits', controller: code, autofocus: true),
+        const SizedBox(height: 12),
+        CodeField(label: 'The same again', controller: again),
+        if (problem != null) FieldWarning(problem!),
+        const SizedBox(height: 18),
+        PillButton(
+          label: 'Turn on',
+          onTap: () {
+            final p = weakPasscode(code.text) ?? (code.text == again.text ? null : 'The two are not the same.');
+            p == null ? Navigator.pop(context, code.text) : setState(() => problem = p);
+          },
+        ),
+        const SizedBox(height: 10),
+        PillButton(label: 'Cancel', kind: PillKind.plain, onTap: () => Navigator.pop(context)),
+      ],
+    );
+    if (chosen == null) return;
+    await Passcode(device).choose(chosen);
+    await lock.change(const LockSetting(on: true, minutes: 5), checked: true);
+    if (context.mounted) toast(context, 'Passcode is on');
+  }
+
+  /// Turning the passcode off, or letting it wait longer, needs it.
+  static Future<void> _changeCoded(BuildContext context, LockSetting s) async {
+    final device = Scope.deviceOf(context), lock = Scope.lockOf(context);
+    if (!lock.stricter(s)) {
+      final right = await showSheet<bool>(
+        context,
+        title: 'Enter your passcode',
+        children: (context, _) => [
+          const SizedBox(height: 14),
+          AskPasscode(device: device, onRight: () => Navigator.pop(context, true)),
+          const SizedBox(height: 14),
+          PillButton(label: 'Cancel', kind: PillKind.plain, onTap: () => Navigator.pop(context)),
+        ],
+      );
+      if (right != true) return;
+    }
+    if (!s.on) await Passcode(device).remove();
+    await lock.change(s, checked: true);
+    if (context.mounted) toast(context, s.on ? 'Saved' : 'Passcode is off');
   }
 
   static Future<void> _change(BuildContext context, LockSetting s) async {
@@ -188,6 +285,49 @@ class AccountScreen extends StatelessWidget {
         toast(context, 'That did not work. Please try again.');
     }
   }
+}
+
+/// Tells people with the phone app that the same records are on the web.
+class _WebCard extends StatelessWidget {
+  const _WebCard();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 16),
+    child: GlassCard(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const SoftCircle(tint: mintTint, size: 46, child: AppIcon('globe', size: 25)),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Rupolog is on the web too', style: type(17, weight: 600)),
+                    const SizedBox(height: 2),
+                    Text('For an iPhone or a computer, with the same records.', style: type(14.5, color: const Color(0xFF2C4053), height: 1.35)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          PillButton(
+            label: 'Open $website',
+            kind: PillKind.plain,
+            onTap: () async {
+              final ok = await Scope.deviceOf(context).openLink('https://$website');
+              if (!ok && context.mounted) toast(context, 'No browser opened. The address is $website.');
+            },
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Whether this phone's changes have reached the account.
@@ -276,9 +416,10 @@ Future<String?> editUpi(BuildContext context) {
       const SizedBox(height: 18),
       PillButton(
         label: 'Save',
-        onTap: () {
+        onTap: () async {
           final id = upi.text.trim();
           if (!validUpi(id)) return setState(() => warning = 'Enter a UPI ID like name@bank.');
+          if (!await signedIn(context) || !context.mounted) return;
           data.saveUpi(id);
           Navigator.pop(context, id);
         },

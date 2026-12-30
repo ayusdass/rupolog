@@ -9,6 +9,7 @@ import '../receipt.dart';
 import 'calculator.dart';
 import 'common.dart';
 import 'people.dart';
+import 'sign_in.dart';
 import 'split.dart';
 import 'transaction.dart';
 
@@ -218,7 +219,7 @@ class _EntryFormState extends State<EntryForm> {
     setState(() => _error = problem);
     if (problem != null) return;
     _busy = true;
-    if (!await _store(paise!)) _busy = false;
+    if (!await signedIn(context) || !await _store(paise!)) _busy = false;
   }
 
   /// False when the user went back to the form.

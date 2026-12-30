@@ -6,7 +6,10 @@ import '../look.dart';
 import '../money.dart';
 import 'account.dart';
 import 'common.dart';
+import 'footer.dart';
+import 'home_tip.dart';
 import 'expenses.dart';
+import 'sign_in.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.onSeeAll});
@@ -76,7 +79,13 @@ class HomeScreen extends StatelessWidget {
             ),
     );
     final rows = recent.isEmpty
-        ? const EmptyNote('No transactions yet. Tap + to add your first.')
+        ? Column(
+            children: [
+              const EmptyNote('No transactions yet. Tap + to add your first.'),
+              if (Scope.of(context).guest)
+                PillButton(label: 'Sign in to see your records', kind: PillKind.plain, onTap: () => signedIn(context, saving: false)),
+            ],
+          )
         : SolidList(bleed: !isWide(context), inset: 60, children: [for (final t in recent) TxRow(t)]);
     return AppPage(
       title: 'Overview',
@@ -87,7 +96,8 @@ class HomeScreen extends StatelessWidget {
         radius: 24,
         child: const SizedBox.square(dimension: 48, child: Center(child: MyAvatar(size: 44))),
       ),
-      bottomSpace: dockSpace,
+      bottomSpace: tabSpace(context),
+      footer: siteFooter(context),
       most: two ? 1080 : 680,
       children: [
         if (two)
@@ -97,7 +107,7 @@ class HomeScreen extends StatelessWidget {
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [spending, const SizedBox(height: 18), personal, const SizedBox(height: 24), quote],
+                  children: [spending, const SizedBox(height: 18), personal, const SizedBox(height: 24), const HomeTip(), quote],
                 ),
               ),
               const SizedBox(width: 32),
@@ -121,6 +131,7 @@ class HomeScreen extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [title, rows]),
             ),
           const SizedBox(height: 24),
+          const HomeTip(),
           quote,
         ],
       ],

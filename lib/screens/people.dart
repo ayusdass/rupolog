@@ -5,6 +5,8 @@ import '../ledger.dart';
 import '../look.dart';
 import '../money.dart';
 import 'common.dart';
+import 'footer.dart';
+import 'sign_in.dart';
 import 'entry_form.dart';
 import 'remind.dart';
 
@@ -19,7 +21,8 @@ class PeopleScreen extends StatelessWidget {
       title: 'People',
       back: false,
       wave: false,
-      bottomSpace: dockSpace,
+      bottomSpace: tabSpace(context),
+      footer: siteFooter(context),
       trailing: IconAction('addp', label: 'Add person', size: 31, onTap: () => editPerson(context)),
       children: [
         if (shown.isEmpty) const EmptyNote('Add someone you give money to or take money from.') else SolidList(children: [for (final p in shown) PersonRow(p)]),
@@ -174,9 +177,10 @@ Future<Person?> editPerson(BuildContext context, {Person? existing}) {
     context,
     title: existing == null ? 'Add person' : 'Edit contact',
     children: (context, setState) {
-      void save({bool archived = false}) {
+      Future<void> save({bool archived = false}) async {
         final n = name.text.trim();
         if (n.isEmpty) return setState(() => nameError = 'Enter a name.');
+        if (!await signedIn(context) || !context.mounted) return;
         final p = Person(id: existing?.id ?? data.newId(), name: n, phone: phone.text.trim(), archived: archived);
         data.savePerson(p);
         Navigator.pop(context, p);

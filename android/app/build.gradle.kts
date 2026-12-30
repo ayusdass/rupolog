@@ -51,7 +51,9 @@ android {
         release {
             // Without the permanent key, as in someone else's copy, the test key
             // is used. Such a build cannot update the real app.
-            signingConfig = signingConfigs.findByName("permanent") ?: signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("permanent") ?: signingConfigs.getByName("debug").also {
+                logger.warn("WARNING: no permanent key in $keyFolder. A release built now cannot update the real app.")
+            }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

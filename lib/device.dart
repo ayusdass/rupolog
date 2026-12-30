@@ -34,6 +34,13 @@ class LockSetting {
 typedef Shared = ({String text, String? picture});
 
 /// Everything the app asks of the phone itself.
+/// How this browser can put the website on the Home Screen. [no] also when it
+/// is already opened from there.
+enum AddHome { no, button, iPhone, menu }
+
+/// Where a browser keeps its passcode, never as typed.
+const passcodeKey = 'passcode';
+
 abstract interface class Device {
   /// A browser has no App Lock, contacts, receipts from other apps or app file
   /// to pass on, so the app does not offer them there.
@@ -54,6 +61,9 @@ abstract interface class Device {
 
   /// Offers a copy of this app to another app, such as WhatsApp, to send.
   Future<bool> shareApp();
+
+  /// Hands over a file with the user's records, to keep where they like.
+  Future<bool> saveCopy(String name, String text);
 
   /// The phone's own fingerprint, face or screen lock check.
   Future<AuthResult> authenticate(String reason);
@@ -83,6 +93,18 @@ abstract interface class Device {
   Future<bool> readHidden();
   Future<void> writeHidden(bool hidden);
   Future<void> writeLock(LockSetting s);
+
+  AddHome get homeScreen;
+  void addToHomeScreen();
+  Future<bool> readHomeTipClosed();
+  Future<void> closeHomeTip();
+
+  /// What is kept about the website's passcode, or null without one.
+  Future<String?> readCode();
+  Future<void> writeCode(String? kept);
+
+  /// Slow on purpose, against guessing.
+  Future<String> hashOf(String code, String salt);
 }
 
 class PhoneDevice implements Device {
@@ -135,6 +157,15 @@ class PhoneDevice implements Device {
   Future<bool> shareApp() async {
     try {
       return await _native.invokeMethod<bool>('shareApp') ?? false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> saveCopy(String name, String text) async {
+    try {
+      return await _native.invokeMethod<bool>('saveCopy', {'name': name, 'text': text}) ?? false;
     } on PlatformException {
       return false;
     }
@@ -250,4 +281,22 @@ class PhoneDevice implements Device {
 
   @override
   Future<void> writeLock(LockSetting s) => s.on ? SharedPreferencesAsync().setInt(_key, s.minutes) : SharedPreferencesAsync().remove(_key);
+
+  // The app is already there.
+  @override
+  AddHome get homeScreen => AddHome.no;
+  @override
+  void addToHomeScreen() {}
+  @override
+  Future<bool> readHomeTipClosed() async => true;
+  @override
+  Future<void> closeHomeTip() async {}
+
+  // A phone has App Lock instead.
+  @override
+  Future<String?> readCode() async => null;
+  @override
+  Future<void> writeCode(String? kept) async {}
+  @override
+  Future<String> hashOf(String code, String salt) => throw UnsupportedError('no passcode on a phone');
 }

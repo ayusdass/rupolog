@@ -6,6 +6,7 @@ import '../ledger.dart';
 import '../look.dart';
 import '../money.dart';
 import 'common.dart';
+import 'sign_in.dart';
 import 'entry_form.dart';
 import 'subscriptions.dart';
 
@@ -161,9 +162,10 @@ Future<void> _editBudget(BuildContext context) {
       const SizedBox(height: 18),
       PillButton(
         label: 'Save budget',
-        onTap: () {
+        onTap: () async {
           final paise = parsePaise(amount.text);
           if (paise == null) return setState(() => warning = 'Enter a budget above ₹0.');
+          if (!await signedIn(context) || !context.mounted) return;
           data.saveBudget(paise);
           Navigator.pop(context);
         },

@@ -1,10 +1,10 @@
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'device.dart';
+import 'page.dart' if (dart.library.js_interop) 'page_web.dart';
 import 'receipt.dart';
 
 /// The app opened as a web page, on an iPhone or a computer.
@@ -37,17 +37,52 @@ class Browser implements Device {
   }
 
   @override
+  Future<bool> saveCopy(String name, String text) async => download(name, text);
+
+  @override
   Future<bool> readHidden() async => await SharedPreferencesAsync().getBool('hide_amounts') ?? false;
   @override
   Future<void> writeHidden(bool hidden) => SharedPreferencesAsync().setBool('hide_amounts', hidden);
+
+  @override
+  AddHome get homeScreen {
+    if (onHomeScreen()) return AddHome.no;
+    if (canAddToHomeScreen()) return AddHome.button;
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.iOS => AddHome.iPhone,
+      TargetPlatform.android => AddHome.menu,
+      _ => AddHome.no,
+    };
+  }
+
+  @override
+  void addToHomeScreen() => askToAdd();
+  static const _tip = 'home_tip_closed';
+  @override
+  Future<bool> readHomeTipClosed() async => await SharedPreferencesAsync().getBool(_tip) ?? false;
+  @override
+  Future<void> closeHomeTip() => SharedPreferencesAsync().setBool(_tip, true);
+
+  // Here the lock is a passcode, which the locked page itself asks for.
+  static const _minutes = 'passcode_minutes';
+  @override
+  Future<AuthResult> authenticate(String reason) async => AuthResult.cancelled;
+  @override
+  Future<String?> readCode() => SharedPreferencesAsync().getString(passcodeKey);
+  @override
+  Future<void> writeCode(String? kept) => kept == null ? SharedPreferencesAsync().remove(passcodeKey) : SharedPreferencesAsync().setString(passcodeKey, kept);
+  @override
+  Future<String> hashOf(String code, String salt) => slowHash(code, salt);
+  @override
+  Future<LockSetting> readLock() async => LockSetting(on: await readCode() != null, minutes: await SharedPreferencesAsync().getInt(_minutes) ?? 5);
+  @override
+  Future<void> writeLock(LockSetting s) => SharedPreferencesAsync().setInt(_minutes, s.minutes);
 
   // What follows is never offered in a browser.
   @override
   Future<({String name, String phone})?> pickContact() async => null;
   @override
   Future<bool> shareApp() async => false;
-  @override
-  Future<AuthResult> authenticate(String reason) async => AuthResult.notSetUp;
   @override
   void watchFront(void Function(bool front) changed) {}
   @override
@@ -62,8 +97,4 @@ class Browser implements Device {
   Future<List<ReceiptLine>> readPicture(String path) async => const [];
   @override
   Future<void> leaveApp() async {}
-  @override
-  Future<LockSetting> readLock() async => const LockSetting();
-  @override
-  Future<void> writeLock(LockSetting s) async {}
 }

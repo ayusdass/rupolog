@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'about.dart';
 import 'device.dart';
 import 'lock.dart';
 import 'look.dart';
@@ -81,6 +82,7 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.data.addListener(_joined);
     widget.data.addListener(_addDue);
     widget.data.addListener(_openShared);
     widget.lock.addListener(_openShared);
@@ -93,8 +95,17 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final state = WidgetsBinding.instance.lifecycleState;
       // Otherwise the phone says when the app comes to the front.
-      if (mounted && (state == null || state == AppLifecycleState.resumed)) widget.lock.askIfDue();
+      if (mounted && !_guest && (state == null || state == AppLifecycleState.resumed)) widget.lock.askIfDue();
     });
+  }
+
+  /// App Lock hides nothing until there are someone's records to hide.
+  bool get _locked => widget.lock.locked && !widget.data.guest;
+  late var _guest = widget.data.guest;
+  void _joined() {
+    if (_guest == widget.data.guest) return;
+    setState(() => _guest = widget.data.guest);
+    widget.lock.askIfDue();
   }
 
   Future<void> _lookForShared() async {
@@ -107,7 +118,7 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
   /// Waits for the unlock, and for the records that show a duplicate. Until
   /// then the phone keeps what was shared, even if it stops the app.
   Future<void> _openShared() async {
-    if (!_waiting || widget.lock.locked || !widget.data.loaded) return;
+    if (!_waiting || _locked || !widget.data.loaded) return;
     setState(() => _waiting = false);
     FocusManager.instance.primaryFocus?.unfocus();
     for (var s = await widget.device.takeShared(); s != null; s = await widget.device.takeShared()) {
@@ -133,7 +144,7 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     // Drawing starts again at inactive, before the app is resumed.
     if (state == AppLifecycleState.inactive || state == AppLifecycleState.resumed) widget.lock.returned();
     if (state != AppLifecycleState.resumed) return;
-    widget.lock.askIfDue();
+    if (!_guest) widget.lock.askIfDue();
     final now = widget.today().substring(0, 7);
     if (_month.value == _current) _month.value = now;
     setState(() => _current = now);
@@ -144,13 +155,14 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
   /// While locked, going back leaves the app instead of moving about under it.
   @override
   Future<bool> didPopRoute() async {
-    if (!widget.lock.locked) return false;
+    if (!_locked) return false;
     await widget.device.leaveApp();
     return true;
   }
 
   @override
   void dispose() {
+    widget.data.removeListener(_joined);
     widget.data.removeListener(_addDue);
     widget.data.removeListener(_openShared);
     widget.lock.removeListener(_openShared);
@@ -178,6 +190,8 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
         lock: widget.lock,
         device: widget.device,
         waiting: _waiting,
+        off: _guest,
+        session: widget.session,
         child: HideAmounts(
           notifier: _hidden,
           child: _Trouble(child: child!),
@@ -227,7 +241,7 @@ class _ShellState extends State<Shell> {
 
   @override
   Widget build(BuildContext context) {
-    final data = Scope.of(context), wide = isWide(context);
+    final data = Scope.of(context), wide = isWide(context), device = Scope.deviceOf(context);
     void add() => data.loaded ? addEntry(context) : null;
     return PopScope(
       canPop: _tab == 0,
@@ -240,7 +254,7 @@ class _ShellState extends State<Shell> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (wide) SideBar(index: _tab, onTab: _go, onAdd: add),
+              if (wide) SideBar(index: _tab, onTab: _go, onAdd: add, onAndroid: device.inBrowser ? () => device.openLink(androidApp) : null),
               Expanded(
                 child: Stack(
                   key: _keep,
@@ -393,3 +407,6 @@ class _Trouble extends StatelessWidget {
 
 /// Room under the last row so the dock never covers it.
 const dockSpace = 136.0;
+
+/// The same for the four tabs, which have a side bar instead when it is wide.
+double tabSpace(BuildContext context) => isWide(context) ? 24 : dockSpace;

@@ -33,7 +33,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     final sure = await confirm(
       context,
       title: 'Last chance',
-      text: 'After this, nobody can bring your records back. Google will ask you to choose ${session.account.email} once more.',
+      text: 'After this, nobody can bring your records back. Google will ask you to choose ${session.account!.email} once more.',
       yes: 'Delete everything for ever',
       no: 'Keep my account',
       danger: true,
@@ -58,7 +58,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final data = Scope.of(context), email = Scope.sessionOf(context).account.email, owed = totals(data.txs);
+    final data = Scope.of(context), email = Scope.sessionOf(context).account!.email, owed = totals(data.txs);
     String count(int n, String one, String many) => '$n ${n == 1 ? one : many}';
     final lost = [
       count(data.txs.length, 'transaction', 'transactions'),

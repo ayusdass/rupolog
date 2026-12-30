@@ -464,6 +464,7 @@ class AppPage extends StatelessWidget {
     this.bottom,
     this.bottomSpace = 28,
     this.most = 680,
+    this.footer,
   });
   final String title;
   final VoidCallback? onTitle;
@@ -474,6 +475,9 @@ class AppPage extends StatelessWidget {
 
   /// The widest its contents get.
   final double most;
+
+  /// Rests at the foot of the page, even a short one.
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) => Backdrop(
@@ -504,6 +508,7 @@ class AppPage extends StatelessWidget {
                       ],
                     ),
                     if (bottom != null) Padding(padding: const EdgeInsets.only(top: 26), child: bottom),
+                    ?footer,
                   ],
                 ),
               ),
@@ -1015,10 +1020,13 @@ void showToast(ScaffoldMessengerState messenger, String text) => messenger
 
 /// The tabs at the side of a wide window, with the + button above them.
 class SideBar extends StatelessWidget {
-  const SideBar({super.key, required this.index, required this.onTab, required this.onAdd});
+  const SideBar({super.key, required this.index, required this.onTab, required this.onAdd, this.onAndroid});
   final int index;
   final ValueChanged<int> onTab;
   final VoidCallback onAdd;
+
+  /// Offers the phone app, on the website.
+  final VoidCallback? onAndroid;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -1083,6 +1091,34 @@ class SideBar extends StatelessWidget {
                     ),
                   ),
                 ),
+              if (onAndroid != null) ...[
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(8, 10, 8, 12),
+                  child: Divider(height: 1, thickness: 1, color: Color(0x667FA3AC)),
+                ),
+                Pressable(
+                  onTap: onAndroid,
+                  radius: 18,
+                  decoration: BoxDecoration(
+                    gradient: glassTint,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: _white, width: 1.5),
+                    boxShadow: const [BoxShadow(color: Color(0x263F9AA5), blurRadius: 12, offset: Offset(0, 5))],
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    child: Row(
+                      children: [
+                        const AppIcon('phone', size: 24, stroke: 1.7),
+                        const SizedBox(width: 11),
+                        Flexible(
+                          child: Text('Get the Android app', style: type(14.5, weight: 600, color: tealInk, height: 1.25)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

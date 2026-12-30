@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'browser.dart';
 import 'device.dart';
@@ -14,6 +15,7 @@ import 'look.dart';
 import 'page.dart' if (dart.library.js_interop) 'page_web.dart';
 import 'root.dart';
 import 'session.dart';
+import 'start.dart';
 import 'store.dart';
 
 /// Placeholders for the local emulators, not secrets.
@@ -41,43 +43,69 @@ const testDatabase = bool.fromEnvironment('TEST_DATABASE', defaultValue: !kRelea
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await _start();
+}
+
+Future<void> _start() async {
   runApp(const _Message(null));
   try {
     final Device device = kIsWeb ? Browser() : PhoneDevice();
-    final lock = AppLock(device, await device.readLock());
-    runApp(Root(accounts: await connect(), open: openData, today: () => isoDate(DateTime.now()), device: device, lock: lock, deleted: cameBackDeleted()));
-  } catch (e) {
-    debugPrint('Startup failed: ${e.runtimeType}');
-    runApp(const _Message('The app could not start. Please close it and open it again.'));
+    final (accounts, setting) = await persistently(() async {
+      final accounts = await connect();
+      // Read after connecting, which forgets the passcode of someone signed out.
+      return (accounts, await device.readLock());
+    });
+    runApp(
+      Root(
+        accounts: accounts,
+        open: openData,
+        today: () => isoDate(DateTime.now()),
+        device: device,
+        lock: AppLock(device, setting),
+        deleted: cameBackDeleted(),
+      ),
+    );
+  } catch (_) {
+    runApp(const _Message('The app could not start.'));
   }
 }
 
-AppData openData(Account account) => AppData(FirebaseFirestore.instance, account.uid);
+AppData openData(Account? account) => account == null ? AppData.guest(FirebaseFirestore.instance) : AppData(FirebaseFirestore.instance, account.uid);
 
+var _connected = false;
+
+/// Can be called again if it failed part of the way.
 Future<Accounts> connect() async {
-  if (Firebase.apps.isEmpty) {
-    await Firebase.initializeApp(
-      options: testDatabase
-          ? _demo
-          : kIsWeb
-          ? _realWeb
-          : _real,
-    );
-    // A phone keeps a copy anyway. In a browser it makes opening quick and saves
-    // what was added if the internet goes away.
-    if (kIsWeb) {
-      FirebaseFirestore.instance.settings = const Settings(persistenceEnabled: true, webPersistentTabManager: WebPersistentMultipleTabManager());
+  if (!_connected) {
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp(
+        options: testDatabase
+            ? _demo
+            : kIsWeb
+            ? _realWeb
+            : _real,
+      );
     }
     if (testDatabase) {
       // 10.0.2.2 is how the Android virtual phone reaches its computer.
-      final host = defaultTargetPlatform == TargetPlatform.android ? '10.0.2.2' : 'localhost';
+      final host = defaultTargetPlatform == TargetPlatform.android && !kIsWeb ? '10.0.2.2' : 'localhost';
       await FirebaseAuth.instance.useAuthEmulator(host, 9099);
-      FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
+      if (!kIsWeb) FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
     }
-    // Left behind if a sign-out was stopped halfway.
-    if (FirebaseAuth.instance.currentUser == null) {
+    final nobody = FirebaseAuth.instance.currentUser == null;
+    if (kIsWeb) {
+      // The database must not start here: signing in settles whether it may
+      // keep a copy.
+      if (nobody) {
+        removeCopy(testDatabase ? _demo.projectId : _realWeb.projectId);
+        await SharedPreferencesAsync().remove(passcodeKey);
+      }
+      FirebaseAccounts.keepCopy(!nobody && await FirebaseAccounts.keptHere(), test: testDatabase);
+    } else if (nobody) {
+      // Left behind if a sign-out was stopped halfway.
       await FirebaseFirestore.instance.clearPersistence().catchError((Object e) => debugPrint('Clearing failed: ${e.runtimeType}'));
     }
+    _connected = true;
   }
   if (testDatabase) await _forgetLostTestAccount();
   return FirebaseAccounts(test: testDatabase, serverClientId: _webClientId);
@@ -108,7 +136,16 @@ class _Message extends StatelessWidget {
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(32),
-            child: text == null ? const CircularProgressIndicator() : Text(text!, textAlign: TextAlign.center, style: type(17)),
+            child: text == null
+                ? const CircularProgressIndicator()
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(text!, textAlign: TextAlign.center, style: type(17)),
+                      const SizedBox(height: 18),
+                      const PillButton(label: 'Try again', onTap: _start),
+                    ],
+                  ),
           ),
         ),
       ),

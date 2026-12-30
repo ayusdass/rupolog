@@ -26,6 +26,9 @@ void main() {
     await t.tab('People');
     await picture('people');
     await t.tab('Home');
+    await t.tapLabel('Account and settings');
+    await picture('account');
+    await t.tapLabel('Back');
     size(1280, 800);
     await picture('desktop');
     debugDisableShadows = true;

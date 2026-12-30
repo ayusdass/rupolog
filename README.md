@@ -2,7 +2,7 @@
 
 Your spending, and who owes whom, in one calm place. An expense and lending tracker for Android, iPhone and desktop, made in India for rupees and UPI.
 
-**Try it: https://rupolog.web.app** (sign in with Google; each person sees only their own records)
+**Try it: https://rupolog.web.app** (look around freely; sign in with Google to save. Each person sees only their own records)
 
 <p>
   <img src="docs/pictures/home.png" width="24%" alt="Home: monthly spending, what to receive and to pay, and recent transactions">
@@ -22,7 +22,7 @@ The names and amounts in the pictures are made up.
 - **Loans:** who owes you and whom you owe, repayments, and bills split with friends.
 - **Reminders:** writes a polite message with your UPI ID and opens WhatsApp or SMS. You press Send yourself.
 - **Receipts (Android):** share a PhonePe, Paytm or other UPI screenshot to the app and the form fills itself in. The picture is read on the phone and never uploaded.
-- **Privacy:** fingerprint App Lock (Android), a button that hides every amount, and account deletion that removes everything.
+- **Privacy:** fingerprint App Lock (Android), a passcode (website), a button that hides every amount, and account deletion that removes everything.
 - **Works offline (Android):** changes are sent when the internet is back.
 
 It keeps records only. It never moves money.
@@ -119,9 +119,10 @@ firebase emulators:exec --only firestore --project demo-expense "npm --prefix te
 | `lib/receipt.dart` | Finds the amount, name, date and direction in a payment receipt |
 | `lib/session.dart`, `lib/root.dart` | Signing in and out |
 | `lib/store.dart` | Saves and loads one account's records |
+| `lib/copy.dart` | Writes the records as a spreadsheet file |
 | `lib/look.dart`, `lib/icons.dart` | The design: glass cards, bottom bar, side bar, colours and icons |
 | `lib/reminder.dart` | Reminder wording, UPI IDs and phone numbers |
-| `lib/lock.dart` | App Lock |
+| `lib/lock.dart`, `lib/passcode.dart` | App Lock, and the website's passcode |
 | `lib/device.dart` | Everything asked of the phone: contacts, other apps, fingerprint |
 | `lib/browser.dart`, `lib/page_web.dart`, `web/` | The same for a browser, and its page |
 | `lib/about.dart` | The words of the FAQs, privacy policy and terms |
@@ -142,6 +143,7 @@ firebase emulators:exec --only firestore --project demo-expense "npm --prefix te
 | [local_auth](https://pub.dev/packages/local_auth) | Fingerprint, face or screen lock for App Lock |
 | [flutter_native_contact_picker](https://pub.dev/packages/flutter_native_contact_picker) | Picks one phone contact without access to the rest |
 | [image_picker](https://pub.dev/packages/image_picker) | Chooses a profile picture |
+| [web](https://pub.dev/packages/web) | Saves the downloaded records from a browser |
 | [url_launcher](https://pub.dev/packages/url_launcher) | Opens WhatsApp, SMS, email and shop links |
 | [shared_preferences](https://pub.dev/packages/shared_preferences) | Remembers App Lock and hidden amounts on the device |
 | [material_ui](https://pub.dev/packages/material_ui) | The basic buttons, fields and panels that the design is built on |
