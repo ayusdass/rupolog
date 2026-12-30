@@ -47,7 +47,21 @@ flutter build web --no-web-resources-cdn --dart-define=TEST_DATABASE=true
 firebase emulators:start --only auth,firestore,hosting --project demo-expense --import test/emulator
 ```
 
-It is not online. That needs the web app's settings in `lib/main.dart` (`_realWeb`) and the owner's OK. The `ios` folder is not used.
+It is online at https://rupolog-eb04e.web.app since 30 December 2026, on the free plan. Ask the owner before publishing again. To publish, sign in with `firebase login`, build without the test database, and deploy:
+
+```bash
+flutter build web --no-web-resources-cdn
+```
+
+```bash
+firebase deploy --only hosting --project rupolog-eb04e
+```
+
+The `ios` folder is not used.
+
+## Who may use it
+
+Only people on the guest list, on the web and on Android. In the Firebase console, open Firestore Database, then the `allowed` collection, and add a document named with the friend's Google address in small letters. The field in it is only a note. Removing the document shuts them out but keeps their records.
 
 ## Tests
 
