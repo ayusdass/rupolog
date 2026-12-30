@@ -130,6 +130,9 @@ class _ContactsButton extends StatelessWidget {
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(34),
       gradient: glassTint,
+      border: Border.all(color: teal, width: 1.5),
+      boxShadow: const [BoxShadow(color: Color(0x264B9AA8), blurRadius: 18, offset: Offset(0, 7))],
+    ),
     child: Pressable(
       onTap: onTap,
       radius: 34,
