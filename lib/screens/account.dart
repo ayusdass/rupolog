@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../about.dart';
 import '../app.dart';
 import '../device.dart';
 import '../look.dart';
 import '../reminder.dart';
+import 'about.dart';
 import 'common.dart';
 
 const _delays = {0: 'Immediately', 1: 'After 1 minute', 5: 'After 5 minutes'};
@@ -58,6 +60,21 @@ class AccountScreen extends StatelessWidget {
               ),
               if (lock.setting.on)
                 RowTile(leading: const AppIcon('hist'), title: 'Lock again', sub: _delays[lock.setting.minutes], end: arrow, onTap: () => _pickDelay(context)),
+            ],
+          ),
+          const SectionTitle('Help and support'),
+          SolidList(
+            children: [
+              RowTile(leading: const AppIcon('help'), title: 'FAQs', sub: 'Common questions', end: arrow, onTap: () => openPage(context, const FaqScreen())),
+              RowTile(leading: const AppIcon('mail'), title: 'Contact us', sub: contactEmail, end: arrow, onTap: () => contactUs(context)),
+            ],
+          ),
+          const SectionTitle('About'),
+          SolidList(
+            children: [
+              RowTile(leading: const AppIcon('info'), title: 'About Rupolog', end: arrow, onTap: () => openPage(context, const AboutScreen())),
+              RowTile(leading: const AppIcon('shield'), title: 'Privacy policy', end: arrow, onTap: () => openPage(context, const PrivacyScreen())),
+              RowTile(leading: const AppIcon('doc'), title: 'Terms and conditions', end: arrow, onTap: () => openPage(context, const TermsScreen())),
             ],
           ),
         ],
