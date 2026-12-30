@@ -41,7 +41,10 @@ const faqs = <Passage>[
     title: 'I have a new phone. Are my records gone?',
     text: 'No. Install or open Rupolog there and sign in with the same Google account. Your records come back.',
   ),
-  (title: 'How do I lock the app?', text: 'Turn on App Lock in Account. It uses the fingerprint, face or screen lock of your phone.'),
+  (
+    title: 'How do I lock the app?',
+    text: 'In the phone app, turn on App Lock in Account. It uses the fingerprint, face or screen lock of your phone. On the website, turn on Passcode there and choose 6 digits.',
+  ),
   (
     title: 'How do I give Rupolog to a friend?',
     text: 'Open Account and tap Share with friends. It sends the app file, which they open on an Android phone to install. Your records are not in it.',
@@ -67,12 +70,7 @@ const faqs = <Passage>[
 ];
 
 /// Questions about what a browser does not have.
-const phoneOnly = {
-  'How do I add a payment from PhonePe, Paytm or Google Pay?',
-  'Why is the amount red?',
-  'How do I lock the app?',
-  'How do I give Rupolog to a friend?',
-};
+const phoneOnly = {'How do I add a payment from PhonePe, Paytm or Google Pay?', 'Why is the amount red?', 'How do I give Rupolog to a friend?'};
 
 const aboutText =
     'Rupolog keeps your spending, and who owes whom, in one calm place.\n\n'

@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:js_interop';
+import 'dart:typed_data';
 
 import 'package:web/web.dart';
 
@@ -32,3 +34,16 @@ bool download(String name, String text) {
 /// Deletes the records a browser kept, without starting the database. Used when
 /// nobody is signed in: another tab may have had them open at sign-out.
 void removeCopy(String projectId) => window.self.indexedDB.deleteDatabase('firestore/[DEFAULT]/$projectId/main');
+
+/// The browser's own PBKDF2, slow on purpose.
+Future<String> slowHash(String code, String salt) async {
+  final subtle = window.crypto.subtle;
+  final key = await subtle.importKey('raw', utf8.encode(code).toJS, 'PBKDF2'.toJS, false, ['deriveBits'.toJS].toJS).toDart;
+  final how = _Pbkdf2(name: 'PBKDF2', salt: utf8.encode(salt).toJS, iterations: 600000, hash: 'SHA-256');
+  final bits = await subtle.deriveBits(how, key, 256).toDart;
+  return base64Encode(Uint8List.view(bits.toDart));
+}
+
+extension type _Pbkdf2._(JSObject _) implements JSObject {
+  external factory _Pbkdf2({String name, JSUint8Array salt, int iterations, String hash});
+}

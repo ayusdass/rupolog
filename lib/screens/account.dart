@@ -5,6 +5,7 @@ import '../app.dart';
 import '../copy.dart';
 import '../device.dart';
 import '../look.dart';
+import '../passcode.dart';
 import '../reminder.dart';
 import 'about.dart';
 import 'common.dart';
@@ -89,7 +90,15 @@ class AccountScreen extends StatelessWidget {
             const SectionTitle('Privacy'),
             SolidList(
               children: [
-                if (!web)
+                if (web)
+                  SwitchRow(
+                    icon: 'lock',
+                    label: 'Passcode',
+                    sub: '6 digits, asked for when this website is opened',
+                    on: lock.setting.on,
+                    onTap: () => lock.setting.on ? _changeCoded(context, const LockSetting()) : _choosePasscode(context),
+                  )
+                else
                   SwitchRow(
                     icon: 'lock',
                     label: 'App Lock',
@@ -97,7 +106,7 @@ class AccountScreen extends StatelessWidget {
                     on: lock.setting.on,
                     onTap: () => _change(context, LockSetting(on: !lock.setting.on)),
                   ),
-                if (!web && lock.setting.on)
+                if (lock.setting.on)
                   RowTile(
                     leading: const AppIcon('hist'),
                     title: 'Lock again',
@@ -191,12 +200,64 @@ class AccountScreen extends StatelessWidget {
     final minutes = await showSheet<int>(
       context,
       title: 'Lock again',
-      text: 'After you leave the app.',
+      text: Scope.deviceOf(context).inBrowser ? 'After you leave the page.' : 'After you leave the app.',
       children: (context, _) => [
         for (final MapEntry(:key, :value) in _delays.entries) OptionRow(label: value, selected: key == now, onTap: () => Navigator.pop(context, key)),
       ],
     );
-    if (minutes != null && minutes != now && context.mounted) await _change(context, LockSetting(on: true, minutes: minutes));
+    if (minutes == null || minutes == now || !context.mounted) return;
+    await (Scope.deviceOf(context).inBrowser ? _changeCoded : _change)(context, LockSetting(on: true, minutes: minutes));
+  }
+
+  static Future<void> _choosePasscode(BuildContext context) async {
+    final code = CodeController(), again = CodeController(), device = Scope.deviceOf(context), lock = Scope.lockOf(context);
+    String? problem;
+    final chosen = await showSheet<String>(
+      context,
+      title: 'Choose a passcode',
+      text: 'If you forget it, sign out and sign in with Google again. Your records come back.',
+      children: (context, setState) => [
+        CodeField(label: '6 digits', controller: code, autofocus: true),
+        const SizedBox(height: 12),
+        CodeField(label: 'The same again', controller: again),
+        if (problem != null) FieldWarning(problem!),
+        const SizedBox(height: 18),
+        PillButton(
+          label: 'Turn on',
+          onTap: () {
+            final p = weakPasscode(code.text) ?? (code.text == again.text ? null : 'The two are not the same.');
+            p == null ? Navigator.pop(context, code.text) : setState(() => problem = p);
+          },
+        ),
+        const SizedBox(height: 10),
+        PillButton(label: 'Cancel', kind: PillKind.plain, onTap: () => Navigator.pop(context)),
+      ],
+    );
+    if (chosen == null) return;
+    await Passcode(device).choose(chosen);
+    await lock.change(const LockSetting(on: true, minutes: 5), checked: true);
+    if (context.mounted) toast(context, 'Passcode is on');
+  }
+
+  /// Turning the passcode off, or letting it wait longer, needs it.
+  static Future<void> _changeCoded(BuildContext context, LockSetting s) async {
+    final device = Scope.deviceOf(context), lock = Scope.lockOf(context);
+    if (!lock.stricter(s)) {
+      final right = await showSheet<bool>(
+        context,
+        title: 'Enter your passcode',
+        children: (context, _) => [
+          const SizedBox(height: 14),
+          AskPasscode(device: device, onRight: () => Navigator.pop(context, true)),
+          const SizedBox(height: 14),
+          PillButton(label: 'Cancel', kind: PillKind.plain, onTap: () => Navigator.pop(context)),
+        ],
+      );
+      if (right != true) return;
+    }
+    if (!s.on) await Passcode(device).remove();
+    await lock.change(s, checked: true);
+    if (context.mounted) toast(context, s.on ? 'Saved' : 'Passcode is off');
   }
 
   static Future<void> _change(BuildContext context, LockSetting s) async {

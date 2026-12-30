@@ -6,3 +6,5 @@ bool cameBackDeleted() => false;
 bool download(String name, String text) => false;
 
 void removeCopy(String projectId) {}
+
+Future<String> slowHash(String code, String salt) => throw UnsupportedError('only in a browser');

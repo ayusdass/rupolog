@@ -54,19 +54,19 @@ Future<AppData> pumpApp(
 }
 
 /// Starts the app with nobody signed in.
-Future<(FakeAccounts, FakeDevice)> startGuest(WidgetTester t, {bool web = false}) async {
+Future<(FakeAccounts, FakeDevice)> startGuest(WidgetTester t, {bool web = false, FakeDevice? device, AppLock? lock, Account? now}) async {
   t.view
     ..physicalSize = const Size(393, 852)
     ..devicePixelRatio = 1;
   addTearDown(t.view.reset);
-  final accounts = FakeAccounts(), phone = FakeDevice()..inBrowser = web, db = FakeFirebaseFirestore();
+  final accounts = FakeAccounts(now), phone = device ?? (FakeDevice()..inBrowser = web), db = FakeFirebaseFirestore();
   await t.pumpWidget(
     Root(
       accounts: accounts,
       open: (a) => a == null ? AppData.guest(db) : AppData(db, a.uid),
       today: () => sample.today,
       device: phone,
-      lock: AppLock(phone, const LockSetting()),
+      lock: lock ?? AppLock(phone, const LockSetting()),
     ),
   );
   await t.pumpAndSettle();
@@ -266,6 +266,16 @@ class FakeDevice implements Device {
   Future<void> openSecuritySettings() async => settingsOpened++;
   @override
   var inBrowser = false;
+
+  /// What the website keeps about its passcode.
+  String? code;
+  @override
+  Future<String?> readCode() async => code;
+  @override
+  Future<void> writeCode(String? c) async => code = c;
+  @override
+  Future<String> hashOf(String code, String salt) async => '${'$salt/$code'.hashCode}';
+
   final copies = <(String, String)>[];
   var copyFails = false;
   @override

@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'device.dart' show passcodeKey;
 import 'page.dart' if (dart.library.js_interop) 'page_web.dart';
 import 'store.dart';
 
@@ -175,6 +176,11 @@ class FirebaseAccounts implements Accounts {
     }
   }
 
+  /// Only once signed out: until then it still guards the records.
+  static Future<void> _forgetPasscode() async {
+    if (kIsWeb) await SharedPreferencesAsync().remove(passcodeKey);
+  }
+
   Future<void> _clearCopy() async {
     await _db.terminate();
     try {
@@ -193,6 +199,7 @@ class FirebaseAccounts implements Accounts {
     await _clearCopy();
     if (!test && !kIsWeb) await _forgetGoogle();
     await _auth.signOut();
+    await _forgetPasscode();
     loadPageAgain();
   }
 
@@ -205,6 +212,7 @@ class FirebaseAccounts implements Accounts {
     await user.delete();
     if (kIsWeb) await _clearCopy();
     if (!test && !kIsWeb) await _forgetGoogle();
+    await _forgetPasscode();
     loadPageAgain(deleted: true);
   }
 }

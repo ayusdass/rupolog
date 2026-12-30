@@ -190,6 +190,7 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
         device: widget.device,
         waiting: _waiting,
         off: _guest,
+        session: widget.session,
         child: HideAmounts(
           notifier: _hidden,
           child: _Trouble(child: child!),

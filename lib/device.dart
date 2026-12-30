@@ -34,6 +34,9 @@ class LockSetting {
 typedef Shared = ({String text, String? picture});
 
 /// Everything the app asks of the phone itself.
+/// Where a browser keeps its passcode, never as typed.
+const passcodeKey = 'passcode';
+
 abstract interface class Device {
   /// A browser has no App Lock, contacts, receipts from other apps or app file
   /// to pass on, so the app does not offer them there.
@@ -86,6 +89,13 @@ abstract interface class Device {
   Future<bool> readHidden();
   Future<void> writeHidden(bool hidden);
   Future<void> writeLock(LockSetting s);
+
+  /// What is kept about the website's passcode, or null without one.
+  Future<String?> readCode();
+  Future<void> writeCode(String? kept);
+
+  /// Slow on purpose, against guessing.
+  Future<String> hashOf(String code, String salt);
 }
 
 class PhoneDevice implements Device {
@@ -262,4 +272,12 @@ class PhoneDevice implements Device {
 
   @override
   Future<void> writeLock(LockSetting s) => s.on ? SharedPreferencesAsync().setInt(_key, s.minutes) : SharedPreferencesAsync().remove(_key);
+
+  // A phone has App Lock instead.
+  @override
+  Future<String?> readCode() async => null;
+  @override
+  Future<void> writeCode(String? kept) async {}
+  @override
+  Future<String> hashOf(String code, String salt) => throw UnsupportedError('no passcode on a phone');
 }

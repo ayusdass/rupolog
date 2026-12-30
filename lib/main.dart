@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'browser.dart';
 import 'device.dart';
@@ -44,8 +45,10 @@ Future<void> main() async {
   runApp(const _Message(null));
   try {
     final Device device = kIsWeb ? Browser() : PhoneDevice();
+    final accounts = await connect();
+    // Read after connecting, which forgets the passcode of someone signed out.
     final lock = AppLock(device, await device.readLock());
-    runApp(Root(accounts: await connect(), open: openData, today: () => isoDate(DateTime.now()), device: device, lock: lock, deleted: cameBackDeleted()));
+    runApp(Root(accounts: accounts, open: openData, today: () => isoDate(DateTime.now()), device: device, lock: lock, deleted: cameBackDeleted()));
   } catch (e) {
     debugPrint('Startup failed: ${e.runtimeType}');
     runApp(const _Message('The app could not start. Please close it and open it again.'));
@@ -73,7 +76,10 @@ Future<Accounts> connect() async {
     if (kIsWeb) {
       // The database must not start here: signing in settles whether it may
       // keep a copy.
-      if (nobody) removeCopy(testDatabase ? _demo.projectId : _realWeb.projectId);
+      if (nobody) {
+        removeCopy(testDatabase ? _demo.projectId : _realWeb.projectId);
+        await SharedPreferencesAsync().remove(passcodeKey);
+      }
       FirebaseAccounts.keepCopy(!nobody && await FirebaseAccounts.keptHere(), test: testDatabase);
     } else if (nobody) {
       // Left behind if a sign-out was stopped halfway.

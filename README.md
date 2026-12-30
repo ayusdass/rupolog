@@ -22,7 +22,7 @@ The names and amounts in the pictures are made up.
 - **Loans:** who owes you and whom you owe, repayments, and bills split with friends.
 - **Reminders:** writes a polite message with your UPI ID and opens WhatsApp or SMS. You press Send yourself.
 - **Receipts (Android):** share a PhonePe, Paytm or other UPI screenshot to the app and the form fills itself in. The picture is read on the phone and never uploaded.
-- **Privacy:** fingerprint App Lock (Android), a button that hides every amount, and account deletion that removes everything.
+- **Privacy:** fingerprint App Lock (Android), a passcode (website), a button that hides every amount, and account deletion that removes everything.
 - **Works offline (Android):** changes are sent when the internet is back.
 
 It keeps records only. It never moves money.
@@ -122,7 +122,7 @@ firebase emulators:exec --only firestore --project demo-expense "npm --prefix te
 | `lib/copy.dart` | Writes the records as a spreadsheet file |
 | `lib/look.dart`, `lib/icons.dart` | The design: glass cards, bottom bar, side bar, colours and icons |
 | `lib/reminder.dart` | Reminder wording, UPI IDs and phone numbers |
-| `lib/lock.dart` | App Lock |
+| `lib/lock.dart`, `lib/passcode.dart` | App Lock, and the website's passcode |
 | `lib/device.dart` | Everything asked of the phone: contacts, other apps, fingerprint |
 | `lib/browser.dart`, `lib/page_web.dart`, `web/` | The same for a browser, and its page |
 | `lib/about.dart` | The words of the FAQs, privacy policy and terms |

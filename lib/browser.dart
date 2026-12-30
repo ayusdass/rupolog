@@ -45,13 +45,26 @@ class Browser implements Device {
   @override
   Future<void> writeHidden(bool hidden) => SharedPreferencesAsync().setBool('hide_amounts', hidden);
 
+  // Here the lock is a passcode, which the locked page itself asks for.
+  static const _minutes = 'passcode_minutes';
+  @override
+  Future<AuthResult> authenticate(String reason) async => AuthResult.cancelled;
+  @override
+  Future<String?> readCode() => SharedPreferencesAsync().getString(passcodeKey);
+  @override
+  Future<void> writeCode(String? kept) => kept == null ? SharedPreferencesAsync().remove(passcodeKey) : SharedPreferencesAsync().setString(passcodeKey, kept);
+  @override
+  Future<String> hashOf(String code, String salt) => slowHash(code, salt);
+  @override
+  Future<LockSetting> readLock() async => LockSetting(on: await readCode() != null, minutes: await SharedPreferencesAsync().getInt(_minutes) ?? 5);
+  @override
+  Future<void> writeLock(LockSetting s) => SharedPreferencesAsync().setInt(_minutes, s.minutes);
+
   // What follows is never offered in a browser.
   @override
   Future<({String name, String phone})?> pickContact() async => null;
   @override
   Future<bool> shareApp() async => false;
-  @override
-  Future<AuthResult> authenticate(String reason) async => AuthResult.notSetUp;
   @override
   void watchFront(void Function(bool front) changed) {}
   @override
@@ -66,8 +79,4 @@ class Browser implements Device {
   Future<List<ReceiptLine>> readPicture(String path) async => const [];
   @override
   Future<void> leaveApp() async {}
-  @override
-  Future<LockSetting> readLock() async => const LockSetting();
-  @override
-  Future<void> writeLock(LockSetting s) async {}
 }
