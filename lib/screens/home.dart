@@ -20,7 +20,7 @@ class HomeScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label, style: type(15.5, color: const Color(0xFF2C4053))),
-          BigAmount(signed(paise), size: 27),
+          CountingAmount(paise, format: signed, size: 27),
         ],
       ),
     );
@@ -53,35 +53,43 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 18),
         SolidList(
           children: [
             RowTile(
-              leading: const AppIcon('bag', size: 28),
+              dense: true,
+              leading: const AppIcon('bag', size: 25),
               title: 'Personal',
               end: const AppIcon('right', size: 20, color: navy, stroke: 2),
               onTap: () => openPage(context, const ExpensesScreen()),
             ),
           ],
         ),
-        SectionTitle(
-          'Recent transactions',
-          trailing: recent.isEmpty
-              ? null
-              : Pressable(
-                  onTap: onSeeAll,
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: Text('See all', style: type(16, weight: 600, color: teal)),
-                  ),
-                ),
+        FadeToWhite(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SectionTitle(
+                'Recent transactions',
+                trailing: recent.isEmpty
+                    ? null
+                    : Pressable(
+                        onTap: onSeeAll,
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: Text('See all', style: type(16, weight: 600, color: teal)),
+                        ),
+                      ),
+              ),
+              if (recent.isEmpty)
+                const EmptyNote('No transactions yet. Tap + to add your first.')
+              else
+                SolidList(bleed: true, inset: 60, children: [for (final t in recent) TxRow(t)]),
+            ],
+          ),
         ),
-        if (recent.isEmpty)
-          const EmptyNote('No transactions yet. Tap + to add your first.')
-        else
-          SolidList(bleed: true, children: [for (final t in recent) TxRow(t)]),
         const SizedBox(height: 24),
         GlassCard(
           padding: const EdgeInsets.fromLTRB(24, 20, 24, 22),

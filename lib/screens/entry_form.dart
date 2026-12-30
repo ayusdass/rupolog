@@ -284,6 +284,7 @@ class _EntryFormState extends State<EntryForm> {
         ? 'Saved as two entries'
         : 'Saved';
     data.saveTxs(entries, removeWishId: widget.wishId);
+    HapticFeedback.lightImpact();
     toast(context, [saved, ?alert].join('. '));
     Navigator.pop(context);
     return true;

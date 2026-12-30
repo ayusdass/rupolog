@@ -50,7 +50,7 @@ class ExpensesScreen extends StatelessWidget {
             ),
           ],
           const SectionTitle('History'),
-          if (txs.isEmpty) const EmptyNote('No purchases in this month.') else SolidList(children: [for (final t in txs) TxRow(t)]),
+          if (txs.isEmpty) const EmptyNote('No purchases in this month.') else SolidList(inset: 60, children: [for (final t in txs) TxRow(t)]),
         ],
       );
     },

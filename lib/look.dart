@@ -9,6 +9,8 @@ import 'icons.dart';
 
 const navy = Color(0xFF10233D), teal = Color(0xFF00766C), mist = Color(0xFFF4F7FA);
 const red = Color(0xFFB3261E); // warnings and errors only
+/// One corner for every card.
+const cardRadius = 22.0;
 const muted = Color(0xFF4B5D70), hairline = Color(0xFFD3E0E6);
 const _tealInk = Color(0xFF00695F), _white = Color(0xFFFBFDFE);
 
@@ -50,6 +52,21 @@ class AppIcon extends StatelessWidget {
   );
 }
 
+/// Changes height smoothly with its contents.
+class Grow extends StatelessWidget {
+  const Grow({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSize(
+    // Not zero, which AnimatedSize cannot do.
+    duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 1 : 260),
+    curve: Curves.easeOutCubic,
+    alignment: Alignment.topCenter,
+    child: child,
+  );
+}
+
 /// Whether amounts are shown as dots, for the whole app.
 class HideAmounts extends InheritedNotifier<ValueNotifier<bool>> {
   const HideAmounts({super.key, required super.notifier, required super.child});
@@ -63,11 +80,14 @@ String shown(BuildContext context, String text) => HideAmounts.of(context)?.valu
 
 /// Every tappable thing: a tiny press and release, and a stable touch target.
 class Pressable extends StatefulWidget {
-  const Pressable({super.key, required this.onTap, required this.child, this.semanticLabel, this.radius = 18});
+  const Pressable({super.key, required this.onTap, required this.child, this.semanticLabel, this.radius = 18, this.decoration = const BoxDecoration()});
   final VoidCallback? onTap;
   final Widget child;
   final String? semanticLabel;
   final double radius;
+
+  /// Drawn behind, and pressed together with the rest.
+  final Decoration decoration;
 
   @override
   State<Pressable> createState() => _PressableState();
@@ -85,19 +105,23 @@ class _PressableState extends State<Pressable> {
       enabled: widget.onTap != null,
       label: widget.semanticLabel,
       child: AnimatedScale(
-        scale: _down && !still ? 0.98 : 1,
-        duration: still ? Duration.zero : const Duration(milliseconds: 110),
-        curve: Curves.easeOut,
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            onTap: widget.onTap,
-            onHighlightChanged: (v) => setState(() => _down = v),
-            borderRadius: BorderRadius.circular(widget.radius),
-            highlightColor: const Color(0x14FFFFFF),
-            hoverColor: Colors.transparent,
-            focusColor: const Color(0x2600766C),
-            child: body,
+        scale: _down && !still ? 0.965 : 1,
+        // Down at once, then back with a little spring.
+        duration: still ? Duration.zero : Duration(milliseconds: _down ? 90 : 240),
+        curve: _down ? Curves.easeOut : Curves.easeOutBack,
+        child: DecoratedBox(
+          decoration: widget.decoration,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: widget.onTap,
+              onHighlightChanged: (v) => setState(() => _down = v),
+              borderRadius: BorderRadius.circular(widget.radius),
+              highlightColor: const Color(0x14FFFFFF),
+              hoverColor: Colors.transparent,
+              focusColor: const Color(0x2600766C),
+              child: body,
+            ),
           ),
         ),
       ),
@@ -142,7 +166,9 @@ class PillButton extends StatelessWidget {
     final radius = big ? 30.0 : 17.0;
     return Opacity(
       opacity: onTap == null ? .45 : 1,
-      child: DecoratedBox(
+      child: Pressable(
+        onTap: onTap,
+        radius: radius,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(radius),
           gradient: kind == PillKind.primary
@@ -159,26 +185,22 @@ class PillButton extends StatelessWidget {
               ? null
               : [BoxShadow(color: kind == PillKind.primary ? const Color(0x3800766C) : const Color(0x264B9AA8), blurRadius: 18, offset: const Offset(0, 7))],
         ),
-        child: Pressable(
-          onTap: onTap,
-          radius: radius,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: big ? 58 : 52),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (icon != null) ...[AppIcon(icon!, size: 23, color: color, stroke: 2), const SizedBox(width: 10)],
-                  Flexible(
-                    child: Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      style: type(big ? 19 : 17.5, weight: 600, color: color),
-                    ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: big ? 58 : 52),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (icon != null) ...[AppIcon(icon!, size: 23, color: color, stroke: 2), const SizedBox(width: 10)],
+                Flexible(
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: type(big ? 19 : 17.5, weight: 600, color: color),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -196,14 +218,14 @@ class GlassCard extends StatelessWidget {
   Widget build(BuildContext context) => CustomPaint(
     painter: const _GlassShadow(),
     child: ClipRRect(
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(cardRadius),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 2.5, sigmaY: 2.5),
         child: Container(
           width: double.infinity,
           padding: padding,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(cardRadius),
             border: Border.all(color: const Color(0xB3FFFFFF)),
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
@@ -212,7 +234,7 @@ class GlassCard extends StatelessWidget {
               stops: [0, .55, 1],
             ),
           ),
-          child: child,
+          child: Grow(child: child),
         ),
       ),
     ),
@@ -229,37 +251,35 @@ class GlassTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    radius: cardRadius,
     decoration: BoxDecoration(
       gradient: glassTint,
-      borderRadius: BorderRadius.circular(26),
+      borderRadius: BorderRadius.circular(cardRadius),
       border: Border.all(color: _white, width: 2),
       boxShadow: const [BoxShadow(color: Color(0x333F9AA5), blurRadius: 18, offset: Offset(0, 8))],
     ),
-    child: Pressable(
-      onTap: onTap,
-      radius: 26,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 20, 12, 18),
-        child: Column(
-          children: [
-            Container(
-              width: 58,
-              height: 58,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(color: teal, shape: BoxShape.circle),
-              child: AppIcon(icon, size: 29, color: Colors.white, stroke: 2),
-            ),
-            const SizedBox(height: 12),
-            Text(label, textAlign: TextAlign.center, style: type(17.5, weight: 700)),
-            const SizedBox(height: 2),
-            Text(
-              sub,
-              textAlign: TextAlign.center,
-              style: type(14, color: muted, height: 1.3),
-            ),
-          ],
-        ),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(12, 20, 12, 18),
+      child: Column(
+        children: [
+          Container(
+            width: 58,
+            height: 58,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(color: teal, shape: BoxShape.circle),
+            child: AppIcon(icon, size: 29, color: Colors.white, stroke: 2),
+          ),
+          const SizedBox(height: 12),
+          Text(label, textAlign: TextAlign.center, style: type(17.5, weight: 700)),
+          const SizedBox(height: 2),
+          Text(
+            sub,
+            textAlign: TextAlign.center,
+            style: type(14, color: muted, height: 1.3),
+          ),
+        ],
       ),
     ),
   );
@@ -314,7 +334,7 @@ class _GlassShadow extends CustomPainter {
   const _GlassShadow();
   @override
   void paint(Canvas canvas, Size size) {
-    final card = RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(24));
+    final card = RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(cardRadius));
     canvas
       ..save()
       ..clipPath(Path.combine(PathOperation.difference, Path()..addRect((Offset.zero & size).inflate(50)), Path()..addRRect(card)))
@@ -490,9 +510,9 @@ class PageHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Text(title, style: type(back ? (title.length > 16 ? 25 : 32) : 34, weight: 700, tight: -.03, height: 1.1));
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 84),
+      constraints: const BoxConstraints(minHeight: 72),
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: back ? 0 : 6, vertical: 10),
+        padding: EdgeInsets.fromLTRB(back ? 0 : 6, 4, back ? 0 : 6, 10),
         child: Row(
           children: [
             if (back) ...[IconAction('back', label: 'Back', color: navy, onTap: () => Navigator.maybePop(context)), const SizedBox(width: 4)],
@@ -547,52 +567,66 @@ class SectionTitle extends StatelessWidget {
   );
 }
 
-/// Solid, readable rows on white. [bleed] runs edge to edge, as on Home.
+/// Solid, readable rows on white. [bleed] leaves out the card, for use in
+/// [FadeToWhite]. The lines between rows start at [inset], after the icons.
 class SolidList extends StatelessWidget {
-  const SolidList({super.key, required this.children, this.bleed = false});
+  const SolidList({super.key, required this.children, this.bleed = false, this.inset = 0});
   final List<Widget> children;
+  final double inset;
   final bool bleed;
 
   @override
   Widget build(BuildContext context) {
     final rows = Column(
       children: [
-        for (final (i, c) in children.indexed) ...[if (i > 0) const Divider(height: 1, thickness: 1, color: hairline), c],
+        for (final (i, c) in children.indexed) ...[if (i > 0) Divider(height: 1, thickness: 1, indent: inset, color: const Color(0xFFE9F0F3)), c],
       ],
     );
-    if (!bleed) {
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          color: _white,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: const [BoxShadow(color: Color(0x1F4B9AA8), blurRadius: 20, offset: Offset(0, 8))],
-        ),
-        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 15), child: rows),
-      );
-    }
-    final wide = MediaQuery.sizeOf(context).width;
-    return SizedBox(
-      width: double.infinity,
-      child: CustomPaint(
-        painter: _Bleed(wide),
-        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: rows),
+    if (bleed) return Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: rows);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: _white,
+        borderRadius: BorderRadius.circular(cardRadius),
+        boxShadow: const [BoxShadow(color: Color(0x1F4B9AA8), blurRadius: 20, offset: Offset(0, 8))],
       ),
+      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 15), child: rows),
     );
   }
+}
+
+/// Lets the page turn white, edge to edge, over the height of a section title,
+/// and return to mint after the last row.
+class FadeToWhite extends StatelessWidget {
+  const FadeToWhite({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => CustomPaint(painter: _Bleed(MediaQuery.sizeOf(context).width), child: child);
 }
 
 class _Bleed extends CustomPainter {
   const _Bleed(this.width);
   final double width;
+  static const _above = 24.0, _title = 66.0, _below = 70.0;
   @override
-  void paint(Canvas canvas, Size size) => canvas.drawRect(Rect.fromLTWH((size.width - width) / 2, 0, width, size.height), Paint()..color = _white);
+  void paint(Canvas canvas, Size size) {
+    final area = Rect.fromLTWH((size.width - width) / 2, -_above, width, _above + size.height + _below), clear = _white.withValues(alpha: 0);
+    final gradient = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [clear, _white, _white, clear],
+      stops: [0, (_above + _title) / area.height, 1 - _below / area.height, 1],
+    );
+    canvas.drawRect(area, Paint()..shader = gradient.createShader(area));
+  }
+
   @override
   bool shouldRepaint(_Bleed old) => old.width != width;
 }
 
 class RowTile extends StatelessWidget {
-  const RowTile({super.key, required this.title, this.leading, this.sub, this.amount, this.amountSub, this.end, this.onTap, this.label});
+  const RowTile({super.key, required this.title, this.leading, this.sub, this.amount, this.amountSub, this.end, this.onTap, this.label, this.dense = false});
   final Widget? leading, end;
+  final bool dense;
   final String title;
   final String? sub, amount, amountSub, label;
   final VoidCallback? onTap;
@@ -600,9 +634,9 @@ class RowTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final row = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 65),
+      constraints: BoxConstraints(minHeight: dense ? 54 : 65),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: EdgeInsets.symmetric(vertical: dense ? 4 : 8),
         child: Row(
           children: [
             if (leading != null) ...[leading!, const SizedBox(width: 18)],
@@ -832,15 +866,23 @@ Future<T?> showSheet<T>(
     useSafeArea: true,
     backgroundColor: const Color(0xFFF6FBFC),
     barrierColor: const Color(0x5910233D),
-    sheetAnimationStyle: MediaQuery.disableAnimationsOf(context) ? AnimationStyle.noAnimation : const AnimationStyle(duration: Duration(milliseconds: 240)),
+    sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+        ? AnimationStyle.noAnimation
+        : const AnimationStyle(duration: Duration(milliseconds: 380), reverseDuration: Duration(milliseconds: 220)),
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
     builder: (context) => StatefulBuilder(
       builder: (context, setState) => SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(20, 24, 20, 24 + MediaQuery.viewInsetsOf(context).bottom + MediaQuery.paddingOf(context).bottom),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        padding: EdgeInsets.fromLTRB(20, 10, 20, 24 + MediaQuery.viewInsetsOf(context).bottom + MediaQuery.paddingOf(context).bottom),
+        child: _Rise(
           children: [
+            Center(
+              child: Container(
+                width: 38,
+                height: 5,
+                margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(color: const Color(0xFFBFDAD9), borderRadius: BorderRadius.circular(3)),
+              ),
+            ),
             Semantics(header: true, child: Text(title, style: type(23, weight: 700, tight: -.02))),
             if (text != null)
               Padding(
@@ -852,6 +894,24 @@ Future<T?> showSheet<T>(
         ),
       ),
     ),
+  );
+}
+
+/// A panel's contents, which float up just behind the panel itself.
+class _Rise extends StatelessWidget {
+  const _Rise({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder(
+    tween: Tween(begin: 0.0, end: 1.0),
+    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 480),
+    curve: Curves.easeOutCubic,
+    builder: (_, t, child) => Transform.translate(
+      offset: Offset(0, 26 * (1 - t)),
+      child: Opacity(opacity: t, child: child),
+    ),
+    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
   );
 }
 
@@ -1025,20 +1085,19 @@ class Dock extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 9),
-        Container(
-          width: 60,
-          height: 60,
+        Pressable(
+          onTap: onAdd,
+          semanticLabel: 'Add transaction',
+          radius: 30,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: const RadialGradient(center: Alignment(-.3, -.5), radius: .9, colors: [Color(0xFF19A08F), teal, Color(0xFF005A52)], stops: [0, .5, 1]),
             border: Border.all(color: const Color(0xFFD3F4F0), width: 2.5),
             boxShadow: const [BoxShadow(color: Color(0x4D00766C), blurRadius: 20, offset: Offset(0, 8))],
           ),
-          child: Pressable(
-            onTap: onAdd,
-            semanticLabel: 'Add transaction',
-            radius: 30,
-            child: const Center(child: AppIcon('plus', size: 27, color: Colors.white)),
+          child: const SizedBox.square(
+            dimension: 60,
+            child: Center(child: AppIcon('plus', size: 27, color: Colors.white)),
           ),
         ),
       ],

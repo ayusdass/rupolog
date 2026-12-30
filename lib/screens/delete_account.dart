@@ -81,7 +81,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: const Color(0xFFFFF5F4),
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(cardRadius),
             border: Border.all(color: red, width: 2),
           ),
           child: Column(

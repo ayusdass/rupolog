@@ -55,7 +55,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
                   ),
                 ),
               ),
-              SolidList(children: [for (final t in value) TxRow(t)]),
+              SolidList(inset: 60, children: [for (final t in value) TxRow(t)]),
             ],
           ],
         ),

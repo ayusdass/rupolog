@@ -1,9 +1,13 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
 import '../ledger.dart';
 import '../look.dart';
 import '../money.dart';
+import 'entry_form.dart';
 import 'people.dart';
 import 'transaction.dart';
 
@@ -41,14 +45,22 @@ class MyAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final own = Scope.of(context).picture, account = Scope.sessionOf(context).account;
-    return Avatar(
-      account.label,
-      size: size,
-      picture: own != null
-          ? MemoryImage(own)
-          : account.picture.isNotEmpty
-          ? NetworkImage(account.picture)
-          : null,
+    return Container(
+      padding: const EdgeInsets.all(2.5),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: const Color(0x80FFFFFF),
+        border: Border.all(color: const Color(0x7300766C)),
+      ),
+      child: Avatar(
+        account.label,
+        size: size - 7,
+        picture: own != null
+            ? MemoryImage(own)
+            : account.picture.isNotEmpty
+            ? NetworkImage(account.picture)
+            : null,
+      ),
     );
   }
 }
@@ -85,6 +97,23 @@ class BigAmount extends StatelessWidget {
       textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4),
       style: type(size, weight: 700, tight: -.035, height: 1.15),
     ),
+  );
+}
+
+/// An amount that counts to its new value when it changes.
+class CountingAmount extends StatelessWidget {
+  const CountingAmount(this.paise, {super.key, required this.size, this.format = rupees});
+  final int paise;
+  final double size;
+  final String Function(int paise) format;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder(
+    tween: Tween<double>(end: paise.toDouble()),
+    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 750),
+    curve: Curves.easeOutCubic,
+    // Whole rupees on the way, so that the text does not jump about.
+    builder: (_, now, _) => BigAmount(format(now == paise ? paise : now ~/ 100 * 100), size: size),
   );
 }
 
@@ -139,12 +168,94 @@ class TxRow extends StatelessWidget {
         : tx.category == 'Other'
         ? ''
         : tx.category;
-    return RowTile(
-      leading: TxIcon(tx.type),
-      title: title,
-      sub: [about, day, if (inPerson) tx.note].where((s) => s.isNotEmpty).join(' · '),
-      amount: moved(tx),
-      onTap: () => openPage(context, TransactionScreen(tx.id)),
+    return _SwipeToEdit(
+      onEdit: () => openEntry(context, existing: tx),
+      child: RowTile(
+        leading: TxIcon(tx.type),
+        title: title,
+        sub: [about, day, if (inPerson) tx.note].where((s) => s.isNotEmpty).join(' · '),
+        amount: moved(tx),
+        onTap: () => openPage(context, TransactionScreen(tx.id)),
+      ),
+    );
+  }
+}
+
+/// Takes swipes to the right only. Swipes to the left go on turning the page.
+class _RightSwipe extends HorizontalDragGestureRecognizer {
+  @override
+  bool hasSufficientGlobalDistanceToAccept(PointerDeviceKind pointerDeviceKind, double? deviceTouchSlop) =>
+      globalDistanceMoved > 0 && super.hasSufficientGlobalDistanceToAccept(pointerDeviceKind, deviceTouchSlop);
+}
+
+/// A row that follows a finger to the right and, far enough, opens for editing.
+class _SwipeToEdit extends StatefulWidget {
+  const _SwipeToEdit({required this.onEdit, required this.child});
+  final VoidCallback onEdit;
+  final Widget child;
+
+  @override
+  State<_SwipeToEdit> createState() => _SwipeToEditState();
+}
+
+class _SwipeToEditState extends State<_SwipeToEdit> {
+  static const _enough = 76.0;
+  var _x = 0.0, _held = false;
+
+  void _move(DragUpdateDetails d) {
+    final x = (_x + d.delta.dx).clamp(0.0, _enough * 1.3);
+    if (x >= _enough && _x < _enough) HapticFeedback.lightImpact();
+    setState(() => _x = x);
+  }
+
+  void _letGo({bool cancelled = false}) {
+    final edit = !cancelled && _x >= _enough;
+    setState(() {
+      _x = 0;
+      _held = false;
+    });
+    if (edit) widget.onEdit();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ready = _x >= _enough;
+    return Semantics(
+      customSemanticsActions: {const CustomSemanticsAction(label: 'Edit'): widget.onEdit},
+      child: RawGestureDetector(
+        excludeFromSemantics: true,
+        gestures: {
+          _RightSwipe: GestureRecognizerFactoryWithHandlers<_RightSwipe>(
+            _RightSwipe.new,
+            (r) => r
+              ..onStart = ((_) => setState(() => _held = true))
+              ..onUpdate = _move
+              ..onEnd = ((_) => _letGo())
+              ..onCancel = (() => _letGo(cancelled: true)),
+          ),
+        },
+        child: ClipRect(
+          child: Stack(
+            alignment: Alignment.centerLeft,
+            children: [
+              if (_x > 0)
+                Container(
+                  width: 58,
+                  height: 46,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(gradient: ready ? null : glassTint, color: ready ? teal : null, borderRadius: BorderRadius.circular(23)),
+                  child: AppIcon('pen', size: 23, color: ready ? Colors.white : teal, stroke: 2),
+                ),
+              AnimatedContainer(
+                duration: _held || MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 260),
+                curve: Curves.easeOutCubic,
+                transform: Matrix4.translationValues(_x, 0, 0),
+                child: widget.child,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -232,7 +343,7 @@ class SpendingCard extends StatelessWidget {
                   ],
                 ),
               ),
-              BigAmount(rupees(spentIn(txs, month)), size: size),
+              CountingAmount(spentIn(txs, month), size: size),
               if (spendingTrend(txs, month, today: today) case final change?)
                 Padding(
                   padding: const EdgeInsets.only(top: 6, bottom: 4),

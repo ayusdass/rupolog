@@ -40,7 +40,7 @@ void main() {
     );
     final g = await t.startGesture(t.getCenter(find.text('Go')));
     await t.pump(const Duration(milliseconds: 150));
-    expect(scaleOf(t), 0.98);
+    expect(scaleOf(t), 0.965);
     await g.up();
     await t.pumpAndSettle();
     expect((scaleOf(t), taps), (1.0, 1));

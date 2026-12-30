@@ -55,17 +55,11 @@ class _QuestionState extends State<_Question> {
                 ),
               ),
             ),
-            AnimatedSize(
-              duration: time,
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.topCenter,
-              child: _open
-                  ? Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
-                      child: Text(widget.passage.text, style: type(16, color: const Color(0xFF2C4053), height: 1.45)),
-                    )
-                  : const SizedBox(width: double.infinity),
-            ),
+            if (_open)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+                child: Text(widget.passage.text, style: type(16, color: const Color(0xFF2C4053), height: 1.45)),
+              ),
           ],
         ),
       ),

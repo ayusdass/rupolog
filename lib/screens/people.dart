@@ -114,7 +114,7 @@ class PersonScreen extends StatelessWidget {
           ],
         ),
         const SectionTitle('History'),
-        if (txs.isEmpty) const EmptyNote('Nothing recorded yet.') else SolidList(children: [for (final t in txs) TxRow(t, inPerson: true)]),
+        if (txs.isEmpty) const EmptyNote('Nothing recorded yet.') else SolidList(inset: 60, children: [for (final t in txs) TxRow(t, inPerson: true)]),
       ],
     );
   }
