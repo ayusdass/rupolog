@@ -77,7 +77,7 @@ var _connected = false;
 /// Can be called again if it failed part of the way.
 Future<Accounts> connect() async {
   if (!_connected) {
-    if (Firebase.apps.isEmpty)
+    if (Firebase.apps.isEmpty) {
       await Firebase.initializeApp(
         options: testDatabase
             ? _demo
@@ -85,6 +85,7 @@ Future<Accounts> connect() async {
             ? _realWeb
             : _real,
       );
+    }
     if (testDatabase) {
       // 10.0.2.2 is how the Android virtual phone reaches its computer.
       final host = defaultTargetPlatform == TargetPlatform.android && !kIsWeb ? '10.0.2.2' : 'localhost';
