@@ -19,7 +19,7 @@ bool isWide(BuildContext context) => MediaQuery.sizeOf(context).width >= wideFro
 /// The space beside a page's contents, which stay a readable width.
 double sideSpace(double width, {double most = 680}) => math.max(16, (width - most) / 2);
 const muted = Color(0xFF4B5D70), hairline = Color(0xFFD3E0E6);
-const _tealInk = Color(0xFF00695F), _white = Color(0xFFFBFDFE);
+const tealInk = Color(0xFF00695F), _white = Color(0xFFFBFDFE);
 
 TextStyle type(double size, {int weight = 400, Color color = navy, double tight = 0, double? height}) => TextStyle(
   fontFamily: 'Inter',
@@ -169,7 +169,7 @@ class PillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = kind == PillKind.primary || kind == PillKind.danger ? Colors.white : _tealInk;
+    final color = kind == PillKind.primary || kind == PillKind.danger ? Colors.white : tealInk;
     final radius = big ? 30.0 : 17.0;
     return Opacity(
       opacity: onTap == null ? .45 : 1,
@@ -179,7 +179,7 @@ class PillButton extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(radius),
           gradient: kind == PillKind.primary
-              ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF078577), _tealInk])
+              ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF078577), tealInk])
               : null,
           color: switch (kind) {
             PillKind.primary => null,
@@ -1067,12 +1067,12 @@ class SideBar extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                             child: Row(
                               children: [
-                                AppIcon(icon, size: 24, stroke: 1.7, color: i == index ? teal : const Color(0xFF33475A)),
+                                AppIcon(icon, size: 24, stroke: 1.7, color: i == index ? tealInk : const Color(0xFF33475A)),
                                 const SizedBox(width: 13),
                                 Flexible(
                                   child: Text(
                                     label,
-                                    style: type(16, weight: i == index ? 600 : 500, color: i == index ? teal : const Color(0xFF33475A)),
+                                    style: type(16, weight: i == index ? 600 : 500, color: i == index ? tealInk : const Color(0xFF33475A)),
                                   ),
                                 ),
                               ],
@@ -1184,7 +1184,7 @@ class Dock extends StatelessWidget {
                                         child: Column(
                                           mainAxisAlignment: MainAxisAlignment.center,
                                           children: [
-                                            AppIcon(icon, size: 26, stroke: 1.7, color: i == index ? teal : const Color(0xFF33475A)),
+                                            AppIcon(icon, size: 26, stroke: 1.7, color: i == index ? tealInk : const Color(0xFF33475A)),
                                             const SizedBox(height: 3),
                                             Padding(
                                               padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -1194,7 +1194,7 @@ class Dock extends StatelessWidget {
                                                   label,
                                                   maxLines: 1,
                                                   textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
-                                                  style: type(13, weight: i == index ? 600 : 500, color: i == index ? teal : const Color(0xFF33475A)),
+                                                  style: type(13, weight: i == index ? 600 : 500, color: i == index ? tealInk : const Color(0xFF33475A)),
                                                 ),
                                               ),
                                             ),
