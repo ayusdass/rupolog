@@ -1,0 +1,82 @@
+import 'package:expensetracker/about.dart';
+import 'package:expensetracker/look.dart';
+import 'package:expensetracker/screens/common.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../harness.dart';
+
+void main() {
+  late FakeDevice browser;
+  setUp(() => browser = FakeDevice()..inBrowser = true);
+  const desktop = Size(1440, 900);
+
+  testWidgets('a browser is not offered what only a phone can do', (t) async {
+    await pumpApp(t, device: browser);
+    await t.tapLabel('Account and settings');
+    for (final s in ['App Lock', 'Privacy', 'Share with friends']) {
+      expect(find.text(s), findsNothing, reason: s);
+    }
+    expect(find.text('My UPI ID'), findsOneWidget);
+    await t.tapOn('FAQs');
+    for (final q in faqs.where((q) => phoneOnly.contains(q.title))) {
+      expect(find.text(q.title), findsNothing, reason: q.title);
+    }
+    expect(find.text(faqs.first.title), findsOneWidget);
+    await t.tapLabel('Back');
+    await t.tapOn('Sign out');
+    expect(find.textContaining('in this browser is removed'), findsOneWidget);
+    await t.tapOn('Cancel');
+    await t.tapLabel('Back');
+    await t.tab('People');
+    await t.tapLabel('Add person');
+    expect(find.text('Choose from phone contacts'), findsNothing);
+    expect(find.text('Name'), findsOneWidget);
+  });
+
+  test('every phone-only question exists', () {
+    expect(phoneOnly.difference({for (final q in faqs) q.title}), isEmpty);
+  });
+
+  testWidgets('a desktop has a side bar instead of the dock, and two columns', (t) async {
+    await pumpApp(t, device: browser, size: desktop);
+    expect(find.byType(Dock), findsNothing);
+    final bar = t.getRect(find.byType(SideBar)), amount = t.getRect(find.text('₹12,450')), rows = t.getRect(find.byType(TxRow).first);
+    expect(bar.right, lessThan(amount.left));
+    expect(rows.left, greaterThan(amount.right));
+    expect(rows.width, lessThan(700));
+    for (final (tab, title) in [('Activity', 'Activity'), ('People', 'People'), ('Wishlist', 'Wishlist'), ('Home', 'Overview')]) {
+      await t.tapOn(find.descendant(of: find.byType(SideBar), matching: find.text(tab)));
+      expect(
+        find.descendant(of: find.byType(PageHeader), matching: find.text(title)).hitTestable(),
+        findsOneWidget,
+        reason: tab,
+      );
+    }
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('forms and panels keep a readable width on a desktop', (t) async {
+    await pumpApp(t, device: browser, size: desktop);
+    await t.tapOn('Add');
+    expect(t.getSize(find.byType(GlassTile).first).width, lessThan(300));
+    await t.tapOn('Expense');
+    expect(t.getSize(find.byType(GlassCard).first).width, lessThan(720));
+    await t.fill('Amount in rupees', '100');
+    await t.tapOn('Save expense');
+    expect(find.text('₹12,550'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('a window can be made narrow and wide again without losing the page', (t) async {
+    await pumpApp(t, device: browser, size: desktop);
+    await t.tapOn(find.descendant(of: find.byType(SideBar), matching: find.text('People')));
+    for (final (size, dock) in [(const Size(393, 852), findsOneWidget), (const Size(1000, 700), findsNothing), (desktop, findsNothing)]) {
+      t.view.physicalSize = size;
+      await t.pumpAndSettle();
+      expect(find.byType(Dock), dock, reason: '$size');
+      expect(find.text('Rahul').hitTestable(), findsOneWidget, reason: '$size');
+      expect(t.takeException(), isNull);
+    }
+  });
+}

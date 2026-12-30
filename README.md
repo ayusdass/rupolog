@@ -35,9 +35,19 @@ flutter run --dart-define=TEST_DATABASE=false
 
 The APK for friends comes in stage 6.
 
-## Run it on iPhone
+## The web version, for iPhone and computers
 
-The iPhone version is stage 7. The `ios` folder exists but has not been built or tested.
+The same app as a web page. App Lock, phone contacts, receipts from other apps and sharing the app file are left out there. To try it with the made-up accounts, build it and start the local server, then open http://localhost:5055:
+
+```bash
+flutter build web --no-web-resources-cdn --dart-define=TEST_DATABASE=true
+```
+
+```bash
+firebase emulators:start --only auth,firestore,hosting --project demo-expense
+```
+
+It is not online. That needs the web app's settings in `lib/main.dart` (`_realWeb`) and the owner's OK. The `ios` folder is not used.
 
 ## Tests
 
@@ -69,6 +79,7 @@ firebase emulators:exec --only firestore --project demo-expense "npm --prefix te
 | `lib/reminder.dart` | Reminder wording, UPI IDs and phone numbers |
 | `lib/lock.dart` | App Lock |
 | `lib/device.dart` | Everything asked of the phone: contacts, other apps, fingerprint |
+| `lib/browser.dart`, `lib/page_web.dart`, `web/` | The same for a browser, and its page |
 | `lib/screens/` | The screens |
 | `firestore.rules` | Stops one account from reading another's records |
 

@@ -1,0 +1,69 @@
+import 'dart:typed_data';
+
+import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import 'device.dart';
+import 'receipt.dart';
+
+/// The app opened as a web page, on an iPhone or a computer.
+class Browser implements Device {
+  @override
+  bool get inBrowser => true;
+
+  @override
+  Future<Uint8List?> pickPicture() async =>
+      (await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 256, maxHeight: 256, imageQuality: 80))?.readAsBytes();
+
+  @override
+  Future<bool> openLink(String link) async {
+    try {
+      return await launchUrl(Uri.parse(link), webOnlyWindowName: link.startsWith('http') ? '_blank' : '_self');
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// WhatsApp's own web address opens its app on a phone and WhatsApp Web on a
+  /// computer.
+  @override
+  Future<bool> openChat(Channel channel, String number, String message) {
+    final text = Uri.encodeComponent(message);
+    return openLink(switch (channel) {
+      Channel.whatsApp => 'https://wa.me/${number.substring(1)}?text=$text',
+      Channel.sms => 'sms:$number&body=$text',
+    });
+  }
+
+  @override
+  Future<bool> readHidden() async => await SharedPreferencesAsync().getBool('hide_amounts') ?? false;
+  @override
+  Future<void> writeHidden(bool hidden) => SharedPreferencesAsync().setBool('hide_amounts', hidden);
+
+  // What follows is never offered in a browser.
+  @override
+  Future<({String name, String phone})?> pickContact() async => null;
+  @override
+  Future<bool> shareApp() async => false;
+  @override
+  Future<AuthResult> authenticate(String reason) async => AuthResult.notSetUp;
+  @override
+  void watchFront(void Function(bool front) changed) {}
+  @override
+  Future<void> hidePreview(bool hide) async {}
+  @override
+  Future<void> openSecuritySettings() async {}
+  @override
+  Future<bool> hasShared() async => false;
+  @override
+  Future<Shared?> takeShared() async => null;
+  @override
+  Future<List<ReceiptLine>> readPicture(String path) async => const [];
+  @override
+  Future<void> leaveApp() async {}
+  @override
+  Future<LockSetting> readLock() async => const LockSetting();
+  @override
+  Future<void> writeLock(LockSetting s) async {}
+}

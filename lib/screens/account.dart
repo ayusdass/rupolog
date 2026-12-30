@@ -17,6 +17,7 @@ class AccountScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final upi = Scope.of(context).upi, lock = Scope.lockOf(context), account = Scope.sessionOf(context).account;
+    final web = Scope.deviceOf(context).inBrowser;
     const arrow = AppIcon('right', size: 20, color: navy, stroke: 2);
     return ListenableBuilder(
       listenable: lock,
@@ -65,20 +66,28 @@ class AccountScreen extends StatelessWidget {
               RowTile(leading: const AppIcon('upi'), title: 'My UPI ID', sub: upi.isEmpty ? 'Not set' : upi, end: arrow, onTap: () => editUpi(context)),
             ],
           ),
-          const SectionTitle('Privacy'),
-          SolidList(
-            children: [
-              SwitchRow(
-                icon: 'lock',
-                label: 'App Lock',
-                sub: 'Uses your phone’s fingerprint, face or screen lock',
-                on: lock.setting.on,
-                onTap: () => _change(context, LockSetting(on: !lock.setting.on)),
-              ),
-              if (lock.setting.on)
-                RowTile(leading: const AppIcon('hist'), title: 'Lock again', sub: _delays[lock.setting.minutes], end: arrow, onTap: () => _pickDelay(context)),
-            ],
-          ),
+          if (!web) ...[
+            const SectionTitle('Privacy'),
+            SolidList(
+              children: [
+                SwitchRow(
+                  icon: 'lock',
+                  label: 'App Lock',
+                  sub: 'Uses your phone’s fingerprint, face or screen lock',
+                  on: lock.setting.on,
+                  onTap: () => _change(context, LockSetting(on: !lock.setting.on)),
+                ),
+                if (lock.setting.on)
+                  RowTile(
+                    leading: const AppIcon('hist'),
+                    title: 'Lock again',
+                    sub: _delays[lock.setting.minutes],
+                    end: arrow,
+                    onTap: () => _pickDelay(context),
+                  ),
+              ],
+            ),
+          ],
           const SectionTitle('Help and support'),
           SolidList(
             children: [
@@ -89,13 +98,14 @@ class AccountScreen extends StatelessWidget {
           const SectionTitle('About'),
           SolidList(
             children: [
-              RowTile(
-                leading: const AppIcon('share'),
-                title: 'Share with friends',
-                sub: 'Sends the app file, for Android phones',
-                end: arrow,
-                onTap: () => _share(context),
-              ),
+              if (!web)
+                RowTile(
+                  leading: const AppIcon('share'),
+                  title: 'Share with friends',
+                  sub: 'Sends the app file, for Android phones',
+                  end: arrow,
+                  onTap: () => _share(context),
+                ),
               RowTile(leading: const AppIcon('info'), title: 'About Rupolog', end: arrow, onTap: () => openPage(context, const AboutScreen())),
               RowTile(leading: const AppIcon('shield'), title: 'Privacy policy', end: arrow, onTap: () => openPage(context, const PrivacyScreen())),
               RowTile(leading: const AppIcon('doc'), title: 'Terms and conditions', end: arrow, onTap: () => openPage(context, const TermsScreen())),
@@ -221,11 +231,16 @@ class _SignOutState extends State<_SignOut> {
   Future<void> _ask() async {
     if (_busy) return;
     setState(() => _busy = true);
-    final session = Scope.sessionOf(context), sent = await session.accounts.allSent();
+    final session = Scope.sessionOf(context), web = Scope.deviceOf(context).inBrowser, sent = await session.accounts.allSent();
     if (!mounted) return;
     setState(() => _busy = false);
     final yes = await (sent
-        ? confirm(context, title: 'Sign out?', text: 'Your records stay in your account. The copy on this phone is removed.', yes: 'Sign out')
+        ? confirm(
+            context,
+            title: 'Sign out?',
+            text: 'Your records stay in your account. The copy ${web ? 'in this browser' : 'on this phone'} is removed.',
+            yes: 'Sign out',
+          )
         : confirm(
             context,
             title: 'Some changes are not in your account yet',

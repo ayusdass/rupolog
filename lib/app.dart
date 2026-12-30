@@ -198,13 +198,16 @@ class _ShellState extends State<Shell> {
   var _tab = 0;
   var _pages = PageController();
 
+  /// Keeps the pages as they are when the window becomes wide or narrow.
+  final _keep = GlobalKey();
+
   void _go(int tab) {
     if (!_pages.hasClients) {
       // Nothing to swipe yet; start on this page when there is.
       _pages.dispose();
       _pages = PageController(initialPage: tab);
       setState(() => _tab = tab);
-    } else if (!MediaQuery.disableAnimationsOf(context)) {
+    } else if (!MediaQuery.disableAnimationsOf(context) && !isWide(context)) {
       _pages.animateToPage(tab, duration: const Duration(milliseconds: 340), curve: Curves.easeOutCubic);
     } else {
       _pages.jumpToPage(tab);
@@ -224,7 +227,8 @@ class _ShellState extends State<Shell> {
 
   @override
   Widget build(BuildContext context) {
-    final data = Scope.of(context);
+    final data = Scope.of(context), wide = isWide(context);
+    void add() => data.loaded ? addEntry(context) : null;
     return PopScope(
       canPop: _tab == 0,
       onPopInvokedWithResult: (left, _) {
@@ -232,60 +236,74 @@ class _ShellState extends State<Shell> {
       },
       child: Scaffold(
         resizeToAvoidBottomInset: false,
-        body: Stack(
-          children: [
-            if (!data.loaded)
-              Backdrop(
-                child: Center(
-                  child: data.error == null
-                      ? const CircularProgressIndicator()
-                      : Padding(
-                          padding: const EdgeInsets.fromLTRB(32, 0, 32, dockSpace),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              const FieldWarning('Your records could not be loaded.'),
-                              const SizedBox(height: 16),
-                              PillButton(label: 'Try again', onTap: data.retry),
-                              const SizedBox(height: 10),
-                              const _AccountButton(),
-                            ],
+        body: Backdrop(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (wide) SideBar(index: _tab, onTab: _go, onAdd: add),
+              Expanded(
+                child: Stack(
+                  key: _keep,
+                  children: [
+                    if (!data.loaded)
+                      Backdrop(
+                        child: Center(
+                          child: data.error == null
+                              ? const CircularProgressIndicator()
+                              : Padding(
+                                  padding: const EdgeInsets.fromLTRB(32, 0, 32, dockSpace),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      const FieldWarning('Your records could not be loaded.'),
+                                      const SizedBox(height: 16),
+                                      PillButton(label: 'Try again', onTap: data.retry),
+                                      const SizedBox(height: 10),
+                                      const _AccountButton(),
+                                    ],
+                                  ),
+                                ),
+                        ),
+                      )
+                    else if (!data.confirmed && data.txs.isEmpty && data.people.isEmpty && data.wishes.isEmpty && data.subscriptions.isEmpty)
+                      const Backdrop(
+                        child: Center(
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(32, 0, 32, dockSpace),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [EmptyNote('Waiting for the internet. Records saved to your account will appear here.'), _AccountButton()],
+                            ),
                           ),
                         ),
+                      )
+                    else
+                      PageView(
+                        controller: _pages,
+                        physics: wide ? const NeverScrollableScrollPhysics() : null,
+                        onPageChanged: _arrived,
+                        children: [
+                          HomeScreen(onSeeAll: () => _go(1)),
+                          const ActivityScreen(),
+                          const PeopleScreen(),
+                          const WishlistScreen(),
+                        ],
+                      ),
+                    if (data.loaded && !data.confirmed)
+                      Positioned(left: 24, right: 24, bottom: (wide ? 24 : 96) + MediaQuery.paddingOf(context).bottom, child: const _CopyOnly()),
+                    if (!wide)
+                      Positioned(
+                        left: 16,
+                        right: 16,
+                        bottom: 18 + MediaQuery.paddingOf(context).bottom,
+                        child: Dock(index: _tab, pages: _pages, onTab: _go, onAdd: add),
+                      ),
+                  ],
                 ),
-              )
-            else if (!data.confirmed && data.txs.isEmpty && data.people.isEmpty && data.wishes.isEmpty && data.subscriptions.isEmpty)
-              const Backdrop(
-                child: Center(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(32, 0, 32, dockSpace),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [EmptyNote('Waiting for the internet. Records saved to your account will appear here.'), _AccountButton()],
-                    ),
-                  ),
-                ),
-              )
-            else
-              PageView(
-                controller: _pages,
-                onPageChanged: _arrived,
-                children: [
-                  HomeScreen(onSeeAll: () => _go(1)),
-                  const ActivityScreen(),
-                  const PeopleScreen(),
-                  const WishlistScreen(),
-                ],
               ),
-            if (data.loaded && !data.confirmed) Positioned(left: 24, right: 24, bottom: 96 + MediaQuery.paddingOf(context).bottom, child: const _CopyOnly()),
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 18 + MediaQuery.paddingOf(context).bottom,
-              child: Dock(index: _tab, pages: _pages, onTab: _go, onAdd: () => data.loaded ? addEntry(context) : null),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -337,7 +355,7 @@ class _CopyOnlyState extends State<_CopyOnly> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               child: Semantics(
                 liveRegion: true,
-                child: Text('No internet. Showing only what is saved on this phone.', textAlign: TextAlign.center, style: type(14, weight: 600)),
+                child: Text('No internet. Showing only what is saved on this device.', textAlign: TextAlign.center, style: type(14, weight: 600)),
               ),
             ),
           ),

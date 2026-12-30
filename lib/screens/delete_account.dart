@@ -66,7 +66,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
       count(data.wishes.length, 'wishlist item', 'wishlist items'),
       count(data.subscriptions.length, 'subscription', 'subscriptions'),
       'Your budget, UPI ID and profile picture',
-      'Your Rupolog account, on every phone',
+      'Your Rupolog account, on every device',
     ];
     return AppPage(
       title: 'Delete account',
@@ -127,7 +127,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6),
           child: Text(
-            'Your Google account itself is not touched. If you only want to leave this phone, sign out instead.',
+            'Your Google account itself is not touched. If you only want to leave this device, sign out instead.',
             style: type(15.5, color: muted, height: 1.4),
           ),
         ),

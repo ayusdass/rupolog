@@ -12,12 +12,15 @@ import 'store.dart';
 
 /// Shows the sign-in screen or one account's records, never two accounts'.
 class Root extends StatefulWidget {
-  const Root({super.key, required this.accounts, required this.open, required this.today, required this.device, required this.lock});
+  const Root({super.key, required this.accounts, required this.open, required this.today, required this.device, required this.lock, this.deleted = false});
   final Accounts accounts;
   final AppData Function(Account) open;
   final String Function() today;
   final Device device;
   final AppLock lock;
+
+  /// Whether an account was deleted just before the page was loaded again.
+  final bool deleted;
 
   @override
   State<Root> createState() => _RootState();
@@ -34,6 +37,7 @@ class _RootState extends State<Root> {
   void initState() {
     super.initState();
     _changes = widget.accounts.current.listen(_changed);
+    if (widget.deleted) WidgetsBinding.instance.addPostFrameCallback((_) => showToast(_messenger.currentState!, _deleted));
   }
 
   void _changed(Account? account) {
@@ -71,11 +75,12 @@ class _RootState extends State<Root> {
 
   Future<void> _signOut() => _leave(widget.accounts.signOut, within: const Duration(seconds: 20), failed: 'Signing out did not work. Please try again.');
 
+  static const _deleted = 'Your account and all its records are deleted.';
   Future<void> _delete() => _leave(
     widget.accounts.delete,
     within: const Duration(seconds: 90),
     failed: 'Not everything could be deleted. Check your internet and try again.',
-    done: 'Your account and all its records are deleted.',
+    done: _deleted,
   );
 
   @override

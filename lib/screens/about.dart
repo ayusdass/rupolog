@@ -12,7 +12,10 @@ class FaqScreen extends StatelessWidget {
   Widget build(BuildContext context) => AppPage(
     title: 'FAQs',
     bottom: PillButton(label: 'Ask something else', icon: 'mail', kind: PillKind.glass, big: true, onTap: () => contactUs(context)),
-    children: [for (final q in faqs) _Question(q)],
+    children: [
+      for (final q in faqs)
+        if (!Scope.deviceOf(context).inBrowser || !phoneOnly.contains(q.title)) _Question(q),
+    ],
   );
 }
 

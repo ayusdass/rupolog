@@ -33,9 +33,12 @@ const faqs = <Passage>[
   ),
   (
     title: 'Does it work without internet?',
-    text: 'Yes. Only signing in needs it. What you add is saved on the phone and goes to your account when the internet is back.',
+    text: 'Yes. Only signing in needs it. What you add is saved on the phone and goes to your account when the internet is back. The web version needs internet to open.',
   ),
-  (title: 'I have a new phone. Are my records gone?', text: 'No. Install Rupolog and sign in with the same Google account. Your records come back.'),
+  (
+    title: 'I have a new phone. Are my records gone?',
+    text: 'No. Install or open Rupolog there and sign in with the same Google account. Your records come back.',
+  ),
   (title: 'How do I lock the app?', text: 'Turn on App Lock in Account. It uses the fingerprint, face or screen lock of your phone.'),
   (
     title: 'How do I give Rupolog to a friend?',
@@ -46,6 +49,14 @@ const faqs = <Passage>[
     text: 'Open Account and tap Delete account at the bottom. Everything is erased for ever, so note down anything you still need first.',
   ),
 ];
+
+/// Questions about what a browser does not have.
+const phoneOnly = {
+  'How do I add a payment from PhonePe, Paytm or Google Pay?',
+  'Why is the amount red?',
+  'How do I lock the app?',
+  'How do I give Rupolog to a friend?',
+};
 
 const aboutText =
     'Rupolog keeps your spending, and who owes whom, in one calm place.\n\n'
@@ -70,7 +81,7 @@ const privacy = <Passage>[
   (
     title: 'Where it is kept',
     text:
-        'On your phone, and in Google’s Firebase service, in a database in Mumbai, India. '
+        'On your phone or in the browser you use, and in Google’s Firebase service, in a database in Mumbai, India. '
         'Google runs that service and handles technical details such as your internet address under its own privacy policy.',
   ),
   (
@@ -83,7 +94,7 @@ const privacy = <Passage>[
   (
     title: 'Deleting your data',
     text:
-        'You can delete any entry in the app. Signing out removes the copy on the phone but keeps your account. '
+        'You can delete any entry in the app. Signing out removes the copy on that phone or in that browser but keeps your account. '
         'To delete everything, open Account and tap Delete account. Your records and your Rupolog account are then erased at once and cannot be brought back. '
         'Your Google account itself is not touched.',
   ),

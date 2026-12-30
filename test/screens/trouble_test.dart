@@ -82,7 +82,7 @@ void main() {
   }
 
   testWidgets('says when it shows only this phone’s copy, but not for a moment’s delay', (t) async {
-    const line = 'No internet. Showing only what is saved on this phone.';
+    const line = 'No internet. Showing only what is saved on this device.';
     final data = StaleData(FakeFirebaseFirestore(), 'A')..savePerson(const Person(id: 'p', name: 'Rahul'));
     await show(t, data);
     expect(find.text('Overview'), findsOneWidget);

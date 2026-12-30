@@ -6,10 +6,12 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'browser.dart';
 import 'device.dart';
 import 'ledger.dart';
 import 'lock.dart';
 import 'look.dart';
+import 'page.dart' if (dart.library.js_interop) 'page_web.dart';
 import 'root.dart';
 import 'session.dart';
 import 'store.dart';
@@ -24,6 +26,9 @@ const _real = FirebaseOptions(
   messagingSenderId: '1059637096853',
   projectId: 'rupolog-eb04e',
 );
+
+/// Filled in once the web app is added to the real project.
+const FirebaseOptions? _realWeb = null;
 const _webClientId = '1059637096853-7k2jebkrer8fiviobkp3sf803i8kqim2.apps.googleusercontent.com';
 
 /// Development builds use the local emulators and made-up accounts.
@@ -33,8 +38,9 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const _Message(null));
   try {
-    final device = PhoneDevice(), lock = AppLock(device, await device.readLock());
-    runApp(Root(accounts: await connect(), open: openData, today: () => isoDate(DateTime.now()), device: device, lock: lock));
+    final Device device = kIsWeb ? Browser() : PhoneDevice();
+    final lock = AppLock(device, await device.readLock());
+    runApp(Root(accounts: await connect(), open: openData, today: () => isoDate(DateTime.now()), device: device, lock: lock, deleted: cameBackDeleted()));
   } catch (e) {
     debugPrint('Startup failed: ${e.runtimeType}');
     runApp(const _Message('The app could not start. Please close it and open it again.'));
@@ -45,7 +51,18 @@ AppData openData(Account account) => AppData(FirebaseFirestore.instance, account
 
 Future<Accounts> connect() async {
   if (Firebase.apps.isEmpty) {
-    await Firebase.initializeApp(options: testDatabase ? _demo : _real);
+    await Firebase.initializeApp(
+      options: testDatabase
+          ? _demo
+          : kIsWeb
+          ? _realWeb!
+          : _real,
+    );
+    // A phone keeps a copy anyway. In a browser it makes opening quick and saves
+    // what was added if the internet goes away.
+    if (kIsWeb) {
+      FirebaseFirestore.instance.settings = const Settings(persistenceEnabled: true, webPersistentTabManager: WebPersistentMultipleTabManager());
+    }
     if (testDatabase) {
       // 10.0.2.2 is how the Android virtual phone reaches its computer.
       final host = defaultTargetPlatform == TargetPlatform.android ? '10.0.2.2' : 'localhost';

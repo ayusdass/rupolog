@@ -11,6 +11,13 @@ const navy = Color(0xFF10233D), teal = Color(0xFF00766C), mist = Color(0xFFF4F7F
 const red = Color(0xFFB3261E); // warnings and errors only
 /// One corner for every card.
 const cardRadius = 22.0;
+
+/// From this window width the tabs are at the side, as on a computer.
+const wideFrom = 900.0;
+bool isWide(BuildContext context) => MediaQuery.sizeOf(context).width >= wideFrom;
+
+/// The space beside a page's contents, which stay a readable width.
+double sideSpace(double width, {double most = 680}) => math.max(16, (width - most) / 2);
 const muted = Color(0xFF4B5D70), hairline = Color(0xFFD3E0E6);
 const _tealInk = Color(0xFF00695F), _white = Color(0xFFFBFDFE);
 
@@ -456,6 +463,7 @@ class AppPage extends StatelessWidget {
     this.wave = true,
     this.bottom,
     this.bottomSpace = 28,
+    this.most = 680,
   });
   final String title;
   final VoidCallback? onTitle;
@@ -463,6 +471,9 @@ class AppPage extends StatelessWidget {
   final bool back, wave;
   final List<Widget> children;
   final double bottomSpace;
+
+  /// The widest its contents get.
+  final double most;
 
   @override
   Widget build(BuildContext context) => Backdrop(
@@ -476,7 +487,12 @@ class AppPage extends StatelessWidget {
             child: CustomPaint(
               painter: wave ? const WavePainter() : null,
               child: Padding(
-                padding: EdgeInsets.fromLTRB(16, 0, 16, bottomSpace + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.fromLTRB(
+                  sideSpace(box.maxWidth, most: most),
+                  0,
+                  sideSpace(box.maxWidth, most: most),
+                  bottomSpace + MediaQuery.paddingOf(context).bottom,
+                ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -900,6 +916,7 @@ Future<T?> showSheet<T>(
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
+    constraints: const BoxConstraints(maxWidth: 560),
     useSafeArea: true,
     backgroundColor: const Color(0xFFF6FBFC),
     barrierColor: const Color(0x5910233D),
@@ -989,11 +1006,92 @@ void showToast(ScaffoldMessengerState messenger, String text) => messenger
       ),
       behavior: SnackBarBehavior.floating,
       backgroundColor: navy,
-      margin: const EdgeInsets.fromLTRB(40, 0, 40, 184), // clear of the dock and any button above it
+      width: isWide(messenger.context) ? 420 : null,
+      margin: isWide(messenger.context) ? null : const EdgeInsets.fromLTRB(40, 0, 40, 184), // clear of the dock and any button above it
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       duration: Duration(milliseconds: 2400 + 50 * (text.length - 20).clamp(0, 100)), // longer to read, longer on screen
     ),
   );
+
+/// The tabs at the side of a wide window, with the + button above them.
+class SideBar extends StatelessWidget {
+  const SideBar({super.key, required this.index, required this.onTab, required this.onAdd});
+  final int index;
+  final ValueChanged<int> onTab;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 232,
+    child: SafeArea(
+      child: SingleChildScrollView(
+        clipBehavior: Clip.none,
+        padding: const EdgeInsets.fromLTRB(20, 22, 4, 20),
+        child: GlassCard(
+          padding: const EdgeInsets.fromLTRB(12, 18, 12, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const SizedBox(width: 6),
+                  ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.asset('assets/logo.png', width: 34, height: 34, excludeFromSemantics: true)),
+                  const SizedBox(width: 11),
+                  Flexible(
+                    child: FittedBox(child: Text('Rupolog', style: type(21, weight: 700, tight: -.02))),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              PillButton(label: 'Add', icon: 'plus', onTap: onAdd),
+              const SizedBox(height: 16),
+              for (final (i, (icon, label)) in Dock.tabs.indexed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: MergeSemantics(
+                    child: Semantics(
+                      selected: i == index,
+                      child: Pressable(
+                        onTap: () => onTab(i),
+                        radius: 24,
+                        decoration: i == index
+                            ? BoxDecoration(
+                                borderRadius: BorderRadius.circular(24),
+                                border: Border.all(color: const Color(0x80FFFFFF)),
+                                gradient: _mintGlass,
+                              )
+                            : const BoxDecoration(),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                            child: Row(
+                              children: [
+                                AppIcon(icon, size: 24, stroke: 1.7, color: i == index ? teal : const Color(0xFF33475A)),
+                                const SizedBox(width: 13),
+                                Flexible(
+                                  child: Text(
+                                    label,
+                                    style: type(16, weight: i == index ? 600 : 500, color: i == index ? teal : const Color(0xFF33475A)),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+const _mintGlass = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFD9F5EE), Color(0xFFC3ECE2)]);
 
 /// The floating glass dock with its separate + button.
 class Dock extends StatelessWidget {
@@ -1069,11 +1167,7 @@ class Dock extends StatelessWidget {
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(30),
                                 border: Border.all(color: const Color(0x80FFFFFF)),
-                                gradient: const LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [Color(0xFFD9F5EE), Color(0xFFC3ECE2)],
-                                ),
+                                gradient: _mintGlass,
                               ),
                             ),
                           ),

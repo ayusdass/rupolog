@@ -238,6 +238,8 @@ class FakeDevice implements Device {
   Future<void> leaveApp() async => leftApp++;
   @override
   Future<void> openSecuritySettings() async => settingsOpened++;
+  @override
+  var inBrowser = false;
   var amountsHidden = false;
   @override
   Future<bool> readHidden() async => amountsHidden;

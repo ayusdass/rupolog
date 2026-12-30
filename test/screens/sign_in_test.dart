@@ -1,6 +1,7 @@
 import 'package:expensetracker/device.dart';
 import 'package:expensetracker/ledger.dart';
 import 'package:expensetracker/lock.dart';
+import 'package:expensetracker/look.dart';
 import 'package:expensetracker/root.dart';
 import 'package:expensetracker/session.dart';
 import 'package:expensetracker/store.dart';
@@ -28,7 +29,7 @@ void main() {
     a.dispose();
   });
 
-  Future<void> start(WidgetTester t, {AppLock? lock, Size size = const Size(393, 852), double textScale = 1}) async {
+  Future<void> start(WidgetTester t, {AppLock? lock, bool deleted = false, Size size = const Size(393, 852), double textScale = 1}) async {
     t.view
       ..physicalSize = size
       ..devicePixelRatio = 1;
@@ -38,6 +39,7 @@ void main() {
     await t.pumpWidget(
       Root(
         accounts: accounts,
+        deleted: deleted,
         open: (a) {
           opened.add(AppData(db, a.uid));
           return opened.last;
@@ -85,6 +87,12 @@ void main() {
     accounts.result = SignInResult.ok;
     await t.tapOn(button);
     expect(find.text('Overview'), findsOneWidget);
+  });
+
+  testWidgets('a page loaded again after deleting an account says so', (t) async {
+    await start(t, deleted: true, size: const Size(1440, 900));
+    expect(find.text('Your account and all its records are deleted.'), findsOneWidget);
+    expect(t.getSize(find.byType(PillButton)).width, 420);
   });
 
   testWidgets('someone already signed in goes straight in, through App Lock', (t) async {

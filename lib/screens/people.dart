@@ -206,15 +206,17 @@ Future<Person?> editPerson(BuildContext context, {Person? existing}) {
 
       return [
         const SizedBox(height: 10),
-        _ContactsButton(onTap: fromPhone),
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(
-            cameBackEmpty ? 'No contact came back. If you picked someone, please try once more.' : 'The app sees only the person you pick.',
-            style: type(14.5, weight: cameBackEmpty ? 600 : 400, color: cameBackEmpty ? navy : muted),
+        if (!device.inBrowser) ...[
+          _ContactsButton(onTap: fromPhone),
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              cameBackEmpty ? 'No contact came back. If you picked someone, please try once more.' : 'The app sees only the person you pick.',
+              style: type(14.5, weight: cameBackEmpty ? 600 : 400, color: cameBackEmpty ? navy : muted),
+            ),
           ),
-        ),
-        if (contactError != null) FieldWarning(contactError!),
+          if (contactError != null) FieldWarning(contactError!),
+        ],
         LabeledField(label: 'Name', controller: name, warning: nameError, onChanged: (_) => nameError == null ? null : setState(() => nameError = null)),
         LabeledField(
           label: 'Phone number (optional)',

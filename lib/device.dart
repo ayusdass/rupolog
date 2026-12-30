@@ -35,6 +35,10 @@ typedef Shared = ({String text, String? picture});
 
 /// Everything the app asks of the phone itself.
 abstract interface class Device {
+  /// A browser has no App Lock, contacts, receipts from other apps or app file
+  /// to pass on, so the app does not offer them there.
+  bool get inBrowser;
+
   /// The one contact the user picks, or null when they back out.
   Future<({String name, String phone})?> pickContact();
 
@@ -83,6 +87,9 @@ abstract interface class Device {
 
 class PhoneDevice implements Device {
   static const _native = MethodChannel('expensetracker/device');
+
+  @override
+  bool get inBrowser => false;
 
   @override
   Future<({String name, String phone})?> pickContact() async {

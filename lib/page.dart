@@ -1,0 +1,4 @@
+/// Only a browser has a page to load again. See page_web.dart.
+void loadPageAgain({bool deleted = false}) {}
+
+bool cameBackDeleted() => false;

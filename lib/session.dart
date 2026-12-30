@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import 'page.dart' if (dart.library.js_interop) 'page_web.dart';
 import 'store.dart';
 
 class Account {
@@ -19,7 +20,7 @@ class Account {
   String get label => name.isNotEmpty ? name : email;
 }
 
-enum SignInResult { ok, cancelled, offline, otherAccount, failed }
+enum SignInResult { ok, cancelled, offline, otherAccount, blocked, failed }
 
 /// Who is signed in on this phone.
 abstract interface class Accounts {
@@ -77,13 +78,19 @@ class FirebaseAccounts implements Accounts {
   List<String> get testNames => test ? const ['Aarav', 'Meera'] : const [];
 
   @override
-  Future<SignInResult> signIn([String? testName]) => _ask(testName ?? 'Aarav', _auth.signInWithCredential);
+  Future<SignInResult> signIn([String? testName]) => _ask(testName ?? 'Aarav', _auth.signInWithCredential, _auth.signInWithPopup);
 
   @override
-  Future<SignInResult> confirm() => _ask(_auth.currentUser!.displayName ?? '', _auth.currentUser!.reauthenticateWithCredential);
+  Future<SignInResult> confirm() =>
+      _ask(_auth.currentUser!.displayName ?? '', _auth.currentUser!.reauthenticateWithCredential, _auth.currentUser!.reauthenticateWithPopup);
 
-  Future<SignInResult> _ask(String testName, Future<void> Function(AuthCredential) use) async {
+  /// A browser uses Google's own window, [inWindow], instead of a token.
+  Future<SignInResult> _ask(String testName, Future<void> Function(AuthCredential) use, Future<void> Function(AuthProvider) inWindow) async {
     try {
+      if (kIsWeb && !test) {
+        await inWindow(GoogleAuthProvider()..setCustomParameters({'prompt': 'select_account'}));
+        return SignInResult.ok;
+      }
       final token = test ? _testToken(testName) : await _googleToken();
       await use(GoogleAuthProvider.credential(idToken: token));
       return SignInResult.ok;
@@ -95,6 +102,8 @@ class FirebaseAccounts implements Accounts {
       return switch (e.code) {
         'network-request-failed' => SignInResult.offline,
         'user-mismatch' => SignInResult.otherAccount,
+        'popup-closed-by-user' || 'cancelled-popup-request' || 'user-cancelled' => SignInResult.cancelled,
+        'popup-blocked' => SignInResult.blocked,
         _ => SignInResult.failed,
       };
     } catch (e) {
@@ -135,23 +144,35 @@ class FirebaseAccounts implements Accounts {
     }
   }
 
+  Future<void> _clearCopy() async {
+    await _db.terminate();
+    try {
+      await _db.clearPersistence();
+    } on FirebaseException {
+      // Another tab still has it open. It is cleared when the page next opens.
+      if (!kIsWeb) rethrow;
+    }
+  }
+
   /// The copy goes first: if this stops halfway, the user is still signed in
   /// and the records simply load again.
   @override
   Future<void> signOut() async {
-    await _db.terminate();
-    await _db.clearPersistence();
-    if (!test) await _forgetGoogle();
+    await _clearCopy();
+    if (!test && !kIsWeb) await _forgetGoogle();
     await _auth.signOut();
+    loadPageAgain();
   }
 
   @override
   Future<void> delete() async {
     final user = _auth.currentUser!;
     await AppData.erase(_db, user.uid);
-    await _db.terminate();
-    await _db.clearPersistence();
+    // In a browser the database is of no more use after this, so it goes last.
+    if (!kIsWeb) await _clearCopy();
     await user.delete();
-    if (!test) await _forgetGoogle();
+    if (kIsWeb) await _clearCopy();
+    if (!test && !kIsWeb) await _forgetGoogle();
+    loadPageAgain(deleted: true);
   }
 }
