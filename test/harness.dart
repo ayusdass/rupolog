@@ -88,7 +88,7 @@ final dot = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQV
 
 const aarav = Account(uid: 'A', name: 'Aarav', email: 'aarav@example.com');
 const meera = Account(uid: 'B', name: 'Meera', email: 'meera@example.com');
-final testSession = Session(account: aarav, accounts: FakeAccounts(), signOut: () async {});
+final testSession = Session(account: aarav, accounts: FakeAccounts(), signOut: () async {}, delete: () async {});
 
 /// Accounts that do what the test says.
 class FakeAccounts implements Accounts {
@@ -110,6 +110,16 @@ class FakeAccounts implements Accounts {
   Future<SignInResult> signIn([String? testName]) async {
     if (result == SignInResult.ok) _changes.add(now = next);
     return result;
+  }
+
+  var confirmed = SignInResult.ok, deleteFails = false, deleted = 0;
+  @override
+  Future<SignInResult> confirm() async => confirmed;
+  @override
+  Future<void> delete() async {
+    if (deleteFails) throw Exception('no');
+    deleted++;
+    _changes.add(now = null);
   }
 
   @override

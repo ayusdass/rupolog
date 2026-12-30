@@ -50,22 +50,33 @@ class _RootState extends State<Root> {
     if (old != null) WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
   }
 
-  Future<void> _signOut() async {
+  /// Closes the records, then leaves the account in the given way.
+  Future<void> _leave(Future<void> Function() how, {required Duration within, required String failed, String? done}) async {
     final account = _account, old = _data;
     if (account == null || old == null) return;
     setState(() => _data = null);
     await WidgetsBinding.instance.endOfFrame;
     old.dispose();
+    var message = done;
     try {
-      await widget.accounts.signOut().timeout(const Duration(seconds: 20));
+      await how().timeout(within);
     } catch (e) {
-      debugPrint('Sign-out failed: ${e.runtimeType}');
-      if (!mounted || _account != account) return;
-      setState(() => _data = widget.open(account));
-      await WidgetsBinding.instance.endOfFrame;
-      if (_messenger.currentState case final m?) showToast(m, 'Signing out did not work. Please try again.');
+      debugPrint('Leaving failed: ${e.runtimeType}');
+      message = failed;
+      if (mounted && _account == account) setState(() => _data = widget.open(account));
     }
+    await WidgetsBinding.instance.endOfFrame;
+    if (_messenger.currentState case final m? when message != null) showToast(m, message);
   }
+
+  Future<void> _signOut() => _leave(widget.accounts.signOut, within: const Duration(seconds: 20), failed: 'Signing out did not work. Please try again.');
+
+  Future<void> _delete() => _leave(
+    widget.accounts.delete,
+    within: const Duration(seconds: 90),
+    failed: 'Not everything could be deleted. Check your internet and try again.',
+    done: 'Your account and all its records are deleted.',
+  );
 
   @override
   void dispose() {
@@ -81,7 +92,7 @@ class _RootState extends State<Root> {
       return ExpenseApp(
         key: ValueKey(account.uid),
         messenger: _messenger,
-        session: Session(account: account, accounts: widget.accounts, signOut: _signOut),
+        session: Session(account: account, accounts: widget.accounts, signOut: _signOut, delete: _delete),
         data: data,
         today: widget.today,
         device: widget.device,
@@ -90,6 +101,7 @@ class _RootState extends State<Root> {
     }
     return MaterialApp(
       title: 'Rupolog',
+      scaffoldMessengerKey: _messenger,
       debugShowCheckedModeBanner: false,
       theme: appTheme(),
       home: Scaffold(

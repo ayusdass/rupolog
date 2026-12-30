@@ -22,7 +22,7 @@ void main() {
     final accounts = await app.connect();
     if (await accounts.current.first == null) await accounts.signIn('Aarav');
     final account = (await accounts.current.first)!;
-    final session = Session(account: account, accounts: accounts, signOut: () async {});
+    final session = Session(account: account, accounts: accounts, signOut: () async {}, delete: () async {});
     var data = app.openData(account);
     Future<void> settle() => t.pumpAndSettle(const Duration(milliseconds: 50), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 20));
     Future<void> tapOn(Finder f) async {

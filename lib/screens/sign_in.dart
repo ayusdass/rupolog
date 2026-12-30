@@ -30,7 +30,7 @@ class _SignInScreenState extends State<SignInScreen> {
         // Google also reports a wrong setup as cancelled, so do not blame the user.
         SignInResult.cancelled => 'You are not signed in yet.',
         SignInResult.offline => 'No internet. Signing in the first time needs a connection.',
-        SignInResult.failed => 'Signing in did not work. Check your internet and try again.',
+        SignInResult.failed || SignInResult.otherAccount => 'Signing in did not work. Check your internet and try again.',
       };
     });
   }

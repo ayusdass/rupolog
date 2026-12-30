@@ -115,7 +115,7 @@ class IconAction extends StatelessWidget {
   );
 }
 
-enum PillKind { primary, plain, glass }
+enum PillKind { primary, plain, glass, danger }
 
 class PillButton extends StatelessWidget {
   const PillButton({super.key, required this.label, required this.onTap, this.kind = PillKind.primary, this.icon, this.big = false});
@@ -127,7 +127,7 @@ class PillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = kind == PillKind.primary ? Colors.white : _tealInk;
+    final color = kind == PillKind.primary || kind == PillKind.danger ? Colors.white : _tealInk;
     final radius = big ? 30.0 : 17.0;
     return Opacity(
       opacity: onTap == null ? .45 : 1,
@@ -139,6 +139,7 @@ class PillButton extends StatelessWidget {
               : null,
           color: switch (kind) {
             PillKind.primary => null,
+            PillKind.danger => red,
             PillKind.plain => _white,
             PillKind.glass => const Color(0x59FFFFFF),
           },
@@ -845,6 +846,7 @@ Future<bool> confirm(
   required String yes,
   String no = 'Cancel',
   List<Widget> extra = const [],
+  bool danger = false,
 }) async =>
     await showSheet<bool>(
       context,
@@ -853,7 +855,7 @@ Future<bool> confirm(
       children: (context, _) => [
         ...extra,
         const SizedBox(height: 10),
-        PillButton(label: yes, onTap: () => Navigator.pop(context, true)),
+        PillButton(label: yes, kind: danger ? PillKind.danger : PillKind.primary, onTap: () => Navigator.pop(context, true)),
         const SizedBox(height: 10),
         PillButton(label: no, kind: PillKind.plain, onTap: () => Navigator.pop(context, false)),
       ],

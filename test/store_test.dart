@@ -156,6 +156,24 @@ void main() {
     expect((a.picture, a.error), (null, null));
   });
 
+  test('erasing an account removes everything of it and nothing of others', () async {
+    final b = AppData(db, 'B')..saveTxs([lunch]);
+    a
+      ..saveTxs([for (var i = 0; i < 850; i++) Tx(id: 'x$i', type: TxType.personal, paise: 100, date: '2026-12-01', createdAt: i)])
+      ..savePerson(const Person(id: 'p', name: 'P'))
+      ..saveWish(const Wish(id: 'w', name: 'W', paise: 1))
+      ..saveSubscription(const Subscription(id: 's', name: 'S', paise: 1, next: '2027-01-01', day: 1, category: 'Bills'))
+      ..saveUpi('me@bank');
+    await pumpEventQueue();
+    await AppData.erase(db, 'A');
+    for (final kind in ['transactions', 'people', 'wishes', 'subscriptions', 'settings']) {
+      expect((await db.collection('users/A/$kind').get()).docs, isEmpty, reason: kind);
+    }
+    await pumpEventQueue();
+    expect(b.txs.single.id, lunch.id);
+    b.dispose();
+  });
+
   test('the budget and UPI ID do not erase each other, and stay in one account', () async {
     a.saveBudget(500);
     a.saveUpi('me@bank');

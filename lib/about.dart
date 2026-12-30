@@ -37,6 +37,10 @@ const faqs = <Passage>[
   ),
   (title: 'I have a new phone. Are my records gone?', text: 'No. Install Rupolog and sign in with the same Google account. Your records come back.'),
   (title: 'How do I lock the app?', text: 'Turn on App Lock in Account. It uses the fingerprint, face or screen lock of your phone.'),
+  (
+    title: 'How do I delete my account?',
+    text: 'Open Account and tap Delete account at the bottom. Everything is erased for ever, so note down anything you still need first.',
+  ),
 ];
 
 const aboutText =
@@ -76,7 +80,8 @@ const privacy = <Passage>[
     title: 'Deleting your data',
     text:
         'You can delete any entry in the app. Signing out removes the copy on the phone but keeps your account. '
-        'To have your whole account and its records deleted, write to $contactEmail from the same email address.',
+        'To delete everything, open Account and tap Delete account. Your records and your Rupolog account are then erased at once and cannot be brought back. '
+        'Your Google account itself is not touched.',
   ),
   (title: 'Changes', text: 'If this policy changes, the new one appears here with a new date.'),
 ];

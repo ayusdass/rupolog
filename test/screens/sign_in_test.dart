@@ -171,4 +171,72 @@ void main() {
     expect(find.semantics.byLabel('Overview').evaluate(), isEmpty, reason: 'neither shown nor read aloud');
     expect(find.text('Overview').hitTestable(), findsNothing);
   });
+
+  group('deleting the account', () {
+    const button = 'Delete my account';
+    Future<void> openIt(WidgetTester t) async {
+      accounts.now = aarav;
+      await start(t);
+      await t.tapLabel('Account and settings');
+      await t.tapOn('Delete account');
+    }
+
+    testWidgets('says what is lost and needs the typed word', (t) async {
+      final a = AppData(db, 'A')
+        ..savePerson(const Person(id: 'r', name: 'Rahul'))
+        ..saveTxs([const Tx(id: 'l', type: TxType.lent, paise: 60000, date: '2026-12-01', personId: 'r', createdAt: 1)]);
+      addTearDown(a.dispose);
+      await openIt(t);
+      for (final s in ['This cannot be undone', '2 transactions', '1 person, with everything you gave and took', '0 wishlist items']) {
+        expect(find.text(s), findsOneWidget, reason: s);
+      }
+      expect(find.textContaining('People still owe you ₹600.'), findsOneWidget);
+      await t.tapOn(button);
+      expect(find.text('Last chance'), findsNothing);
+      await t.fill('Type DELETE', 'delet');
+      await t.tapOn(button);
+      expect(find.text('Last chance'), findsNothing);
+      await t.fill('Type DELETE', 'delete');
+      await t.tapOn(button);
+      expect(find.text('Last chance'), findsOneWidget);
+      await t.tapOn('Keep my account');
+      expect((accounts.deleted, accounts.now), (0, aarav));
+    });
+
+    testWidgets('deletes nothing unless Google confirms who it is', (t) async {
+      await openIt(t);
+      await t.fill('Type DELETE', 'DELETE');
+      for (final (result, text) in [
+        (SignInResult.cancelled, 'Google did not confirm it is you. Nothing was deleted.'),
+        (SignInResult.otherAccount, 'That was a different Google account. Nothing was deleted.'),
+        (SignInResult.offline, 'No internet. Nothing was deleted.'),
+      ]) {
+        accounts.confirmed = result;
+        await t.tapOn(button);
+        await t.tapOn('Delete everything for ever');
+        expect(find.text(text), findsOneWidget);
+        expect(accounts.deleted, 0);
+      }
+    });
+
+    testWidgets('then deletes and returns to the sign-in page', (t) async {
+      await openIt(t);
+      await t.fill('Type DELETE', 'DELETE');
+      await t.tapOn(button);
+      await t.tapOn('Delete everything for ever');
+      expect(accounts.deleted, 1);
+      expect(find.text('Continue with Google'), findsOneWidget);
+      expect(find.text('Your account and all its records are deleted.'), findsOneWidget);
+    });
+
+    testWidgets('trouble brings the records back on screen and says so', (t) async {
+      accounts.deleteFails = true;
+      await openIt(t);
+      await t.fill('Type DELETE', 'DELETE');
+      await t.tapOn(button);
+      await t.tapOn('Delete everything for ever');
+      expect(find.text('Cafe'), findsOneWidget);
+      expect(find.text('Not everything could be deleted. Check your internet and try again.'), findsOneWidget);
+    });
+  });
 }

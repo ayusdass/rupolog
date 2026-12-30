@@ -35,7 +35,7 @@ void main() {
     final account = Account(uid: 'A', name: 'Aarav', email: 'aarav@example.com', picture: picture);
     await t.pumpWidget(
       ExpenseApp(
-        session: Session(account: account, accounts: FakeAccounts(), signOut: () async {}),
+        session: Session(account: account, accounts: FakeAccounts(), signOut: () async {}, delete: () async {}),
         data: data,
         today: () => '2026-12-29',
         device: phone,

@@ -7,6 +7,7 @@ import '../look.dart';
 import '../reminder.dart';
 import 'about.dart';
 import 'common.dart';
+import 'delete_account.dart';
 
 const _delays = {0: 'Immediately', 1: 'After 1 minute', 5: 'After 5 minutes'};
 
@@ -21,7 +22,23 @@ class AccountScreen extends StatelessWidget {
       listenable: lock,
       builder: (context, _) => AppPage(
         title: 'Account',
-        bottom: const _SignOut(),
+        bottom: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const _SignOut(),
+            const SizedBox(height: 6),
+            Pressable(
+              onTap: () => openPage(context, const DeleteAccountScreen()),
+              radius: 24,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Center(
+                  child: Text('Delete account', style: type(16, weight: 600, color: red)),
+                ),
+              ),
+            ),
+          ],
+        ),
         children: [
           GlassCard(
             child: Row(

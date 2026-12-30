@@ -6,6 +6,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import 'store.dart';
+
 class Account {
   const Account({required this.uid, required this.name, required this.email, this.picture = ''});
   final String uid, name, email;
@@ -17,7 +19,7 @@ class Account {
   String get label => name.isNotEmpty ? name : email;
 }
 
-enum SignInResult { ok, cancelled, offline, failed }
+enum SignInResult { ok, cancelled, offline, otherAccount, failed }
 
 /// Who is signed in on this phone.
 abstract interface class Accounts {
@@ -34,14 +36,21 @@ abstract interface class Accounts {
 
   /// Also removes this phone's copy of the records.
   Future<void> signOut();
+
+  /// Asks who is there again, which Google wants before deleting an account.
+  Future<SignInResult> confirm();
+
+  /// Deletes every record of the account, then the account. Throws if any of it
+  /// could not be done. Soon after [confirm].
+  Future<void> delete();
 }
 
 /// One signed-in account, for the screens inside the app.
 class Session {
-  const Session({required this.account, required this.accounts, required this.signOut});
+  const Session({required this.account, required this.accounts, required this.signOut, required this.delete});
   final Account account;
   final Accounts accounts;
-  final Future<void> Function() signOut;
+  final Future<void> Function() signOut, delete;
 }
 
 class FirebaseAccounts implements Accounts {
@@ -68,17 +77,26 @@ class FirebaseAccounts implements Accounts {
   List<String> get testNames => test ? const ['Aarav', 'Meera'] : const [];
 
   @override
-  Future<SignInResult> signIn([String? testName]) async {
+  Future<SignInResult> signIn([String? testName]) => _ask(testName ?? 'Aarav', _auth.signInWithCredential);
+
+  @override
+  Future<SignInResult> confirm() => _ask(_auth.currentUser!.displayName ?? '', _auth.currentUser!.reauthenticateWithCredential);
+
+  Future<SignInResult> _ask(String testName, Future<void> Function(AuthCredential) use) async {
     try {
-      final token = test ? _testToken(testName ?? testNames.first) : await _googleToken();
-      await _auth.signInWithCredential(GoogleAuthProvider.credential(idToken: token));
+      final token = test ? _testToken(testName) : await _googleToken();
+      await use(GoogleAuthProvider.credential(idToken: token));
       return SignInResult.ok;
     } on GoogleSignInException catch (e) {
       debugPrint('Google sign-in stopped: ${e.code.name}');
       return e.code == GoogleSignInExceptionCode.canceled || e.code == GoogleSignInExceptionCode.interrupted ? SignInResult.cancelled : SignInResult.failed;
     } on FirebaseAuthException catch (e) {
       debugPrint('Sign-in failed: ${e.code}');
-      return e.code == 'network-request-failed' ? SignInResult.offline : SignInResult.failed;
+      return switch (e.code) {
+        'network-request-failed' => SignInResult.offline,
+        'user-mismatch' => SignInResult.otherAccount,
+        _ => SignInResult.failed,
+      };
     } catch (e) {
       debugPrint('Sign-in failed: ${e.runtimeType}');
       return SignInResult.failed;
@@ -125,5 +143,15 @@ class FirebaseAccounts implements Accounts {
     await _db.clearPersistence();
     if (!test) await _forgetGoogle();
     await _auth.signOut();
+  }
+
+  @override
+  Future<void> delete() async {
+    final user = _auth.currentUser!;
+    await AppData.erase(_db, user.uid);
+    await _db.terminate();
+    await _db.clearPersistence();
+    await user.delete();
+    if (!test) await _forgetGoogle();
   }
 }

@@ -134,6 +134,23 @@ class AppData extends ChangeNotifier {
     return added;
   }
 
+  /// Deletes everything an account has saved. Asks the server until nothing is
+  /// left, so it needs the internet.
+  static Future<void> erase(FirebaseFirestore db, String uid) async {
+    for (final kind in _kinds) {
+      final all = db.collection('users').doc(uid).collection(kind);
+      while (true) {
+        final some = await all.limit(400).get(const GetOptions(source: Source.server));
+        if (some.docs.isEmpty) break;
+        final batch = db.batch();
+        for (final d in some.docs) {
+          batch.delete(d.reference);
+        }
+        await batch.commit();
+      }
+    }
+  }
+
   DocumentReference<_Json> _doc(String kind, String id) => _home.collection(kind).doc(id);
 
   void _listen(String kind, void Function(List<QueryDocumentSnapshot<_Json>>) read) {
