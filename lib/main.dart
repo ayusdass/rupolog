@@ -15,6 +15,7 @@ import 'look.dart';
 import 'page.dart' if (dart.library.js_interop) 'page_web.dart';
 import 'root.dart';
 import 'session.dart';
+import 'start.dart';
 import 'store.dart';
 
 /// Placeholders for the local emulators, not secrets.
@@ -42,30 +43,48 @@ const testDatabase = bool.fromEnvironment('TEST_DATABASE', defaultValue: !kRelea
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await _start();
+}
+
+Future<void> _start() async {
   runApp(const _Message(null));
   try {
     final Device device = kIsWeb ? Browser() : PhoneDevice();
-    final accounts = await connect();
-    // Read after connecting, which forgets the passcode of someone signed out.
-    final lock = AppLock(device, await device.readLock());
-    runApp(Root(accounts: accounts, open: openData, today: () => isoDate(DateTime.now()), device: device, lock: lock, deleted: cameBackDeleted()));
-  } catch (e) {
-    debugPrint('Startup failed: ${e.runtimeType}');
-    runApp(const _Message('The app could not start. Please close it and open it again.'));
+    final (accounts, setting) = await persistently(() async {
+      final accounts = await connect();
+      // Read after connecting, which forgets the passcode of someone signed out.
+      return (accounts, await device.readLock());
+    });
+    runApp(
+      Root(
+        accounts: accounts,
+        open: openData,
+        today: () => isoDate(DateTime.now()),
+        device: device,
+        lock: AppLock(device, setting),
+        deleted: cameBackDeleted(),
+      ),
+    );
+  } catch (_) {
+    runApp(const _Message('The app could not start.'));
   }
 }
 
 AppData openData(Account? account) => account == null ? AppData.guest(FirebaseFirestore.instance) : AppData(FirebaseFirestore.instance, account.uid);
 
+var _connected = false;
+
+/// Can be called again if it failed part of the way.
 Future<Accounts> connect() async {
-  if (Firebase.apps.isEmpty) {
-    await Firebase.initializeApp(
-      options: testDatabase
-          ? _demo
-          : kIsWeb
-          ? _realWeb
-          : _real,
-    );
+  if (!_connected) {
+    if (Firebase.apps.isEmpty)
+      await Firebase.initializeApp(
+        options: testDatabase
+            ? _demo
+            : kIsWeb
+            ? _realWeb
+            : _real,
+      );
     if (testDatabase) {
       // 10.0.2.2 is how the Android virtual phone reaches its computer.
       final host = defaultTargetPlatform == TargetPlatform.android && !kIsWeb ? '10.0.2.2' : 'localhost';
@@ -85,6 +104,7 @@ Future<Accounts> connect() async {
       // Left behind if a sign-out was stopped halfway.
       await FirebaseFirestore.instance.clearPersistence().catchError((Object e) => debugPrint('Clearing failed: ${e.runtimeType}'));
     }
+    _connected = true;
   }
   if (testDatabase) await _forgetLostTestAccount();
   return FirebaseAccounts(test: testDatabase, serverClientId: _webClientId);
@@ -115,7 +135,16 @@ class _Message extends StatelessWidget {
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(32),
-            child: text == null ? const CircularProgressIndicator() : Text(text!, textAlign: TextAlign.center, style: type(17)),
+            child: text == null
+                ? const CircularProgressIndicator()
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(text!, textAlign: TextAlign.center, style: type(17)),
+                      const SizedBox(height: 18),
+                      const PillButton(label: 'Try again', onTap: _start),
+                    ],
+                  ),
           ),
         ),
       ),

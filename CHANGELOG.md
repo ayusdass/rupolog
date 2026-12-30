@@ -12,6 +12,7 @@
 - The phone app says that there is a website too, in Account.
 - An optional passcode for the website, in Account.
 - The website suggests adding itself to the Home Screen.
+- If the phone is too busy to start the app, it tries again by itself.
 - On a shared computer, closing the page signs you out and leaves no copy.
 
 Installs over 1.4.0. Coming from 1.3 or older, see the note under 1.4.0.
