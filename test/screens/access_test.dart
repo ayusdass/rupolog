@@ -23,6 +23,14 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('signing in', (t) async {
+    final handle = t.ensureSemantics();
+    await startGuest(t, web: true);
+    await t.tapOn('Sign in to see your records');
+    await check(t, 'the sign-in panel');
+    handle.dispose();
+  });
+
   testWidgets('the desktop layout', (t) async {
     final handle = t.ensureSemantics();
     await pumpApp(t, size: const Size(1280, 800), budget: 1500000);

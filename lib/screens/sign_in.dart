@@ -153,11 +153,8 @@ class _Link extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Pressable(
     onTap: () => openPage<void>(context, page),
-    child: Container(
-      constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      alignment: Alignment.center,
-      width: label.length * 9 + 28,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       child: Text(label, style: type(15, weight: 600, color: tealInk)),
     ),
   );
