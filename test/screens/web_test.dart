@@ -14,7 +14,7 @@ void main() {
   testWidgets('a browser is not offered what only a phone can do', (t) async {
     await pumpApp(t, device: browser);
     await t.tapLabel('Account and settings');
-    for (final s in ['App Lock', 'Privacy', 'Share with friends']) {
+    for (final s in ['App Lock', 'Share with friends']) {
       expect(find.text(s), findsNothing, reason: s);
     }
     expect(find.text('My UPI ID'), findsOneWidget);

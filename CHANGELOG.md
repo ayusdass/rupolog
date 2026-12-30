@@ -6,6 +6,9 @@
 - It asks you to sign in with Google when you save something. What you typed stays there, and is saved once you are signed in.
 - You can also sign in from Account, or from Home if you already have records.
 - The sign-in button carries Google's logo.
+- Download your records as a file for Excel or Google Sheets.
+- The privacy policy and terms can be read before signing in, and say more.
+- On a shared computer, closing the page signs you out and leaves no copy.
 
 Installs over 1.4.0. Coming from 1.3 or older, see the note under 1.4.0.
 

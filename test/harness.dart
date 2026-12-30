@@ -7,6 +7,7 @@ import 'package:expensetracker/device.dart';
 import 'package:expensetracker/ledger.dart';
 import 'package:expensetracker/lock.dart';
 import 'package:expensetracker/look.dart';
+import 'package:expensetracker/root.dart';
 import 'package:expensetracker/session.dart';
 import 'package:expensetracker/receipt.dart';
 import 'package:expensetracker/store.dart';
@@ -50,6 +51,26 @@ Future<AppData> pumpApp(
   );
   await t.pumpAndSettle();
   return data;
+}
+
+/// Starts the app with nobody signed in.
+Future<(FakeAccounts, FakeDevice)> startGuest(WidgetTester t, {bool web = false}) async {
+  t.view
+    ..physicalSize = const Size(393, 852)
+    ..devicePixelRatio = 1;
+  addTearDown(t.view.reset);
+  final accounts = FakeAccounts(), phone = FakeDevice()..inBrowser = web, db = FakeFirebaseFirestore();
+  await t.pumpWidget(
+    Root(
+      accounts: accounts,
+      open: (a) => a == null ? AppData.guest(db) : AppData(db, a.uid),
+      today: () => sample.today,
+      device: phone,
+      lock: AppLock(phone, const LockSetting()),
+    ),
+  );
+  await t.pumpAndSettle();
+  return (accounts, phone);
 }
 
 extension Steps on WidgetTester {
@@ -116,6 +137,11 @@ class FakeAccounts implements Accounts {
     if (result == SignInResult.ok) _changes.add(now = next);
     return result;
   }
+
+  /// What was last said about whose device this is.
+  bool? own;
+  @override
+  Future<void> ownDevice(bool own) async => this.own = own;
 
   var confirmed = SignInResult.ok, deleteFails = false, deleted = 0;
   @override
@@ -240,6 +266,14 @@ class FakeDevice implements Device {
   Future<void> openSecuritySettings() async => settingsOpened++;
   @override
   var inBrowser = false;
+  final copies = <(String, String)>[];
+  var copyFails = false;
+  @override
+  Future<bool> saveCopy(String name, String text) async {
+    if (!copyFails) copies.add((name, text));
+    return !copyFails;
+  }
+
   var amountsHidden = false;
   @override
   Future<bool> readHidden() async => amountsHidden;

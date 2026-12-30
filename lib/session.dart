@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'page.dart' if (dart.library.js_interop) 'page_web.dart';
 import 'store.dart';
@@ -30,6 +31,10 @@ abstract interface class Accounts {
   /// Made-up accounts to sign in with instead of Google. Only for testing.
   List<String> get testNames;
   Future<SignInResult> signIn([String? testName]);
+
+  /// Said before signing in. On a shared computer nothing is kept: closing the
+  /// page signs out, and there is no copy of the records.
+  Future<void> ownDevice(bool own);
 
   /// Whether every change has reached the account. False if that is not known
   /// within a few seconds.
@@ -81,6 +86,27 @@ class FirebaseAccounts implements Accounts {
 
   /// For showing the real sign-in button with the made-up accounts.
   static const _asReal = bool.fromEnvironment('LOOK_REAL');
+
+  static const _own = 'own_device';
+
+  /// In a browser this must be settled before the database is first used.
+  static void keepCopy(bool keep, {required bool test}) => FirebaseFirestore.instance.settings = Settings(
+    persistenceEnabled: keep,
+    webPersistentTabManager: keep ? const WebPersistentMultipleTabManager() : null,
+    host: test ? 'localhost:8080' : null,
+    sslEnabled: test ? false : null,
+  );
+
+  /// Whether to keep a copy for the account already signed in to this browser.
+  static Future<bool> keptHere() async => await SharedPreferencesAsync().getBool(_own) ?? true;
+
+  @override
+  Future<void> ownDevice(bool own) async {
+    if (!kIsWeb) return;
+    keepCopy(own, test: test);
+    await _auth.setPersistence(own ? Persistence.LOCAL : Persistence.SESSION);
+    await SharedPreferencesAsync().setBool(_own, own);
+  }
 
   @override
   Future<SignInResult> signIn([String? testName]) => _ask(testName ?? 'Aarav', _auth.signInWithCredential, _auth.signInWithPopup);
@@ -153,8 +179,9 @@ class FirebaseAccounts implements Accounts {
     await _db.terminate();
     try {
       await _db.clearPersistence();
-    } on FirebaseException {
-      // Another tab still has it open. It is cleared when the page next opens.
+    } catch (_) {
+      // Another tab still has it open, or there was none. It is cleared when the
+      // page next opens.
       if (!kIsWeb) rethrow;
     }
   }

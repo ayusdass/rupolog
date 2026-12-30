@@ -63,19 +63,20 @@ Future<Accounts> connect() async {
           ? _realWeb
           : _real,
     );
-    // A phone keeps a copy anyway. In a browser it makes opening quick and saves
-    // what was added if the internet goes away.
-    if (kIsWeb) {
-      FirebaseFirestore.instance.settings = const Settings(persistenceEnabled: true, webPersistentTabManager: WebPersistentMultipleTabManager());
-    }
     if (testDatabase) {
       // 10.0.2.2 is how the Android virtual phone reaches its computer.
-      final host = defaultTargetPlatform == TargetPlatform.android ? '10.0.2.2' : 'localhost';
+      final host = defaultTargetPlatform == TargetPlatform.android && !kIsWeb ? '10.0.2.2' : 'localhost';
       await FirebaseAuth.instance.useAuthEmulator(host, 9099);
-      FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
+      if (!kIsWeb) FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
     }
-    // Left behind if a sign-out was stopped halfway.
-    if (FirebaseAuth.instance.currentUser == null) {
+    final nobody = FirebaseAuth.instance.currentUser == null;
+    if (kIsWeb) {
+      // The database must not start here: signing in settles whether it may
+      // keep a copy.
+      if (nobody) removeCopy(testDatabase ? _demo.projectId : _realWeb.projectId);
+      FirebaseAccounts.keepCopy(!nobody && await FirebaseAccounts.keptHere(), test: testDatabase);
+    } else if (nobody) {
+      // Left behind if a sign-out was stopped halfway.
       await FirebaseFirestore.instance.clearPersistence().catchError((Object e) => debugPrint('Clearing failed: ${e.runtimeType}'));
     }
   }

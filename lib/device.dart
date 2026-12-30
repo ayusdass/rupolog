@@ -55,6 +55,9 @@ abstract interface class Device {
   /// Offers a copy of this app to another app, such as WhatsApp, to send.
   Future<bool> shareApp();
 
+  /// Hands over a file with the user's records, to keep where they like.
+  Future<bool> saveCopy(String name, String text);
+
   /// The phone's own fingerprint, face or screen lock check.
   Future<AuthResult> authenticate(String reason);
 
@@ -135,6 +138,15 @@ class PhoneDevice implements Device {
   Future<bool> shareApp() async {
     try {
       return await _native.invokeMethod<bool>('shareApp') ?? false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> saveCopy(String name, String text) async {
+    try {
+      return await _native.invokeMethod<bool>('saveCopy', {'name': name, 'text': text}) ?? false;
     } on PlatformException {
       return false;
     }

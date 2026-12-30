@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,20 +8,22 @@ import '../app.dart';
 import '../look.dart';
 import '../session.dart';
 import '../store.dart';
+import 'about.dart';
+import 'common.dart';
 
 /// Whether there is an account to save to. Asks a guest to sign in, over
 /// whatever is open, and then waits for the records already in the account.
 Future<bool> signedIn(BuildContext context, {bool saving = true}) async {
   final data = Scope.read(context);
   if (!data.guest) return true;
-  final accounts = Scope.sessionOf(context).accounts;
+  final accounts = Scope.sessionOf(context).accounts, web = Scope.deviceOf(context).inBrowser;
   final ok = await showSheet<bool>(
     context,
     title: saving ? 'Sign in to save this' : 'Sign in',
     text: saving
         ? 'What you typed stays here. After signing in it is saved to your account, and you get it back on any phone.'
         : 'Your records come back on this device.',
-    children: (context, _) => [_SignIn(accounts)],
+    children: (context, _) => [_SignIn(accounts, web)],
   );
   if (ok != true) return false;
   final here = await _arrived(data);
@@ -45,8 +48,9 @@ Future<bool> _arrived(AppData data) async {
 }
 
 class _SignIn extends StatefulWidget {
-  const _SignIn(this.accounts);
+  const _SignIn(this.accounts, this.web);
   final Accounts accounts;
+  final bool web;
 
   @override
   State<_SignIn> createState() => _SignInState();
@@ -55,6 +59,18 @@ class _SignIn extends StatefulWidget {
 class _SignInState extends State<_SignIn> {
   var _busy = false;
   String? _problem;
+
+  /// A phone is nearly always one person's. A computer may not be, so there it
+  /// has to be said.
+  late var _own = !widget.web || defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android;
+
+  @override
+  void initState() {
+    super.initState();
+    // Before the tap: a browser may block Google's window if anything is waited
+    // for after it.
+    widget.accounts.ownDevice(_own);
+  }
 
   Future<void> _signIn([String? testName]) async {
     if (_busy) return;
@@ -83,6 +99,16 @@ class _SignInState extends State<_SignIn> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (widget.web)
+          SwitchRow(
+            label: 'This is my own device',
+            sub: _own ? 'You stay signed in, with a copy of your records in this browser.' : 'Closing this page signs you out and leaves nothing here.',
+            on: _own,
+            onTap: () {
+              setState(() => _own = !_own);
+              widget.accounts.ownDevice(_own);
+            },
+          ),
         const SizedBox(height: 8),
         if (_busy)
           const Center(
@@ -104,6 +130,12 @@ class _SignInState extends State<_SignIn> {
         PillButton(label: 'Not now', kind: PillKind.plain, onTap: () => Navigator.pop(context, false)),
         const SizedBox(height: 14),
         Text(
+          'By continuing you agree to the terms, and that your records are kept as the privacy policy says.',
+          textAlign: TextAlign.center,
+          style: type(14, color: muted, height: 1.4),
+        ),
+        Wrap(alignment: WrapAlignment.center, children: [_Link('Privacy policy', const PrivacyScreen()), _Link('Terms', const TermsScreen())]),
+        Text(
           'Only you see your records in this app. The person who set it up could technically see them in its database.',
           textAlign: TextAlign.center,
           style: type(14, color: muted, height: 1.4),
@@ -111,6 +143,24 @@ class _SignInState extends State<_SignIn> {
       ],
     );
   }
+}
+
+class _Link extends StatelessWidget {
+  const _Link(this.label, this.page);
+  final String label;
+  final Widget page;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: () => openPage<void>(context, page),
+    child: Container(
+      constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      alignment: Alignment.center,
+      width: label.length * 9 + 28,
+      child: Text(label, style: type(15, weight: 600, color: tealInk)),
+    ),
+  );
 }
 
 /// Google asks for its logo in its own colours, on white, with these greys.

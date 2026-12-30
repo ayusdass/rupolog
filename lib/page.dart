@@ -2,3 +2,7 @@
 void loadPageAgain({bool deleted = false}) {}
 
 bool cameBackDeleted() => false;
+
+bool download(String name, String text) => false;
+
+void removeCopy(String projectId) {}

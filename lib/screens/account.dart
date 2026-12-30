@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../about.dart';
 import '../app.dart';
+import '../copy.dart';
 import '../device.dart';
 import '../look.dart';
 import '../reminder.dart';
@@ -84,18 +85,19 @@ class AccountScreen extends StatelessWidget {
               RowTile(leading: const AppIcon('upi'), title: 'My UPI ID', sub: upi.isEmpty ? 'Not set' : upi, end: arrow, onTap: () => editUpi(context)),
             ],
           ),
-          if (!web && account != null) ...[
+          if (account != null) ...[
             const SectionTitle('Privacy'),
             SolidList(
               children: [
-                SwitchRow(
-                  icon: 'lock',
-                  label: 'App Lock',
-                  sub: 'Uses your phone’s fingerprint, face or screen lock',
-                  on: lock.setting.on,
-                  onTap: () => _change(context, LockSetting(on: !lock.setting.on)),
-                ),
-                if (lock.setting.on)
+                if (!web)
+                  SwitchRow(
+                    icon: 'lock',
+                    label: 'App Lock',
+                    sub: 'Uses your phone’s fingerprint, face or screen lock',
+                    on: lock.setting.on,
+                    onTap: () => _change(context, LockSetting(on: !lock.setting.on)),
+                  ),
+                if (!web && lock.setting.on)
                   RowTile(
                     leading: const AppIcon('hist'),
                     title: 'Lock again',
@@ -103,6 +105,13 @@ class AccountScreen extends StatelessWidget {
                     end: arrow,
                     onTap: () => _pickDelay(context),
                   ),
+                RowTile(
+                  leading: const AppIcon('down'),
+                  title: 'Download my records',
+                  sub: 'A file that opens in Excel or Google Sheets',
+                  end: arrow,
+                  onTap: () => _download(context),
+                ),
               ],
             ),
           ],
@@ -132,6 +141,14 @@ class AccountScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static Future<void> _download(BuildContext context) async {
+    final data = Scope.read(context), device = Scope.deviceOf(context), name = 'Rupolog-records-${Scope.today(context)}.csv';
+    final ok = await Scope.lockOf(context).visit(() => device.saveCopy(name, recordsCsv(data)));
+    if (!context.mounted) return;
+    if (!ok) return toast(context, 'The file could not be saved. Please try again.');
+    if (device.inBrowser) toast(context, 'Saved in your downloads. Keep the file private.');
   }
 
   static Future<void> _share(BuildContext context) async {

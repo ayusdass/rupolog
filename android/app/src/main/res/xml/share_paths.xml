@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the copy of the app made for sharing can be handed to other apps. -->
+<!-- Only the copy of the app, and of the records when asked for, can be handed to other apps. -->
 <paths>
     <cache-path name="app" path="apk/"/>
+    <cache-path name="copy" path="copy/"/>
 </paths>

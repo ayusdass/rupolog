@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'device.dart';
+import 'page.dart' if (dart.library.js_interop) 'page_web.dart';
 import 'receipt.dart';
 
 /// The app opened as a web page, on an iPhone or a computer.
@@ -35,6 +36,9 @@ class Browser implements Device {
       Channel.sms => 'sms:$number&body=$text',
     });
   }
+
+  @override
+  Future<bool> saveCopy(String name, String text) async => download(name, text);
 
   @override
   Future<bool> readHidden() async => await SharedPreferencesAsync().getBool('hide_amounts') ?? false;

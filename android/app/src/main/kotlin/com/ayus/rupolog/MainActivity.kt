@@ -49,6 +49,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // Left behind if the app was stopped before reading them.
         pictures.deleteRecursively()
+        File(cacheDir, "copy").deleteRecursively()
         // Android starts a stopped app with its first intent again, so what was
         // still waiting, perhaps for an unlock, comes from the saved state.
         @Suppress("DEPRECATION")
@@ -115,7 +116,13 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 "hasShared" -> result.success(shared.isNotEmpty())
                 "takeShared" -> takeShared(result)
-                "shareApp" -> shareApp(result)
+                "shareApp" -> share(result, "application/vnd.android.package-archive", "Share Rupolog") {
+                    // The installed app file itself, under a name people recognise.
+                    File(File(cacheDir, "apk").apply { mkdirs() }, "Rupolog.apk").also { File(applicationInfo.sourceDir).copyTo(it, overwrite = true) }
+                }
+                "saveCopy" -> share(result, "text/csv", "Save my records") {
+                    File(File(cacheDir, "copy").apply { mkdirs() }, call.argument<String>("name")!!).also { it.writeText(call.argument<String>("text")!!) }
+                }
                 "leaveApp" -> {
                     moveTaskToBack(true)
                     result.success(null)
@@ -125,18 +132,16 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
-    /** Shares the installed app file itself, under a name people recognise. */
-    private fun shareApp(result: MethodChannel.Result) = thread {
+    /** Offers a file to other apps, such as Files, Drive or WhatsApp. */
+    private fun share(result: MethodChannel.Result, type: String, title: String, make: () -> File) = thread {
         val sent = try {
-            val copy = File(File(cacheDir, "apk").apply { mkdirs() }, "Rupolog.apk")
-            File(applicationInfo.sourceDir).copyTo(copy, overwrite = true)
-            val uri = FileProvider.getUriForFile(this, "$packageName.share", copy)
+            val uri = FileProvider.getUriForFile(this, "$packageName.share", make())
             val send = Intent(Intent.ACTION_SEND)
-                .setType("application/vnd.android.package-archive")
+                .setType(type)
                 .putExtra(Intent.EXTRA_STREAM, uri)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            send.clipData = ClipData.newRawUri("Rupolog", uri)
-            runOnUiThread { startActivity(Intent.createChooser(send, "Share Rupolog")) }
+            send.clipData = ClipData.newRawUri(title, uri)
+            runOnUiThread { startActivity(Intent.createChooser(send, title)) }
             true
         } catch (e: Exception) {
             false

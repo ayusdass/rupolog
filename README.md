@@ -119,6 +119,7 @@ firebase emulators:exec --only firestore --project demo-expense "npm --prefix te
 | `lib/receipt.dart` | Finds the amount, name, date and direction in a payment receipt |
 | `lib/session.dart`, `lib/root.dart` | Signing in and out |
 | `lib/store.dart` | Saves and loads one account's records |
+| `lib/copy.dart` | Writes the records as a spreadsheet file |
 | `lib/look.dart`, `lib/icons.dart` | The design: glass cards, bottom bar, side bar, colours and icons |
 | `lib/reminder.dart` | Reminder wording, UPI IDs and phone numbers |
 | `lib/lock.dart` | App Lock |
@@ -142,6 +143,7 @@ firebase emulators:exec --only firestore --project demo-expense "npm --prefix te
 | [local_auth](https://pub.dev/packages/local_auth) | Fingerprint, face or screen lock for App Lock |
 | [flutter_native_contact_picker](https://pub.dev/packages/flutter_native_contact_picker) | Picks one phone contact without access to the rest |
 | [image_picker](https://pub.dev/packages/image_picker) | Chooses a profile picture |
+| [web](https://pub.dev/packages/web) | Saves the downloaded records from a browser |
 | [url_launcher](https://pub.dev/packages/url_launcher) | Opens WhatsApp, SMS, email and shop links |
 | [shared_preferences](https://pub.dev/packages/shared_preferences) | Remembers App Lock and hidden amounts on the device |
 | [material_ui](https://pub.dev/packages/material_ui) | The basic buttons, fields and panels that the design is built on |
