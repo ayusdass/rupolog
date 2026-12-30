@@ -196,6 +196,6 @@ class MainActivity : FlutterFragmentActivity() {
 
     private companion object {
         const val WAITING = "sharedWaiting"
-        const val LEAVING_MS = 1500L
+        const val LEAVING_MS = 4000L
     }
 }
