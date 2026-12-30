@@ -42,3 +42,15 @@ Built 30 December 2026: Google or own profile picture, swiping between the four 
 - The updated rules are published, identical to `firestore.rules`. A stranger is still refused.
 - Installs over version 1.0. The final file has parts for other processors removed; it was installed and opened, but the full tests ran on the build before that.
 - Not seen yet: a real Google picture, and choosing a phone contact in this version.
+
+## Version 1.2
+
+Built 30 December 2026, 26 MB: sliding along the dock, the owner's line on Home, FAQs, contact, about, privacy policy, terms, delete account, and sharing the app file.
+
+![Home, Account and sharing](stage-5/version-1.2-a.png)
+![Delete account, About, Privacy policy and FAQs](stage-5/version-1.2-b.png)
+
+- 249 unit and screen tests pass, and both full tests pass on the virtual phone. They now delete an account and find nothing of it left in the database.
+- The release file installs over 1.1 and opens, and Google's account window appears. The first try right after the phone started gave an error; the second worked.
+- Not checked: the Google check before deleting with a real account, sharing to WhatsApp, and reading a receipt in a release build.
+- The privacy policy and terms were written for this app in plain words. No lawyer has checked them.

@@ -28,6 +28,11 @@ android {
         versionName = flutter.versionName
     }
 
+    // Packs the native parts tighter, so the file is easier to send to friends.
+    packaging {
+        jniLibs.useLegacyPackaging = true
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
