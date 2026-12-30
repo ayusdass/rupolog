@@ -1,7 +1,6 @@
 // Draws the pictures for the README. Run by hand:
 // flutter test --update-goldens test/zz_look_test.dart
 import 'package:expensetracker/look.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
