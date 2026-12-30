@@ -4,6 +4,7 @@ import '../app.dart';
 import '../ledger.dart';
 import '../look.dart';
 import 'common.dart';
+import 'footer.dart';
 
 class ActivityScreen extends StatefulWidget {
   const ActivityScreen({super.key});
@@ -33,7 +34,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
         bottom: false,
         child: LayoutBuilder(
           builder: (context, box) => ListView(
-            padding: EdgeInsets.fromLTRB(sideSpace(box.maxWidth), 0, sideSpace(box.maxWidth), dockSpace + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(sideSpace(box.maxWidth), 0, sideSpace(box.maxWidth), tabSpace(context) + MediaQuery.paddingOf(context).bottom),
             children: [
               const PageHeader(title: 'Activity', back: false),
               if (data.txs.isEmpty) const EmptyNote('No transactions yet. Tap + to add your first.') else _searchBox(),
@@ -58,6 +59,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
                 ),
                 SolidList(inset: 60, children: [for (final t in value) TxRow(t)]),
               ],
+              ?siteFooter(context),
             ],
           ),
         ),

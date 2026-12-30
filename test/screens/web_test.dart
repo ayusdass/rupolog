@@ -1,6 +1,7 @@
 import 'package:expensetracker/about.dart';
 import 'package:expensetracker/look.dart';
 import 'package:expensetracker/screens/common.dart';
+import 'package:expensetracker/screens/footer.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -36,6 +37,36 @@ void main() {
 
   test('every phone-only question exists', () {
     expect(phoneOnly.difference({for (final q in faqs) q.title}), isEmpty);
+  });
+
+  testWidgets('the website has a footer on every tab, and the phone app has none', (t) async {
+    for (final size in [desktop, const Size(393, 852)]) {
+      await pumpApp(t, device: browser, size: size);
+      for (final tab in ['Home', 'Activity', 'People', 'Wishlist']) {
+        await t.tapOn(find.text(tab).last);
+        await t.scrollUntilVisible(find.byType(SiteFooter), 400, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.vertical).last);
+        await t.pumpAndSettle();
+        expect(find.byType(SiteFooter), findsOneWidget, reason: tab);
+      }
+      expect(t.takeException(), isNull);
+    }
+    await pumpApp(t);
+    expect(find.byType(SiteFooter), findsNothing);
+  });
+
+  testWidgets('the footer leads to the owner, the code, the policy and the terms', (t) async {
+    await pumpApp(t, device: browser, size: desktop);
+    await t.tapLabel('Ayus’s GitHub profile');
+    await t.tapLabel('Ayus’s Instagram profile');
+    await t.tapOn('View source on GitHub');
+    expect(browser.links, ['https://github.com/ayusdass', 'https://www.instagram.com/ayusdass', 'https://github.com/ayusdass/rupolog']);
+    for (final page in ['Privacy', 'Terms']) {
+      await t.tapOn(page);
+      expect(find.textContaining('Last changed on'), findsOneWidget, reason: page);
+      await t.tapLabel('Back');
+    }
+    await t.tapOn('Contact');
+    expect(find.text('Write an email'), findsOneWidget);
   });
 
   testWidgets('a desktop has a side bar instead of the dock, and two columns', (t) async {

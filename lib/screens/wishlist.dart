@@ -5,6 +5,7 @@ import '../ledger.dart';
 import '../look.dart';
 import '../money.dart';
 import 'common.dart';
+import 'footer.dart';
 import 'sign_in.dart';
 import 'entry_form.dart';
 
@@ -17,7 +18,8 @@ class WishlistScreen extends StatelessWidget {
     return AppPage(
       title: 'Wishlist',
       back: false,
-      bottomSpace: dockSpace,
+      bottomSpace: tabSpace(context),
+      footer: siteFooter(context),
       bottom: PillButton(label: 'Add item', icon: 'plus', kind: PillKind.glass, big: true, onTap: () => _edit(context)),
       children: [
         GlassCard(

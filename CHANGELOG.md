@@ -8,6 +8,7 @@
 - The sign-in button carries Google's logo.
 - Download your records as a file for Excel or Google Sheets.
 - The privacy policy and terms can be read before signing in, and say more.
+- The website has a footer with the policy, the terms, contact, and the maker's GitHub and Instagram.
 - On a shared computer, closing the page signs you out and leaves no copy.
 
 Installs over 1.4.0. Coming from 1.3 or older, see the note under 1.4.0.

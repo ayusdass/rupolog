@@ -405,3 +405,6 @@ class _Trouble extends StatelessWidget {
 
 /// Room under the last row so the dock never covers it.
 const dockSpace = 136.0;
+
+/// The same for the four tabs, which have a side bar instead when it is wide.
+double tabSpace(BuildContext context) => isWide(context) ? 24 : dockSpace;

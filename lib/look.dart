@@ -464,6 +464,7 @@ class AppPage extends StatelessWidget {
     this.bottom,
     this.bottomSpace = 28,
     this.most = 680,
+    this.footer,
   });
   final String title;
   final VoidCallback? onTitle;
@@ -474,6 +475,9 @@ class AppPage extends StatelessWidget {
 
   /// The widest its contents get.
   final double most;
+
+  /// Rests at the foot of the page, even a short one.
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) => Backdrop(
@@ -504,6 +508,7 @@ class AppPage extends StatelessWidget {
                       ],
                     ),
                     if (bottom != null) Padding(padding: const EdgeInsets.only(top: 26), child: bottom),
+                    ?footer,
                   ],
                 ),
               ),

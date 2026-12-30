@@ -6,6 +6,7 @@ import '../look.dart';
 import '../money.dart';
 import 'account.dart';
 import 'common.dart';
+import 'footer.dart';
 import 'expenses.dart';
 import 'sign_in.dart';
 
@@ -94,7 +95,8 @@ class HomeScreen extends StatelessWidget {
         radius: 24,
         child: const SizedBox.square(dimension: 48, child: Center(child: MyAvatar(size: 44))),
       ),
-      bottomSpace: dockSpace,
+      bottomSpace: tabSpace(context),
+      footer: siteFooter(context),
       most: two ? 1080 : 680,
       children: [
         if (two)
