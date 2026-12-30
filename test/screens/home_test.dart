@@ -178,4 +178,23 @@ void main() {
     await t.pumpAndSettle();
     expect(t.widget<Dock>(find.byType(Dock)).index, 2);
   });
+
+  testWidgets('the glass highlight in the dock follows the finger', (t) async {
+    await pumpApp(t);
+    double left() => t.getRect(find.byKey(const ValueKey('dock glass'))).left;
+    final home = left();
+    final finger = await t.startGesture(const Offset(300, 400));
+    await finger.moveBy(const Offset(-30, 0));
+    await finger.moveBy(const Offset(-150, 0));
+    await t.pump();
+    final halfway = left();
+    expect(halfway, greaterThan(home));
+    await finger.up();
+    await t.pumpAndSettle();
+    await t.tab('Activity');
+    expect(left(), greaterThan(halfway));
+    // Letting go early glides back.
+    await t.tab('Home');
+    expect(left(), closeTo(home, .5));
+  });
 }

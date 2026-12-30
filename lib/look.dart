@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/services.dart';
@@ -790,8 +791,11 @@ void showToast(ScaffoldMessengerState messenger, String text) => messenger
 
 /// The floating glass dock with its separate + button.
 class Dock extends StatelessWidget {
-  const Dock({super.key, required this.index, required this.onTab, required this.onAdd});
+  const Dock({super.key, required this.index, required this.onTab, required this.onAdd, this.pages});
   final int index;
+
+  /// The pages being swiped, which the glass highlight follows.
+  final PageController? pages;
   final ValueChanged<int> onTab;
   final VoidCallback onAdd;
   static const tabs = [('home', 'Home'), ('hist', 'Activity'), ('users', 'People'), ('heart', 'Wishlist')];
@@ -821,15 +825,28 @@ class Dock extends StatelessWidget {
                   ),
                   child: Stack(
                     children: [
-                      AnimatedAlign(
-                        alignment: Alignment(-1 + index * 2 / (tabs.length - 1), 0),
-                        duration: still ? Duration.zero : const Duration(milliseconds: 260),
-                        curve: Curves.easeOutCubic,
-                        child: FractionallySizedBox(
-                          widthFactor: 1 / tabs.length,
-                          heightFactor: 1,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(color: const Color(0x66FFFFFF), borderRadius: BorderRadius.circular(30)),
+                      ListenableBuilder(
+                        listenable: pages ?? const AlwaysStoppedAnimation(0),
+                        builder: (context, glass) {
+                          final p = pages, moving = p != null && p.hasClients && p.position.haveDimensions;
+                          final at = moving ? p.page!.clamp(0, tabs.length - 1).toDouble() : index.toDouble();
+                          // Between two tabs it stretches, like a drop of water.
+                          final stretch = still ? 0 : .22 * math.sin(math.pi * (at - at.floor()));
+                          return Align(
+                            alignment: Alignment(-1 + at * 2 / (tabs.length - 1), 0),
+                            child: FractionallySizedBox(widthFactor: (1 + stretch) / tabs.length, heightFactor: 1 - stretch * .35, child: glass),
+                          );
+                        },
+                        child: DecoratedBox(
+                          key: const ValueKey('dock glass'),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(30),
+                            border: Border.all(color: const Color(0xCCFFFFFF)),
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [Color(0xB3FFFFFF), Color(0x4DFFFFFF), Color(0x80FFFFFF)],
+                            ),
                           ),
                         ),
                       ),

@@ -128,8 +128,8 @@ class _ContactsButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: const Color(0xFFDDF4F1),
       borderRadius: BorderRadius.circular(34),
+      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF4FCFB), Color(0xFFC9EDE8), Color(0xFFE6F7F5)]),
       border: Border.all(color: teal, width: 1.5),
       boxShadow: const [BoxShadow(color: Color(0x264B9AA8), blurRadius: 18, offset: Offset(0, 7))],
     ),

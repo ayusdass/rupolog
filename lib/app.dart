@@ -181,13 +181,12 @@ class _ShellState extends State<Shell> {
   var _pages = PageController();
 
   void _go(int tab) {
-    final near = (tab - _tab).abs() == 1;
     if (!_pages.hasClients) {
       // Nothing to swipe yet; start on this page when there is.
       _pages.dispose();
       _pages = PageController(initialPage: tab);
       setState(() => _tab = tab);
-    } else if (near && !MediaQuery.disableAnimationsOf(context)) {
+    } else if (!MediaQuery.disableAnimationsOf(context)) {
       _pages.animateToPage(tab, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic);
     } else {
       _pages.jumpToPage(tab);
@@ -266,7 +265,7 @@ class _ShellState extends State<Shell> {
               left: 16,
               right: 16,
               bottom: 18 + MediaQuery.paddingOf(context).bottom,
-              child: Dock(index: _tab, onTab: _go, onAdd: () => data.loaded ? addEntry(context) : null),
+              child: Dock(index: _tab, pages: _pages, onTab: _go, onAdd: () => data.loaded ? addEntry(context) : null),
             ),
           ],
         ),
