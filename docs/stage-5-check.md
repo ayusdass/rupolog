@@ -31,3 +31,14 @@ The full app test had failed twice at one step. A "Saved" message from the previ
 - Sign-in, restore and account separation with real Google accounts; two phones on one account.
 - Physical phones, older Android versions, TalkBack and iPhone.
 - If Google itself ends a session, the phone's copy is removed at the next start of the app, not at once.
+
+## Version 1.1, after the owner's first test
+
+Built 30 December 2026: Google or own profile picture, swiping between the four pages, wishlist links, shorter words (Gave loan, Paid back, Took loan, Got back, Personal), a contacts button that stands out, a budget slider, a + that asks which way the money goes, small glass effects, and the owner's logo.
+
+![Sign-in page, Google's window and the icon among other apps](stage-5/version-1.1.png)
+
+- 236 unit and screen tests pass, the database rule tests pass, and both full tests pass on the virtual phone.
+- The updated rules are published, identical to `firestore.rules`. A stranger is still refused.
+- Installs over version 1.0. The final file has parts for other processors removed; it was installed and opened, but the full tests ran on the build before that.
+- Not seen yet: a real Google picture, and choosing a phone contact in this version.
