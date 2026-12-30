@@ -9,6 +9,7 @@
 - Download your records as a file for Excel or Google Sheets.
 - The privacy policy and terms can be read before signing in, and say more.
 - The website has a footer with the policy, the terms, contact, and the maker's GitHub and Instagram.
+- The phone app says that there is a website too, in Account.
 - An optional passcode for the website, in Account.
 - The website suggests adding itself to the Home Screen.
 - On a shared computer, closing the page signs you out and leaves no copy.

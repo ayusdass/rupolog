@@ -80,6 +80,7 @@ class AccountScreen extends StatelessWidget {
                 ],
               ),
             ),
+          if (!web) const _WebCard(),
           const SectionTitle('Settings'),
           SolidList(
             children: [
@@ -284,6 +285,49 @@ class AccountScreen extends StatelessWidget {
         toast(context, 'That did not work. Please try again.');
     }
   }
+}
+
+/// Tells people with the phone app that the same records are on the web.
+class _WebCard extends StatelessWidget {
+  const _WebCard();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 16),
+    child: GlassCard(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const SoftCircle(tint: mintTint, size: 46, child: AppIcon('globe', size: 25)),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Rupolog is on the web too', style: type(17, weight: 600)),
+                    const SizedBox(height: 2),
+                    Text('For an iPhone or a computer, with the same records.', style: type(14.5, color: const Color(0xFF2C4053), height: 1.35)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          PillButton(
+            label: 'Open $website',
+            kind: PillKind.plain,
+            onTap: () async {
+              final ok = await Scope.deviceOf(context).openLink('https://$website');
+              if (!ok && context.mounted) toast(context, 'No browser opened. The address is $website.');
+            },
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Whether this phone's changes have reached the account.

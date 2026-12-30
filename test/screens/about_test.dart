@@ -53,6 +53,23 @@ void main() {
     expect(find.text('The app file could not be shared. Please try again.'), findsOneWidget);
   });
 
+  testWidgets('the phone app says that there is a website too, and the website does not', (t) async {
+    await pumpApp(t, device: phone);
+    await t.tapLabel('Account and settings');
+    expect(find.text('Rupolog is on the web too'), findsOneWidget);
+    await t.tapOn('Open rupolog.web.app');
+    expect(phone.links.single, 'https://rupolog.web.app');
+    phone.linkFails = true;
+    await t.tapOn('Open rupolog.web.app');
+    expect(find.text('No browser opened. The address is rupolog.web.app.'), findsOneWidget);
+  });
+
+  testWidgets('the website does not advertise itself', (t) async {
+    await pumpApp(t, device: phone..inBrowser = true);
+    await t.tapLabel('Account and settings');
+    expect(find.text('Rupolog is on the web too'), findsNothing);
+  });
+
   testWidgets('about, privacy and terms can be read', (t) async {
     await open(t, 'About Rupolog');
     expect(find.text('Version $appVersion'), findsOneWidget);
