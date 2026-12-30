@@ -38,7 +38,10 @@ class WishlistScreen extends StatelessWidget {
             children: [
               for (final w in wishes)
                 RowTile(
-                  leading: const AppIcon('heart'),
+                  leading: SoftCircle(
+                    tint: personTint(w.name),
+                    child: AppIcon('love', size: 21, color: personTint(w.name).color),
+                  ),
                   title: w.name,
                   sub: Uri.tryParse(w.link)?.host.replaceFirst(RegExp(r'^www\.'), ''),
                   amount: rupees(w.paise),

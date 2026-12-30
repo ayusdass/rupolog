@@ -143,4 +143,15 @@ void main() {
     expect(t.getRect(find.text('Saved')).overlaps(t.getRect(find.widgetWithText(PillButton, 'Add item'))), isFalse);
     expect(find.text('Add item').hitTestable(), findsOneWidget);
   });
+
+  testWidgets('each item has a filled heart in its own colour', (t) async {
+    await pumpApp(t);
+    await t.tab('Wishlist');
+    final hearts = t.widgetList<SoftCircle>(find.byType(SoftCircle)).toList();
+    expect({for (final h in hearts) h.tint}, hasLength(2));
+    for (final h in hearts) {
+      final icon = h.child as AppIcon;
+      expect((icon.name, icon.color), ('love', h.tint.color));
+    }
+  });
 }

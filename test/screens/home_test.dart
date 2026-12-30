@@ -238,11 +238,14 @@ void main() {
     expect(find.text('Monthly Spending'), findsOneWidget);
     expect(find.text('Dec'), findsOneWidget);
     // By 29 December: 12,450 against 7,920 in November.
-    expect(find.text('↑ 57% vs last month'), findsOneWidget);
+    final amount = t.getRect(find.text('₹12,450')), trend = t.getRect(find.text('↑ 57%'));
+    expect(trend.left, greaterThan(amount.right), reason: 'beside the amount');
+    expect(trend.top, inInclusiveRange(amount.top - 4, amount.bottom));
+    expect(find.text('vs last month'), findsOneWidget);
     await t.tapOn('Dec');
     await t.tapOn('Nov');
     expect(find.text('Nov'), findsOneWidget);
-    expect(find.textContaining('vs last month'), findsNothing, reason: 'there is no October');
+    expect(find.textContaining('%'), findsNothing, reason: 'there is no October');
   });
 
   testWidgets('each kind of transaction has its own icon, colour and sign', (t) async {

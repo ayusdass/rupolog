@@ -681,10 +681,49 @@ class RowTile extends StatelessWidget {
   }
 }
 
+/// Soft backgrounds and the ink that reads well on each.
+typedef Tint = ({Color color, Color back});
+const Tint mintTint = (color: Color(0xFF005F57), back: Color(0xFFC9EFE8));
+const personTints = <Tint>[
+  (color: Color(0xFF1F5F9E), back: Color(0xFFDDEBFA)),
+  (color: Color(0xFF8A4900), back: Color(0xFFFFE8C9)),
+  (color: Color(0xFF9E3A26), back: Color(0xFFFDE0DA)),
+  mintTint,
+  (color: Color(0xFF32682A), back: Color(0xFFDFF1D3)),
+  (color: Color(0xFF5B3F9E), back: Color(0xFFE8E1FA)),
+  (color: Color(0xFF943166), back: Color(0xFFFADFEC)),
+];
+
+/// Goes by the name, so a person or a wish has the same colour everywhere.
+Tint personTint(String name) => personTints[name.trim().toLowerCase().codeUnits.fold(0, (h, c) => (h * 17 + c) % 1000003) % personTints.length];
+
+/// A soft circle with a little light through it.
+class SoftCircle extends StatelessWidget {
+  const SoftCircle({super.key, required this.tint, required this.child, this.size = 42});
+  final Tint tint;
+  final double size;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(color: Colors.white),
+      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(tint.back, Colors.white, .45)!, tint.back]),
+      boxShadow: [BoxShadow(color: tint.color.withValues(alpha: .1), blurRadius: 6, offset: const Offset(0, 2))],
+    ),
+    child: child,
+  );
+}
+
 class Avatar extends StatelessWidget {
-  const Avatar(this.name, {super.key, this.size = 42, this.picture});
+  Avatar(this.name, {super.key, this.size = 42, this.picture, Tint? tint}) : tint = tint ?? personTint(name);
   final String name;
   final double size;
+  final Tint tint;
 
   /// Shown instead of the first letter, once it has loaded.
   final ImageProvider? picture;
@@ -708,15 +747,13 @@ class Avatar extends StatelessWidget {
     );
   }
 
-  Widget _letter() => Container(
-    width: size,
-    height: size,
-    alignment: Alignment.center,
-    decoration: const BoxDecoration(color: Color(0xFFBFE9E4), shape: BoxShape.circle),
+  Widget _letter() => SoftCircle(
+    tint: tint,
+    size: size,
     child: Text(
       name.isEmpty ? '?' : name.characters.first.toUpperCase(),
       textScaler: TextScaler.noScaling,
-      style: type(size * .45, weight: 600, color: const Color(0xFF005F57)),
+      style: type(size * .45, weight: 600, color: tint.color),
     ),
   );
 }

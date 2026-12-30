@@ -54,6 +54,7 @@ class MyAvatar extends StatelessWidget {
       ),
       child: Avatar(
         account.label,
+        tint: mintTint,
         size: size - 7,
         picture: own != null
             ? MemoryImage(own)
@@ -136,16 +137,9 @@ class TxIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = txLook(type);
-    return Container(
-      width: 42,
-      height: 42,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white),
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(look.back, Colors.white, .45)!, look.back]),
-        boxShadow: [BoxShadow(color: look.color.withValues(alpha: .1), blurRadius: 6, offset: const Offset(0, 2))],
-      ),
-      child: Center(child: AppIcon(look.icon, size: 22, color: look.color, stroke: 2)),
+    return SoftCircle(
+      tint: (color: look.color, back: look.back),
+      child: AppIcon(look.icon, size: 22, color: look.color, stroke: 2),
     );
   }
 }
@@ -343,12 +337,13 @@ class SpendingCard extends StatelessWidget {
                   ],
                 ),
               ),
-              CountingAmount(spentIn(txs, month), size: size),
               if (spendingTrend(txs, month, today: today) case final change?)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6, bottom: 4),
-                  child: _Trend(change, than: today.startsWith(month) ? 'last month' : 'the month before'),
-                ),
+                _Beside(
+                  CountingAmount(spentIn(txs, month), size: size),
+                  _Trend(change, than: today.startsWith(month) ? 'last month' : monthLabel(monthBefore(month), today: today)),
+                )
+              else
+                CountingAmount(spentIn(txs, month), size: size),
               if (budget > 0 && today.startsWith(month)) BudgetLine(spent: spentIn(txs, month), budget: budget),
               ?extra,
             ],
@@ -424,15 +419,45 @@ class _Trend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final by = change.abs() > 999 ? 'over 999%' : '${change.abs()}%';
-    return _GlassPill(
-      child: Text(
-        change == 0 ? 'Same as $than' : '${change < 0 ? '↓' : '↑'} $by vs $than',
-        semanticsLabel: change == 0 ? null : '$by ${change < 0 ? 'less' : 'more'} than $than',
-        style: type(13.5, weight: 600, color: change < 0 ? teal : const Color(0xFF2C4053)),
+    final by = change.abs() > 999 ? '999%+' : '${change.abs()}%';
+    return Semantics(
+      label: change == 0 ? 'Same as $than' : '$by ${change < 0 ? 'less' : 'more'} than $than',
+      excludeSemantics: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          _GlassPill(
+            child: Text(
+              change == 0 ? 'Same' : '${change < 0 ? '↓' : '↑'} $by',
+              style: type(14.5, weight: 600, color: change < 0 ? teal : const Color(0xFF2C4053)),
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text('${change == 0 ? 'as' : 'vs'} $than', style: type(12.5, color: const Color(0xFF2C4053))),
+        ],
       ),
     );
   }
+}
+
+/// The amount with [end] at its right, or below it when the text is very large.
+class _Beside extends StatelessWidget {
+  const _Beside(this.amount, this.end);
+  final Widget amount, end;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.textScalerOf(context).scale(1) > 1.3
+      ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [amount, const SizedBox(height: 4), end])
+      : Row(
+          children: [
+            Expanded(
+              child: Align(alignment: Alignment.centerLeft, child: amount),
+            ),
+            const SizedBox(width: 10),
+            end,
+          ],
+        );
 }
 
 /// A thin bar and what is left of the month's budget.
@@ -442,13 +467,7 @@ class BudgetLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final level = budgetLevel(spent, budget), over = level == BudgetLevel.over;
-    final left = '${rupees(budget - spent)} left of ${rupees(budget)}';
-    final color = over
-        ? red
-        : level == BudgetLevel.close
-        ? navy
-        : const Color(0xFF2C4053);
+    final over = budgetLevel(spent, budget) == BudgetLevel.over, color = over ? red : const Color(0xFF2C4053);
     return Padding(
       padding: const EdgeInsets.only(top: 8, right: 4),
       child: Column(
@@ -469,15 +488,11 @@ class BudgetLine extends StatelessWidget {
           const SizedBox(height: 6),
           Row(
             children: [
-              if (level != BudgetLevel.fine) ...[AppIcon('warn', size: 18, color: color, stroke: 2), const SizedBox(width: 6)],
+              if (over) ...[AppIcon('warn', size: 18, color: color, stroke: 2), const SizedBox(width: 6)],
               Expanded(
                 child: Text(
-                  shown(context, switch (level) {
-                    BudgetLevel.over => 'Over your ${rupees(budget)} budget by ${rupees(spent - budget)}',
-                    BudgetLevel.close => 'Close to budget: $left',
-                    BudgetLevel.fine => left,
-                  }),
-                  style: type(14.5, weight: level == BudgetLevel.fine ? 400 : 600, color: color, height: 1.35),
+                  shown(context, over ? 'Over your ${rupees(budget)} budget by ${rupees(spent - budget)}' : '${rupees(budget - spent)} remaining'),
+                  style: type(14.5, weight: over ? 600 : 400, color: color, height: 1.35),
                 ),
               ),
             ],

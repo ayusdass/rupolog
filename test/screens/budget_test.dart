@@ -53,9 +53,10 @@ void main() {
     expect(newestFirst(d.txs).first.category, 'Shopping');
   });
 
-  testWidgets('the budget warns when close, and in red when over', (t) async {
+  testWidgets('the budget says what remains, and warns in red when over', (t) async {
     await pumpApp(t, budget: 1500000);
-    expect(find.text('Close to budget: ₹2,550 left of ₹15,000'), findsOneWidget);
+    final left = t.widget<Text>(find.text('₹2,550 remaining'));
+    expect(left.style!.fontWeight, FontWeight.w400, reason: 'small and quiet');
     await t.add();
     await t.fill(amount, '2600');
     await t.tapOn('Save expense');
@@ -70,7 +71,7 @@ void main() {
 
   testWidgets('a budget can be set, changed and removed', (t) async {
     final d = await pumpApp(t);
-    expect(find.textContaining('left of'), findsNothing);
+    expect(find.textContaining('remaining'), findsNothing);
     await t.tapOn('Personal');
     await t.tapOn('Monthly budget');
     await t.tapOn('Save budget');
@@ -78,11 +79,11 @@ void main() {
     await t.fill('Most you want to spend in a month', '20000');
     await t.tapOn('Save budget');
     expect(d.budget, 2000000);
-    expect(find.text('₹7,550 left of ₹20,000'), findsOneWidget);
+    expect(find.text('₹7,550 remaining'), findsOneWidget);
     await t.tapOn('Monthly budget');
     await t.tapOn('Remove budget');
     expect(d.budget, 0);
-    expect(find.textContaining('left of'), findsNothing);
+    expect(find.textContaining('remaining'), findsNothing);
   });
 
   testWidgets('the slider sets the budget in steps of 500, and follows what is typed', (t) async {

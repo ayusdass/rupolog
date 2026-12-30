@@ -138,7 +138,7 @@ void main() {
 
     // Stage 2: a budget, a bill split with Kabir, and a subscription that is overdue.
     data.saveBudget(100000);
-    await shows('₹754.50 left of ₹1,000');
+    await shows('₹754.50 remaining');
     await tapOn(label('Add transaction'));
     await tapOn(find.text('Expense'));
     await fill('Amount in rupees', '1000.01');
@@ -148,7 +148,7 @@ void main() {
     await tapOn(find.text('Save expense'));
     await until(() => data.txs.length == 8, 'both halves of the split');
     expect(balanceOf(data.txs, 'kabir'), 140000);
-    await shows('₹254.49 left of ₹1,000');
+    await shows('₹254.49 remaining');
     data.saveSubscription(const Subscription(id: 'rent', name: 'Rent', paise: 50000, next: '2026-11-29', day: 29, category: 'Bills'));
     await until(() => data.txs.length == 10, 'two overdue payments');
     expect(data.subscriptions.single.next, '2027-01-29');

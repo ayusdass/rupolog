@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:expensetracker/ledger.dart';
 import 'package:expensetracker/look.dart';
+import 'package:expensetracker/screens/common.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../harness.dart';
@@ -160,5 +161,26 @@ void main() {
     device.picking!.complete();
     await t.pumpAndSettle();
     expect(find.text('+44 20 7946 0958'), findsOneWidget);
+  });
+
+  test('each person has a readable colour that stays the same', () {
+    final used = {
+      for (final n in ['Rahul', 'Priya', 'Kabir', 'Neha']) personTint(n),
+    };
+    expect(used, hasLength(4));
+    expect(personTint(' rahul'), personTint('Rahul'));
+    expect(() => personTint(''), returnsNormally);
+    for (final (:color, :back) in personTints) {
+      final a = back.computeLuminance(), b = color.computeLuminance();
+      expect((a + .05) / (b + .05), greaterThan(4.5), reason: '$color on $back');
+    }
+  });
+
+  testWidgets('People shows those colours, and the own picture stays mint', (t) async {
+    await pumpApp(t);
+    expect(t.widget<Avatar>(find.byType(Avatar)).tint, mintTint);
+    await t.tab('People');
+    final shown = {for (final a in t.widgetList<Avatar>(find.descendant(of: find.byType(PersonRow), matching: find.byType(Avatar)))) a.tint};
+    expect(shown.length, greaterThan(1));
   });
 }

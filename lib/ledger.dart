@@ -86,10 +86,12 @@ int balanceOf(Iterable<Tx> txs, String personId, {String? exceptId}) =>
 
 int spentIn(Iterable<Tx> txs, String month) => txs.fold(0, (sum, t) => t.type == TxType.personal && t.date.startsWith(month) ? sum + t.paise : sum);
 
+String monthBefore(String month) => DateTime(int.parse(month.substring(0, 4)), int.parse(month.substring(5, 7)) - 1).toIso8601String().substring(0, 7);
+
 /// The month's spending against the month before, in percent. A month still
 /// running is compared with the same days. Null with nothing to compare.
 int? spendingTrend(Iterable<Tx> txs, String month, {required String today}) {
-  final before = DateTime(int.parse(month.substring(0, 4)), int.parse(month.substring(5, 7)) - 1).toIso8601String().substring(0, 7);
+  final before = monthBefore(month);
   final lastDay = today.startsWith(month) ? today.substring(8) : '31';
   final soFar = txs.where((t) => t.date.substring(8).compareTo(lastDay) <= 0);
   final then = spentIn(soFar, before), now = spentIn(soFar, month);
