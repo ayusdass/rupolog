@@ -5,6 +5,7 @@
 - Rupolog opens straight into the app. You can look around without an account.
 - It asks you to sign in with Google when you save something. What you typed stays there, and is saved once you are signed in.
 - You can also sign in from Account, or from Home if you already have records.
+- The sign-in button carries Google's logo.
 
 Installs over 1.4.0. Coming from 1.3 or older, see the note under 1.4.0.
 
