@@ -71,7 +71,7 @@ class HomeScreen extends StatelessWidget {
                 constraints: const BoxConstraints(minHeight: 48),
                 alignment: Alignment.center,
                 padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Text('See all', style: type(16, weight: 600, color: teal)),
+                child: Text('See all', style: type(16, weight: 600, color: tealInk)),
               ),
             ),
     );

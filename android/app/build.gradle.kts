@@ -4,6 +4,9 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// The permanent key stays outside the project. See docs/set-up-firebase.md.
+val keyFolder = File(System.getProperty("user.home"), "Rupolog-signing-key")
+
 android {
     namespace = "com.ayus.rupolog"
     compileSdk = flutter.compileSdkVersion
@@ -33,11 +36,22 @@ android {
         jniLibs.useLegacyPackaging = true
     }
 
+    signingConfigs {
+        if (File(keyFolder, "rupolog.p12").exists()) {
+            create("permanent") {
+                storeFile = File(keyFolder, "rupolog.p12")
+                storePassword = File(keyFolder, "password.txt").readText().trim()
+                keyAlias = "rupolog"
+                keyPassword = storePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without the permanent key, as in someone else's copy, the test key
+            // is used. Such a build cannot update the real app.
+            signingConfig = signingConfigs.findByName("permanent") ?: signingConfigs.getByName("debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

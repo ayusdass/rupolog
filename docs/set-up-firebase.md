@@ -39,3 +39,9 @@ You do these steps yourself, signed in to your own Google account. It takes abou
 **Then Claude** puts the settings in the app, and asks you before adding the privacy rules to the project.
 
 Whoever owns this project can technically see the records of everyone who uses the app. The sign-in screen says so.
+
+## The permanent signing key
+
+Made on 30 December 2026. It is in the folder `Rupolog-signing-key` in the owner's home folder, not in this project. The finished app is signed with it from version 1.4.0, and both its fingerprints are in the Firebase project. Without it nobody can update the app, so the owner keeps a copy somewhere else.
+
+Versions up to 1.3 were signed with a test key. They must be removed before 1.4 can be installed; the records come back after signing in.
