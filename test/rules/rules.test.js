@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { after, before, beforeEach, test } from 'node:test';
+import { after, before, test } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { collection, doc, getDoc, getDocs, setDoc, deleteDoc } from 'firebase/firestore';
 
@@ -9,13 +9,7 @@ before(async () => {
   env = await initializeTestEnvironment({ projectId: 'demo-expense', firestore: { rules: readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8') } });
 });
 after(() => env.cleanup());
-beforeEach(() =>
-  env.withSecurityRulesDisabled(async (c) => {
-    for (const who of ['a', 'b']) await setDoc(doc(c.firestore(), `allowed/${who}@example.com`), {});
-  }),
-);
-const mail = (uid) => ({ email: `${uid}@example.com`, email_verified: true });
-const as = (uid, token = uid && mail(uid)) => (uid ? env.authenticatedContext(uid, token) : env.unauthenticatedContext()).firestore();
+const as = (uid) => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore();
 const tx = (db, uid = 'A', id = 't1') => doc(db, `users/${uid}/transactions/${id}`);
 
 test('the owner can write, read and delete', async () => {
@@ -34,16 +28,13 @@ test('nobody signed out gets in', async () => {
   await assertFails(getDoc(tx(as(null))));
   await assertFails(setDoc(tx(as(null)), good));
 });
-test('only people on the list get in, and the list is closed', async () => {
-  for (const token of [mail('stranger'), { email: 'a@example.com', email_verified: false }, {}]) {
-    await assertFails(getDocs(collection(as('S', token), 'users/S/transactions')));
-    await assertFails(setDoc(tx(as('S', token), 'S'), good));
-  }
-  // The list has small letters; Google may give the address as it was typed.
-  await assertSucceeds(setDoc(tx(as('S', { email: 'A@Example.com', email_verified: true }), 'S'), good));
-  await assertFails(getDoc(doc(as('A'), 'allowed/a@example.com')));
-  await assertFails(setDoc(doc(as('A'), 'allowed/friend@example.com'), {}));
-  await assertFails(deleteDoc(doc(as('A'), 'allowed/b@example.com')));
+test('anyone signed in can keep records of their own, and see nobody else’s', async () => {
+  await assertSucceeds(setDoc(tx(as('newcomer'), 'newcomer'), good));
+  await assertSucceeds(getDocs(collection(as('newcomer'), 'users/newcomer/transactions')));
+  await assertFails(getDocs(collection(as('newcomer'), 'users/A/transactions')));
+  await assertFails(setDoc(tx(as('newcomer')), good));
+  await assertFails(getDocs(collection(as('newcomer'), 'users')));
+  await assertFails(getDoc(doc(as('newcomer'), 'allowed/a@example.com')));
 });
 test('bad amounts and types are refused', async () => {
   for (const bad of [{ paise: -5 }, { paise: 0 }, { paise: 10.5 }, { paise: '100' }, { type: 'gift' }, { date: '5 Dec' }, { type: 'lent', personId: null }]) {

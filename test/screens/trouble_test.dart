@@ -1,4 +1,3 @@
-import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'package:expensetracker/app.dart';
 import 'package:expensetracker/device.dart';
 import 'package:expensetracker/ledger.dart';
@@ -43,19 +42,6 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Overview'), findsOneWidget);
     expect(find.text('Cafe'), findsOneWidget);
-  });
-
-  testWidgets('someone not on the list is told so, and can use another account', (t) async {
-    final data = _Refused(FakeFirebaseFirestore(), 'A');
-    addTearDown(data.dispose);
-    await t.pumpWidget(
-      ExpenseApp(session: testSession, data: data, today: () => '2026-12-29', device: FakeDevice(), lock: AppLock(FakeDevice(), const LockSetting())),
-    );
-    await t.pumpAndSettle();
-    expect(find.textContaining('aarav@example.com is not on the list'), findsOneWidget);
-    expect(find.text('Try again'), findsOneWidget);
-    await t.tapOn('Account');
-    expect(find.text('Sign out'), findsOneWidget);
   });
 
   testWidgets('trouble later shows on every screen and hiding it reconnects', (t) async {
@@ -149,12 +135,4 @@ void main() {
     await t.tapOn('Account');
     expect(find.text('Sign out'), findsOneWidget);
   });
-}
-
-class _Refused extends AppData {
-  _Refused(super.db, super.uid);
-  @override
-  bool get loaded => false;
-  @override
-  Object? get error => FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied');
 }

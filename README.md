@@ -18,7 +18,7 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 1. Start the test database and sign-in service, and leave them running. Records are lost when they stop.
 
 ```bash
-PATH="$JAVA_HOME/bin:$PATH" firebase emulators:start --only auth,firestore --project demo-expense --import test/emulator
+PATH="$JAVA_HOME/bin:$PATH" firebase emulators:start --only auth,firestore --project demo-expense
 ```
 
 2. Start a virtual phone from Android Studio, then:
@@ -44,7 +44,7 @@ flutter build web --no-web-resources-cdn --dart-define=TEST_DATABASE=true
 ```
 
 ```bash
-firebase emulators:start --only auth,firestore,hosting --project demo-expense --import test/emulator
+firebase emulators:start --only auth,firestore,hosting --project demo-expense
 ```
 
 It is online at https://rupolog-eb04e.web.app since 30 December 2026, on the free plan. Ask the owner before publishing again. To publish, sign in with `firebase login`, build without the test database, and deploy:
@@ -61,7 +61,7 @@ The `ios` folder is not used.
 
 ## Who may use it
 
-Only people on the guest list, on the web and on Android. In the Firebase console, open Firestore Database, then the `allowed` collection, and add a document named with the friend's Google address in small letters. The field in it is only a note. Removing the document shuts them out but keeps their records.
+Anyone with a Google account, on the web and on Android, as the owner chose on 30 December 2026. Each person sees only their own records. The free plan's daily limits are shared by everyone.
 
 ## Tests
 
