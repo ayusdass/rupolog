@@ -343,4 +343,12 @@ void main() {
     await t.tapOn('Save');
     expect(t.balance(d, 'rahul'), 50000);
   });
+
+  testWidgets('the + choices fit a small screen with very large text', (t) async {
+    await pumpApp(t, size: const Size(320, 640), textScale: 2);
+    await t.tapLabel('Add transaction');
+    expect(t.takeException(), isNull);
+    await t.tapOn('Money received');
+    expect(find.text('Add money received'), findsOneWidget);
+  });
 }

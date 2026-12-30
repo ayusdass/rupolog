@@ -201,6 +201,96 @@ class GlassCard extends StatelessWidget {
   );
 }
 
+/// The light through a piece of tinted glass.
+const glassTint = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF7FDFC), Color(0xFFCDEFEA), Color(0xFFE9F8F6)]);
+
+/// A large choice, for when there are only two or three.
+class GlassTile extends StatelessWidget {
+  const GlassTile({super.key, required this.icon, required this.label, required this.sub, required this.onTap});
+  final String icon, label, sub;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: glassTint,
+      borderRadius: BorderRadius.circular(26),
+      border: Border.all(color: _white, width: 2),
+      boxShadow: const [BoxShadow(color: Color(0x333F9AA5), blurRadius: 18, offset: Offset(0, 8))],
+    ),
+    child: Pressable(
+      onTap: onTap,
+      radius: 26,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 20, 12, 18),
+        child: Column(
+          children: [
+            Container(
+              width: 58,
+              height: 58,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(color: teal, shape: BoxShape.circle),
+              child: AppIcon(icon, size: 29, color: Colors.white, stroke: 2),
+            ),
+            const SizedBox(height: 12),
+            Text(label, textAlign: TextAlign.center, style: type(17.5, weight: 700)),
+            const SizedBox(height: 2),
+            Text(
+              sub,
+              textAlign: TextAlign.center,
+              style: type(14, color: muted, height: 1.3),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// A drop of clear glass as the slider's knob.
+class GlassKnob extends SliderComponentShape {
+  const GlassKnob();
+  static const _size = Size(34, 28);
+
+  @override
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) => _size;
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required Animation<double> activationAnimation,
+    required Animation<double> enableAnimation,
+    required bool isDiscrete,
+    required TextPainter labelPainter,
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required TextDirection textDirection,
+    required double value,
+    required double textScaleFactor,
+    required Size sizeWithOverflow,
+  }) {
+    // It swells a little while held.
+    final box = Rect.fromCenter(center: center, width: _size.width + 6 * activationAnimation.value, height: _size.height + 3 * activationAnimation.value);
+    final drop = RRect.fromRectAndRadius(box, const Radius.circular(18));
+    context.canvas
+      ..drawRRect(
+        drop.shift(const Offset(0, 3)),
+        Paint()
+          ..color = const Color(0x5900766C)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+      )
+      ..drawRRect(drop, Paint()..shader = glassTint.createShader(box))
+      ..drawRRect(
+        drop.deflate(1),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = teal,
+      );
+  }
+}
+
 /// A shadow only outside the card, so the glass itself stays clear.
 class _GlassShadow extends CustomPainter {
   const _GlassShadow();

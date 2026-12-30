@@ -133,7 +133,7 @@ Future<void> _editBudget(BuildContext context) {
       ),
       const SizedBox(height: 8),
       SliderTheme(
-        data: SliderThemeData(trackHeight: 8, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 14), tickMarkShape: SliderTickMarkShape.noTickMark),
+        data: SliderThemeData(trackHeight: 8, thumbShape: const GlassKnob(), tickMarkShape: SliderTickMarkShape.noTickMark),
         child: Slider(
           max: most,
           divisions: most ~/ step,

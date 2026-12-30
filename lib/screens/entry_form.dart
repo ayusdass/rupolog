@@ -19,20 +19,26 @@ Future<bool?> openEntry(BuildContext context, {Tx? existing, TxType? type, Strin
 /// Asks which way the money went, then opens the form. The switch in the
 /// form's title is easy to miss.
 Future<void> addEntry(BuildContext context, {String? personId}) async {
-  RowTile row(BuildContext context, String title, String sub, String icon, bool incoming) => RowTile(
-    leading: AppIcon(icon),
-    title: title,
-    sub: sub,
-    end: const AppIcon('right', size: 20, color: navy, stroke: 2),
-    onTap: () => Navigator.pop(context, incoming),
-  );
   final incoming = await showSheet<bool>(
     context,
     title: 'What are you adding?',
     children: (context, _) => [
-      row(context, 'Expense', 'Money going out', 'up', false),
-      row(context, 'Money received', 'Money coming in', 'down', true),
-      const SizedBox(height: 10),
+      const SizedBox(height: 14),
+      IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: GlassTile(icon: 'up', label: 'Expense', sub: 'Money going out', onTap: () => Navigator.pop(context, false)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: GlassTile(icon: 'down', label: 'Money received', sub: 'Money coming in', onTap: () => Navigator.pop(context, true)),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
       PillButton(label: 'Cancel', kind: PillKind.plain, onTap: () => Navigator.pop(context)),
     ],
   );
