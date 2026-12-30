@@ -58,6 +58,7 @@ void main() {
   testWidgets('signs in and shows that account’s records', (t) async {
     await start(t);
     expect(find.text('Rupolog'), findsOneWidget);
+    expect(find.image(const AssetImage('assets/logo.png')), findsOneWidget);
     expect(find.textContaining('could technically see'), findsOneWidget);
     expect(opened, isEmpty, reason: 'nothing is loaded before signing in');
     await t.tapOn(button);

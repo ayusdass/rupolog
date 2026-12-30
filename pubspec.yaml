@@ -1,7 +1,7 @@
 name: expensetracker
 description: "Personal expense and lending tracker."
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ^3.14.0
@@ -35,6 +35,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/fonts/OFL.txt
+    - assets/logo.png
   fonts:
     - family: Inter
       fonts:

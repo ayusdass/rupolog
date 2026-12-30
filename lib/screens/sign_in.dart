@@ -46,6 +46,20 @@ class _SignInScreenState extends State<SignInScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Center(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(color: Colors.white, width: 2),
+                      boxShadow: const [BoxShadow(color: Color(0x403F9AA5), blurRadius: 24, offset: Offset(0, 10))],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(26),
+                      child: Image.asset('assets/logo.png', width: 104, height: 104, excludeFromSemantics: true),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
                 Semantics(
                   header: true,
                   child: Text('Rupolog', textAlign: TextAlign.center, style: type(34, weight: 700, tight: -.03)),
