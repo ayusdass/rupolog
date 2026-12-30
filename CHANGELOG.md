@@ -1,0 +1,34 @@
+# Versions
+
+## 1.4.0, 30 December 2026
+
+The first permanent version.
+
+- Signed with Rupolog's own key, so later versions install straight over it.
+- A web version for iPhone and computers at https://rupolog.web.app, with a side bar and two columns on wide screens.
+- Open to anyone with a Google account. Each person sees only their own records.
+- The selected tab and "See all" are easier to read.
+- Fixed: a card changing size could fail on phones with animations turned off.
+
+**From an earlier version:** open Account and check that it says "Everything is saved to your account". Then remove the old app, install this one and sign in. This is needed only once.
+
+## 1.3.0, 30 December 2026
+
+- A new look: softer glass, thinner waves, a coloured icon for each kind of transaction, a colour for each person, and + or − on every amount.
+- Spending compared with the same days of last month, and an eye that hides every amount.
+- Swipe a transaction to the right to edit it.
+- App Lock asks by itself when the app opens, and a screenshot no longer hides the screen.
+
+## 1.2.0, 30 December 2026
+
+- Help, contact, privacy policy, terms, sharing the app file, and deleting the account.
+- The bottom bar can be swiped.
+
+## 1.1.0, 30 December 2026
+
+- Google profile picture or one of your own, links for wishlist items, a budget slider, shorter words and the new logo.
+
+## 1.0.0, 30 December 2026
+
+- Google sign-in, and records that come back on a new phone.
+- Before that, in stages: spending and loans, categories, budget, bill splitting, subscriptions, search, reminders, App Lock and reading receipts.
