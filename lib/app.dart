@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'package:material_ui/material_ui.dart';
 
+import 'about.dart';
 import 'device.dart';
 import 'lock.dart';
 import 'look.dart';
@@ -227,7 +229,8 @@ class _ShellState extends State<Shell> {
 
   @override
   Widget build(BuildContext context) {
-    final data = Scope.of(context), wide = isWide(context);
+    final data = Scope.of(context), wide = isWide(context), error = data.error;
+    final refused = error is FirebaseException && error.code == 'permission-denied';
     void add() => data.loaded ? addEntry(context) : null;
     return PopScope(
       canPop: _tab == 0,
@@ -256,7 +259,12 @@ class _ShellState extends State<Shell> {
                                     mainAxisSize: MainAxisSize.min,
                                     crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
-                                      const FieldWarning('Your records could not be loaded.'),
+                                      FieldWarning(
+                                        refused
+                                            ? '${Scope.sessionOf(context).account.email} is not on the list of people who can use Rupolog. '
+                                                  'Ask $contactEmail to add you, or sign in with another account.'
+                                            : 'Your records could not be loaded.',
+                                      ),
                                       const SizedBox(height: 16),
                                       PillButton(label: 'Try again', onTap: data.retry),
                                       const SizedBox(height: 10),

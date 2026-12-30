@@ -27,8 +27,13 @@ const _real = FirebaseOptions(
   projectId: 'rupolog-eb04e',
 );
 
-/// Filled in once the web app is added to the real project.
-const FirebaseOptions? _realWeb = null;
+const _realWeb = FirebaseOptions(
+  apiKey: 'AIzaSyAtRXy85oIjadioETAA6TtyUUjVUuIQYAU',
+  appId: '1:1059637096853:web:8cac3f925e90c83aaf069c',
+  messagingSenderId: '1059637096853',
+  projectId: 'rupolog-eb04e',
+  authDomain: 'rupolog-eb04e.firebaseapp.com',
+);
 const _webClientId = '1059637096853-7k2jebkrer8fiviobkp3sf803i8kqim2.apps.googleusercontent.com';
 
 /// Development builds use the local emulators and made-up accounts.
@@ -55,7 +60,7 @@ Future<Accounts> connect() async {
       options: testDatabase
           ? _demo
           : kIsWeb
-          ? _realWeb!
+          ? _realWeb
           : _real,
     );
     // A phone keeps a copy anyway. In a browser it makes opening quick and saves

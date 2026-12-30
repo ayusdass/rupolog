@@ -18,7 +18,7 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 1. Start the test database and sign-in service, and leave them running. Records are lost when they stop.
 
 ```bash
-PATH="$JAVA_HOME/bin:$PATH" firebase emulators:start --only auth,firestore --project demo-expense
+PATH="$JAVA_HOME/bin:$PATH" firebase emulators:start --only auth,firestore --project demo-expense --import test/emulator
 ```
 
 2. Start a virtual phone from Android Studio, then:
@@ -44,7 +44,7 @@ flutter build web --no-web-resources-cdn --dart-define=TEST_DATABASE=true
 ```
 
 ```bash
-firebase emulators:start --only auth,firestore,hosting --project demo-expense
+firebase emulators:start --only auth,firestore,hosting --project demo-expense --import test/emulator
 ```
 
 It is not online. That needs the web app's settings in `lib/main.dart` (`_realWeb`) and the owner's OK. The `ios` folder is not used.

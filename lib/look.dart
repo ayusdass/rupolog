@@ -13,7 +13,7 @@ const red = Color(0xFFB3261E); // warnings and errors only
 const cardRadius = 22.0;
 
 /// From this window width the tabs are at the side, as on a computer.
-const wideFrom = 900.0;
+const wideFrom = 700.0;
 bool isWide(BuildContext context) => MediaQuery.sizeOf(context).width >= wideFrom;
 
 /// The space beside a page's contents, which stay a readable width.

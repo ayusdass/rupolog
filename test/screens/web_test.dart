@@ -71,7 +71,12 @@ void main() {
   testWidgets('a window can be made narrow and wide again without losing the page', (t) async {
     await pumpApp(t, device: browser, size: desktop);
     await t.tapOn(find.descendant(of: find.byType(SideBar), matching: find.text('People')));
-    for (final (size, dock) in [(const Size(393, 852), findsOneWidget), (const Size(1000, 700), findsNothing), (desktop, findsNothing)]) {
+    for (final (size, dock) in [
+      (const Size(393, 852), findsOneWidget),
+      (const Size(791, 805), findsNothing),
+      (const Size(844, 390), findsNothing),
+      (desktop, findsNothing),
+    ]) {
       t.view.physicalSize = size;
       await t.pumpAndSettle();
       expect(find.byType(Dock), dock, reason: '$size');
