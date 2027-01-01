@@ -282,6 +282,12 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     final data = Scope.of(context), wide = isWide(context), device = Scope.deviceOf(context);
     void add() => data.loaded ? addEntry(context) : null;
+    // The pages are taken away while records load, as after the first sign-in.
+    // They come back on the tab that the dock shows.
+    if (!_pages.hasClients && _pages.initialPage != _tab) {
+      _pages.dispose();
+      _pages = PageController(initialPage: _tab);
+    }
     return PopScope(
       canPop: _tab == 0,
       onPopInvokedWithResult: (left, _) {
