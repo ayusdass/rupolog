@@ -81,7 +81,6 @@ class AccountScreen extends StatelessWidget {
                 ],
               ),
             ),
-          if (!web) const _WebCard(),
           const SectionTitle('Settings'),
           SolidList(
             children: [
@@ -137,6 +136,7 @@ class AccountScreen extends StatelessWidget {
               ],
             ),
           ],
+          if (!web) const _WebCard(),
           const SectionTitle('Help and support'),
           SolidList(
             children: [

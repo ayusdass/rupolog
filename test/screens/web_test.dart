@@ -36,6 +36,15 @@ void main() {
     expect(find.text('Name'), findsOneWidget);
   });
 
+  testWidgets('the phone app mentions the website below Privacy, above Help', (t) async {
+    await pumpApp(t);
+    await t.tapLabel('Account and settings');
+    final at = [
+      for (final s in ['Privacy', 'Rupolog is on the web too', 'Help and support']) t.getTopLeft(find.text(s)).dy,
+    ];
+    expect(at, [...at]..sort());
+  });
+
   test('every phone-only question exists', () {
     expect(phoneOnly.difference({for (final q in faqs) q.title}), isEmpty);
   });
