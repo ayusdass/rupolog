@@ -1,10 +1,12 @@
 # Versions
 
-## Next, not released yet
+## 1.8.0, 1 January 2027
 
 - Hold the Android app icon to add an expense, money received or money you lent.
 - A monthly report, as a PDF or a spreadsheet, on the Personal page.
 - Reminders before a subscription renews, as a notification on an Android phone. Choose 1, 3 or 7 days before, and a time.
+
+Installs over 1.4.0 and newer. Coming from 1.3 or older, see the note under 1.4.0.
 
 ## 1.7.0, 1 January 2027
 
