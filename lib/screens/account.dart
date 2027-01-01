@@ -119,6 +119,14 @@ class AccountScreen extends StatelessWidget {
                     on: lock.setting.on,
                     onTap: () => _change(context, LockSetting(on: !lock.setting.on)),
                   ),
+                if (lock.setting.on && !web)
+                  SwitchRow(
+                    icon: 'eye',
+                    label: 'Show amounts on widgets',
+                    sub: 'On the Home Screen, without unlocking',
+                    on: lock.setting.widgets,
+                    onTap: () => _change(context, LockSetting(on: true, minutes: lock.setting.minutes, widgets: !lock.setting.widgets)),
+                  ),
                 if (lock.setting.on)
                   RowTile(
                     leading: const AppIcon('hist'),
@@ -211,7 +219,7 @@ class AccountScreen extends StatelessWidget {
   }
 
   static Future<void> _pickDelay(BuildContext context) async {
-    final now = Scope.lockOf(context).setting.minutes;
+    final old = Scope.lockOf(context).setting, now = old.minutes;
     final minutes = await showSheet<int>(
       context,
       title: 'Lock again',
@@ -221,7 +229,7 @@ class AccountScreen extends StatelessWidget {
       ],
     );
     if (minutes == null || minutes == now || !context.mounted) return;
-    await (Scope.deviceOf(context).inBrowser ? _changeCoded : _change)(context, LockSetting(on: true, minutes: minutes));
+    await (Scope.deviceOf(context).inBrowser ? _changeCoded : _change)(context, LockSetting(on: true, minutes: minutes, widgets: old.widgets));
   }
 
   static Future<void> _choosePasscode(BuildContext context) async {
@@ -276,11 +284,18 @@ class AccountScreen extends StatelessWidget {
   }
 
   static Future<void> _change(BuildContext context, LockSetting s) async {
-    final device = Scope.deviceOf(context), result = await Scope.lockOf(context).change(s);
+    final device = Scope.deviceOf(context), lock = Scope.lockOf(context), widgets = lock.setting.widgets, result = await lock.change(s);
     if (!context.mounted) return;
     switch (result) {
       case AuthResult.ok:
-        toast(context, s.on ? 'App Lock is on' : 'App Lock is off');
+        final said = !s.on
+            ? 'App Lock is off'
+            : s.widgets == widgets
+            ? 'App Lock is on'
+            : s.widgets
+            ? 'Widgets show amounts'
+            : 'Widgets hide amounts';
+        toast(context, said);
       case AuthResult.cancelled:
         break;
       case AuthResult.notSetUp:

@@ -245,7 +245,7 @@ class FakeDevice implements Device {
   }
 
   @override
-  Future<bool> hasShared() async => shared.isNotEmpty;
+  Future<bool> hasShared() async => shared.isNotEmpty || asked != null;
   @override
   Future<Shared?> takeShared() async => shared.isEmpty ? null : shared.removeAt(0);
   @override
@@ -303,6 +303,19 @@ class FakeDevice implements Device {
   Future<String?> updateOn(String day) async => putOff == day ? null : newest;
   @override
   Future<void> updateLater(String day) async => putOff = day;
+
+  /// What a Home Screen widget was tapped for, and what the widgets show.
+  String? asked;
+  @override
+  Future<String?> takeAsked() async {
+    final a = asked;
+    asked = null;
+    return a;
+  }
+
+  Map<String, Object>? widgets;
+  @override
+  Future<void> showWidgets(Map<String, Object> facts) async => widgets = facts;
 
   var swipe = true;
   @override

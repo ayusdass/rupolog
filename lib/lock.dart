@@ -85,7 +85,7 @@ class AppLock extends ChangeNotifier {
   }
 
   /// Whether [s] protects at least as much as now.
-  bool stricter(LockSetting s) => _setting.on && s.on && s.minutes <= _setting.minutes;
+  bool stricter(LockSetting s) => _setting.on && s.on && s.minutes <= _setting.minutes && (!s.widgets || _setting.widgets);
 
   /// Turning the lock on, off, or giving it longer needs the phone's check,
   /// unless it was [checked] with the website's passcode.

@@ -111,6 +111,10 @@ class Browser implements Device {
   @override
   Future<Shared?> takeShared() async => null;
   @override
+  Future<String?> takeAsked() async => null;
+  @override
+  Future<void> showWidgets(Map<String, Object> facts) async {}
+  @override
   Future<List<ReceiptLine>> readPicture(String path) async => const [];
   @override
   Future<void> leaveApp() async {}

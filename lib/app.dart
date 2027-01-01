@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'about.dart';
 import 'device.dart';
+import 'home_widgets.dart';
+import 'ledger.dart';
 import 'lock.dart';
 import 'look.dart';
 import 'screens/account.dart';
@@ -99,13 +101,32 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
       if (mounted) swipeToEdit.value = on;
     });
     widget.device.readHidden().then((hidden) {
-      if (mounted) _hidden.value = hidden;
+      if (!mounted) return;
+      _hidden.value = hidden;
+      for (final l in _shownByWidgets) {
+        l.addListener(_tellWidgets);
+      }
+      _tellWidgets();
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final state = WidgetsBinding.instance.lifecycleState;
       // Otherwise the phone says when the app comes to the front.
       if (mounted && !_guest && (state == null || state == AppLifecycleState.resumed)) widget.lock.askIfDue();
     });
+  }
+
+  late final _shownByWidgets = <Listenable>[widget.data, widget.lock, _hidden, appearance];
+  Map<String, Object>? _told;
+
+  /// Keeps the phone's Home Screen widgets the same as the app. Not with an empty
+  /// copy that the account has yet to fill.
+  void _tellWidgets() {
+    final data = widget.data, lock = widget.lock.setting;
+    if (!data.guest && !(data.loaded && (data.confirmed || data.txs.isNotEmpty))) return;
+    final now = widgetFacts(data, today: widget.today(), hide: _hidden.value || lock.on && !lock.widgets);
+    if (mapEquals(now, _told)) return;
+    _told = now;
+    widget.device.showWidgets(now).catchError((Object e) => debugPrint('Telling the widgets failed: ${e.runtimeType}'));
   }
 
   /// Colours are not handed down through the screens, so a change draws every one
@@ -144,6 +165,14 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     if (!_waiting || _locked || !widget.data.loaded) return;
     setState(() => _waiting = false);
     FocusManager.instance.primaryFocus?.unfocus();
+    final asked = await widget.device.takeAsked(), here = _navigator.currentContext;
+    if (asked != null && here != null && here.mounted) {
+      unawaited(switch (asked) {
+        'out' => openEntry(here, type: TxType.personal),
+        'in' => openEntry(here, type: TxType.borrowed),
+        _ => addEntry(here),
+      });
+    }
     for (var s = await widget.device.takeShared(); s != null; s = await widget.device.takeShared()) {
       final navigator = _navigator.currentContext;
       if (navigator == null || !navigator.mounted) return;
@@ -172,6 +201,7 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     if (_month.value == _current) _month.value = now;
     setState(() => _current = now);
     widget.data.refresh(); // and then adds what is due
+    _tellWidgets();
     _lookForShared();
   }
 
@@ -190,6 +220,9 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     widget.data.removeListener(_openShared);
     widget.lock.removeListener(_openShared);
     appearance.removeListener(_redraw);
+    for (final l in _shownByWidgets) {
+      l.removeListener(_tellWidgets);
+    }
     WidgetsBinding.instance.removeObserver(this);
     _month.dispose();
     _hidden.dispose();

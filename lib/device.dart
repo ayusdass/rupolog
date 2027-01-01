@@ -28,9 +28,12 @@ enum AuthResult { ok, cancelled, failed, lockedOut, notSetUp }
 
 /// App Lock on this phone. [minutes] is how long the app may be left.
 class LockSetting {
-  const LockSetting({this.on = false, this.minutes = 0});
+  const LockSetting({this.on = false, this.minutes = 0, this.widgets = false});
   final bool on;
   final int minutes;
+
+  /// Whether the Home Screen widgets show amounts all the same.
+  final bool widgets;
 }
 
 /// What another app shared: some text, or a private copy of a picture.
@@ -103,6 +106,12 @@ abstract interface class Device {
 
   /// The next thing shared to the app, or null.
   Future<Shared?> takeShared();
+
+  /// What a Home Screen widget was tapped for, once: 'out', 'in' or 'any'.
+  Future<String?> takeAsked();
+
+  /// Gives the Home Screen widgets their texts. See home_widgets.dart.
+  Future<void> showWidgets(Map<String, Object> facts);
 
   /// The text in a shared picture, which is then deleted. Empty if unreadable.
   Future<List<ReceiptLine>> readPicture(String path);
@@ -278,6 +287,11 @@ class PhoneDevice implements Device {
   }
 
   @override
+  Future<String?> takeAsked() => _native.invokeMethod<String>('takeAsked');
+  @override
+  Future<void> showWidgets(Map<String, Object> facts) => _native.invokeMethod('widgets', facts);
+
+  @override
   Future<List<ReceiptLine>> readPicture(String path) async {
     final file = File(path);
     try {
@@ -329,7 +343,7 @@ class PhoneDevice implements Device {
   }
 
   // Minutes when on; missing when off.
-  static const _key = 'lockAfterMinutes';
+  static const _key = 'lockAfterMinutes', _widgetsKey = 'widgets_while_locked';
   @override
   Future<bool> readHidden() async => await SharedPreferencesAsync().getBool('hide_amounts') ?? false;
 
@@ -344,11 +358,15 @@ class PhoneDevice implements Device {
   @override
   Future<LockSetting> readLock() async {
     final minutes = await SharedPreferencesAsync().getInt(_key);
-    return LockSetting(on: minutes != null, minutes: minutes ?? 0);
+    final widgets = await SharedPreferencesAsync().getBool(_widgetsKey) ?? false;
+    return LockSetting(on: minutes != null, minutes: minutes ?? 0, widgets: minutes != null && widgets);
   }
 
   @override
-  Future<void> writeLock(LockSetting s) => s.on ? SharedPreferencesAsync().setInt(_key, s.minutes) : SharedPreferencesAsync().remove(_key);
+  Future<void> writeLock(LockSetting s) async {
+    await SharedPreferencesAsync().setBool(_widgetsKey, s.on && s.widgets);
+    await (s.on ? SharedPreferencesAsync().setInt(_key, s.minutes) : SharedPreferencesAsync().remove(_key));
+  }
 
   @override
   Future<Appearance> readAppearance() async {
