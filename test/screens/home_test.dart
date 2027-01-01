@@ -248,6 +248,19 @@ void main() {
     expect(find.textContaining('%'), findsNothing, reason: 'there is no October');
   });
 
+  testWidgets('a new user chooses from this month only, and older ones join with what is in them', (t) async {
+    Tx on(String id, String date) => Tx(id: id, type: TxType.personal, paise: 100, date: date, createdAt: 1);
+    for (final (txs, months) in [
+      (<Tx>[], ['Jan']),
+      ([on('a', '2026-11-30'), on('b', '2027-01-02')], ['Jan', 'Nov 2026']),
+    ]) {
+      await t.pumpWidget(const SizedBox());
+      await pumpApp(t, txs: txs, people: [], today: () => '2027-01-05');
+      await t.tapOn('Jan');
+      expect([for (final o in t.widgetList<OptionRow>(find.byType(OptionRow))) o.label], months);
+    }
+  });
+
   testWidgets('each kind of transaction has its own icon, colour and sign', (t) async {
     final looks = [for (final k in TxType.values) txLook(k)];
     expect([for (final l in looks) l.icon], ['bag', 'out', 'out', 'in', 'in']);
