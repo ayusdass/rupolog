@@ -190,8 +190,11 @@ class MainActivity : FlutterFragmentActivity() {
                     // The installed app file itself, under a name people recognise.
                     File(File(cacheDir, "apk").apply { mkdirs() }, "Rupolog.apk").also { File(applicationInfo.sourceDir).copyTo(it, overwrite = true) }
                 }
-                "saveCopy" -> share(result, "text/csv", "Save my records") {
-                    File(File(cacheDir, "copy").apply { mkdirs() }, call.argument<String>("name")!!).also { it.writeText(call.argument<String>("text")!!) }
+                "saveCopy" -> {
+                    val name = call.argument<String>("name")!!
+                    share(result, if (name.endsWith(".pdf")) "application/pdf" else "text/csv", "Save or send") {
+                        File(File(cacheDir, "copy").apply { mkdirs() }, name).also { it.writeBytes(call.argument<ByteArray>("bytes")!!) }
+                    }
                 }
                 "leaveApp" -> {
                     moveTaskToBack(true)

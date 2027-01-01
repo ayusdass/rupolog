@@ -1,10 +1,14 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
+import '../copy.dart';
 import '../ledger.dart';
 import '../look.dart';
 import '../money.dart';
+import '../report.dart';
 import 'common.dart';
 import 'sign_in.dart';
 import 'entry_form.dart';
@@ -42,6 +46,13 @@ class ExpensesScreen extends StatelessWidget {
                 end: arrow,
                 onTap: () => openPage(context, const SubscriptionsScreen()),
               ),
+              RowTile(
+                leading: const AppIcon('doc'),
+                title: 'Monthly report',
+                sub: '${monthLabel(month, today: Scope.today(context))} as a PDF or spreadsheet',
+                end: arrow,
+                onTap: () => _report(context, month),
+              ),
             ],
           ),
           if (groups.isNotEmpty) ...[
@@ -56,6 +67,46 @@ class ExpensesScreen extends StatelessWidget {
       );
     },
   );
+}
+
+/// Asks which kind of file, then makes it.
+Future<void> _report(BuildContext context, String month) async {
+  final report = Report(Scope.read(context), month, today: Scope.today(context));
+  if (report.isEmpty) return toast(context, 'Nothing was added in ${report.name}');
+  final pdf = await showSheet<bool>(
+    context,
+    title: 'Report for ${report.name}',
+    text: 'It has your real amounts, and names of people, so keep it private.',
+    children: (context, _) => [
+      const SizedBox(height: 14),
+      IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: GlassTile(icon: 'doc', label: 'PDF', sub: 'To read, print or send', onTap: () => Navigator.pop(context, true)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: GlassTile(icon: 'sheet', label: 'Spreadsheet', sub: 'For Excel or Sheets', onTap: () => Navigator.pop(context, false)),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
+      PillButton(label: 'Cancel', kind: PillKind.plain, onTap: () => Navigator.pop(context)),
+    ],
+  );
+  if (pdf == null || !context.mounted) return;
+  final Uint8List bytes;
+  try {
+    bytes = pdf ? await reportPdf(report) : utf8.encode(monthCsv(report));
+  } catch (e) {
+    debugPrint('Making the report failed: ${e.runtimeType}');
+    if (context.mounted) toast(context, 'The report could not be made. Please try again.');
+    return;
+  }
+  if (context.mounted) await saveFile(context, '${report.file}.${pdf ? 'pdf' : 'csv'}', bytes);
 }
 
 /// One category's spending, with a bar against the largest.

@@ -36,7 +36,7 @@ class Browser implements Device {
   });
 
   @override
-  Future<bool> saveCopy(String name, String text) async => download(name, text);
+  Future<bool> saveCopy(String name, Uint8List bytes) async => download(name, bytes);
 
   @override
   Future<bool> readHidden() async => await SharedPreferencesAsync().getBool('hide_amounts') ?? false;

@@ -291,8 +291,8 @@ class FakeDevice implements Device {
   final copies = <(String, String)>[];
   var copyFails = false;
   @override
-  Future<bool> saveCopy(String name, String text) async {
-    if (!copyFails) copies.add((name, text));
+  Future<bool> saveCopy(String name, Uint8List bytes) async {
+    if (!copyFails) copies.add((name, utf8.decode(bytes, allowMalformed: true)));
     return !copyFails;
   }
 

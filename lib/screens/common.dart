@@ -586,3 +586,11 @@ class Choices<T> extends StatelessWidget {
     child: Row(children: [for (final e in all.entries) _choice(e.key, e.value)]),
   );
 }
+
+/// Hands a file with someone's records to them, to keep or send.
+Future<void> saveFile(BuildContext context, String name, Uint8List bytes) async {
+  final device = Scope.deviceOf(context), ok = await Scope.lockOf(context).visit(() => device.saveCopy(name, bytes));
+  if (!context.mounted) return;
+  if (!ok) return toast(context, 'The file could not be saved. Please try again.');
+  if (device.inBrowser) toast(context, 'Saved in your downloads. Keep the file private.');
+}

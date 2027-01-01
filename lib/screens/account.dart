@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../about.dart';
@@ -179,13 +181,8 @@ class AccountScreen extends StatelessWidget {
     );
   }
 
-  static Future<void> _download(BuildContext context) async {
-    final data = Scope.read(context), device = Scope.deviceOf(context), name = 'Rupolog-records-${Scope.today(context)}.csv';
-    final ok = await Scope.lockOf(context).visit(() => device.saveCopy(name, recordsCsv(data)));
-    if (!context.mounted) return;
-    if (!ok) return toast(context, 'The file could not be saved. Please try again.');
-    if (device.inBrowser) toast(context, 'Saved in your downloads. Keep the file private.');
-  }
+  static Future<void> _download(BuildContext context) =>
+      saveFile(context, 'Rupolog-records-${Scope.today(context)}.csv', utf8.encode(recordsCsv(Scope.read(context))));
 
   static Future<void> _share(BuildContext context) async {
     if (!await Scope.deviceOf(context).shareApp() && context.mounted) toast(context, 'The app file could not be shared. Please try again.');

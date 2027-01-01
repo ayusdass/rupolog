@@ -71,6 +71,12 @@ const faqs = <Passage>[
         'You can also drag a choice out to keep it on your Home Screen.',
   ),
   (
+    title: 'Can I get a report of one month?',
+    text:
+        'Yes. Open Personal from Home, go to the month you want, and tap Monthly report. Choose PDF to read, print or send it, or Spreadsheet for Excel or Google Sheets. '
+        'It has real amounts and the names of people you lent to or borrowed from, so keep it private.',
+  ),
+  (
     title: 'Can it remind me before a subscription renews?',
     text:
         'Yes. On the Subscriptions page, under Reminders, choose 1, 3 or 7 days before, and a time. It is a notification on this phone, and works without internet. '

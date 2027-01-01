@@ -20,9 +20,16 @@ bool cameBackDeleted() {
   return true;
 }
 
-/// Saves a text file, as if a download link was clicked.
-bool download(String name, String text) {
-  final address = URL.createObjectURL(Blob([text.toJS].toJS, BlobPropertyBag(type: 'text/csv;charset=utf-8')));
+/// Makes bytes smaller, in the way a PDF can undo.
+Future<Uint8List> squeeze(Uint8List bytes) async {
+  final how = CompressionStream('deflate');
+  final small = Blob([bytes.toJS].toJS).stream().pipeThrough(ReadableWritablePair(readable: how.readable, writable: how.writable));
+  return (await Response(small).arrayBuffer().toDart).toDart.asUint8List();
+}
+
+/// Saves a file, as if a download link was clicked.
+bool download(String name, Uint8List bytes) {
+  final address = URL.createObjectURL(Blob([bytes.toJS].toJS, BlobPropertyBag(type: name.endsWith('.pdf') ? 'application/pdf' : 'text/csv;charset=utf-8')));
   HTMLAnchorElement()
     ..href = address
     ..download = name
