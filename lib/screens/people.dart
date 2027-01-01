@@ -104,7 +104,6 @@ class PersonScreen extends StatelessWidget {
                       style: type(18.5, weight: 600),
                     ),
                     BigAmount(signed(balance)),
-                    if (person.phone.isNotEmpty) Text(person.phone, style: type(15, color: onCard(muted), height: 1.35)),
                   ],
                 ),
               ),

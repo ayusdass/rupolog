@@ -28,7 +28,6 @@ void main() {
     expect(find.text('Save'), findsNothing, reason: 'no form opens by itself');
     await t.tapLabel('Back');
     await t.tapOn('Rahul');
-    expect(find.text('+91 (98555) 01-001'), findsOneWidget);
     await t.tapOn('Call');
     expect(phone.links, ['tel:+919855501001']);
     phone.linkFails = true;
@@ -36,13 +35,13 @@ void main() {
     expect(find.text('No phone app opened. The number is +91 (98555) 01-001.'), findsOneWidget);
   });
 
-  testWidgets('a computer shows the number but does not call', (t) async {
+  testWidgets('a computer has nothing to call with', (t) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     try {
       await pumpApp(t, device: FakeDevice()..inBrowser = true);
       await t.tapOn(find.text('People').last);
       await t.tapOn('Rahul');
-      expect(find.text('98555 01001'), findsOneWidget);
+      expect(find.text('Remind'), findsOneWidget);
       expect(find.text('Call'), findsNothing);
     } finally {
       debugDefaultTargetPlatformOverride = null;

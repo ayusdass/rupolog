@@ -5,7 +5,7 @@
 - Dark mode, in black and emerald. Choose Light, Dark or the same as your phone in Account. Each device remembers its own choice.
 - To edit a transaction from a list, hold it and then swipe it to the right. A plain swipe now always turns the page. Holding and swiping can be turned off in Account.
 - The card about the website is lower down in Account, below Privacy.
-- A person's page shows their number, and a Call button that opens the phone's dialer. They need not be in your contacts. Without a number, Call is gray.
+- A Call button on a person's page opens the phone's dialer with their number. They need not be in your contacts. Without a number, Call is gray.
 - On the website, the SMS button of a reminder opens the message filled in on Android too.
 
 ## 1.5.0, 30 December 2026
