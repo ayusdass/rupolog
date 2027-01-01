@@ -4,7 +4,7 @@ import 'package:expensetracker/screens/common.dart';
 import 'package:expensetracker/screens/entry_form.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show PageView;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../harness.dart';
