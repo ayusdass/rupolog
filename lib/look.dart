@@ -170,16 +170,22 @@ class IconAction extends StatelessWidget {
 enum PillKind { primary, plain, glass, danger }
 
 class PillButton extends StatelessWidget {
-  const PillButton({super.key, required this.label, required this.onTap, this.kind = PillKind.primary, this.icon, this.big = false});
+  const PillButton({super.key, required this.label, required this.onTap, this.kind = PillKind.primary, this.icon, this.big = false, this.gray = false});
   final String label;
   final VoidCallback? onTap;
   final PillKind kind;
   final String? icon;
-  final bool big;
+
+  /// [gray] can be tapped, but something is missing first.
+  final bool big, gray;
 
   @override
   Widget build(BuildContext context) {
-    final color = kind == PillKind.primary || kind == PillKind.danger ? Colors.white : (dark && kind == PillKind.plain ? navy : tealInk);
+    final color = gray
+        ? muted
+        : kind == PillKind.primary || kind == PillKind.danger
+        ? Colors.white
+        : (dark && kind == PillKind.plain ? navy : tealInk);
     final radius = big ? 30.0 : 17.0;
     return Opacity(
       opacity: onTap == null ? .45 : 1,

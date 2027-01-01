@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
@@ -36,6 +37,15 @@ class PeopleScreen extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Not on a computer, also when the website is open there.
+bool get _canCall => defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
+
+/// Opens the phone's dialer with the number filled in. The user calls from there.
+Future<void> _call(BuildContext context, String number) async {
+  final ok = await Scope.deviceOf(context).openLink('tel:${number.replaceAll(RegExp(r'[^\d+]'), '')}');
+  if (!ok && context.mounted) toast(context, 'No phone app opened. The number is $number.');
 }
 
 class PersonScreen extends StatelessWidget {
@@ -94,6 +104,7 @@ class PersonScreen extends StatelessWidget {
                       style: type(18.5, weight: 600),
                     ),
                     BigAmount(signed(balance)),
+                    if (person.phone.isNotEmpty) Text(person.phone, style: type(15, color: onCard(muted), height: 1.35)),
                   ],
                 ),
               ),
@@ -117,6 +128,16 @@ class PersonScreen extends StatelessWidget {
             ),
           ],
         ),
+        if (_canCall) ...[
+          const SizedBox(height: 10),
+          PillButton(
+            label: 'Call',
+            icon: 'call',
+            kind: PillKind.glass,
+            gray: person.phone.isEmpty,
+            onTap: () => person.phone.isEmpty ? toast(context, 'No number added. Tap the pencil to add one.') : _call(context, person.phone),
+          ),
+        ],
         const SectionTitle('History'),
         if (txs.isEmpty) const EmptyNote('Nothing recorded yet.') else SolidList(inset: 60, children: [for (final t in txs) TxRow(t, inPerson: true)]),
       ],
