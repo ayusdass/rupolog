@@ -362,13 +362,13 @@ class _EntryFormState extends State<EntryForm> {
       isDense: true,
       border: InputBorder.none,
       contentPadding: EdgeInsets.zero,
-      hintStyle: type(18.5, weight: 600, color: const Color(0xFF5F7283)),
+      hintStyle: type(18.5, weight: 600, color: hintOnCard),
     );
-    const underline = BoxDecoration(
-      border: Border(bottom: BorderSide(color: Color(0x8000766C))),
+    final underline = BoxDecoration(
+      border: Border(bottom: BorderSide(color: onCard(const Color(0xFF00766C)).withValues(alpha: .5))),
     );
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4);
-    const arrow = AppIcon('right', size: 20, color: navy, stroke: 2);
+    final arrow = AppIcon('right', size: 20, color: navy, stroke: 2);
     // Very large text needs the name on its own line.
     final stacked = MediaQuery.textScalerOf(context).scale(10) > 14;
     final sideLabel = ExcludeSemantics(child: Text('$side ', style: type(18.5, weight: 600)));
@@ -385,7 +385,7 @@ class _EntryFormState extends State<EntryForm> {
                   person?.name ?? 'choose…',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: type(18.5, weight: 600, color: person == null ? const Color(0xFF5F7283) : navy),
+                  style: type(18.5, weight: 600, color: person == null ? hintOnCard : navy),
                 ),
               ),
             )
@@ -418,6 +418,7 @@ class _EntryFormState extends State<EntryForm> {
         ),
         children: [
           GlassCard(
+            main: true,
             padding: const EdgeInsets.fromLTRB(22, 14, 14, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -452,7 +453,7 @@ class _EntryFormState extends State<EntryForm> {
                                 style: style,
                                 decoration: inline.copyWith(
                                   hintText: '0',
-                                  hintStyle: style.copyWith(color: const Color(0xFF5F7283)),
+                                  hintStyle: style.copyWith(color: hintOnCard),
                                 ),
                               );
                             },
@@ -460,7 +461,7 @@ class _EntryFormState extends State<EntryForm> {
                         ),
                       ),
                     ),
-                    IconAction('calc', label: 'Open calculator', size: 30, onTap: _calculate),
+                    IconAction('calc', label: 'Open calculator', size: 30, color: onCard(teal), onTap: _calculate),
                   ],
                 ),
                 if (_refused != null) Padding(padding: const EdgeInsets.only(right: 8), child: FieldWarning(_refused!)),
@@ -474,10 +475,10 @@ class _EntryFormState extends State<EntryForm> {
                       children: [
                         Text(
                           dayLabel(_date, today: Scope.today(context)),
-                          style: type(16, color: muted),
+                          style: type(16, color: onCard(muted)),
                         ),
                         const SizedBox(width: 6),
-                        const AppIcon('chev', size: 16, color: muted, stroke: 2),
+                        AppIcon('chev', size: 16, color: onCard(muted), stroke: 2),
                       ],
                     ),
                   ),
@@ -519,7 +520,7 @@ class _EntryFormState extends State<EntryForm> {
                       : _receipt?.party.isNotEmpty ?? false
                       ? 'The receipt says ${_receipt!.party}'
                       : 'Needed for loans',
-                  end: const AppIcon('right', size: 20, color: navy, stroke: 2),
+                  end: AppIcon('right', size: 20, color: navy, stroke: 2),
                   onTap: _pickPerson,
                 ),
               ],
@@ -570,7 +571,7 @@ class _EntryFormState extends State<EntryForm> {
   /// Shrinks a long amount so all of it stays in view while typing. A doubtful
   /// one stands out.
   TextStyle _amountStyle(double width, TextScaler scaler) {
-    TextStyle at(double size) => type(size, weight: 700, tight: -.035, height: 1.15, color: _doubtful ? red : navy);
+    TextStyle at(double size) => type(size, weight: 700, tight: -.035, height: 1.15, color: _doubtful ? redOnCard : navy);
     final painter = TextPainter(
       text: TextSpan(text: _amount.text, style: at(55)),
       textScaler: scaler,
@@ -603,7 +604,7 @@ class _Check extends StatelessWidget {
     margin: const EdgeInsets.only(top: 16),
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     decoration: BoxDecoration(
-      color: const Color(0xF0FBFDFE),
+      color: dark ? mist : const Color(0xF0FBFDFE),
       borderRadius: BorderRadius.circular(16),
       border: Border.all(color: teal, width: 1.5),
     ),

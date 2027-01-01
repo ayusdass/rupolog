@@ -11,6 +11,7 @@ import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'colours.dart';
 import 'receipt.dart';
 
 enum Channel {
@@ -37,6 +38,10 @@ typedef Shared = ({String text, String? picture});
 /// How this browser can put the website on the Home Screen. [no] also when it
 /// is already opened from there.
 enum AddHome { no, button, iPhone, menu }
+
+/// Kept as the word itself, which web/index.html reads too.
+const appearanceKey = 'appearance';
+Future<Appearance> keptAppearance() async => Appearance.values.asNameMap()[await SharedPreferencesAsync().getString(appearanceKey)] ?? Appearance.light;
 
 /// Opens a text message filled in. Apple's Messages wants & before the text,
 /// all others ?. In a browser too, where the device is the visitor's.
@@ -100,6 +105,10 @@ abstract interface class Device {
   Future<bool> readHidden();
   Future<void> writeHidden(bool hidden);
   Future<void> writeLock(LockSetting s);
+
+  /// Light unless chosen otherwise, on this device only.
+  Future<Appearance> readAppearance();
+  Future<void> writeAppearance(Appearance a);
 
   AddHome get homeScreen;
   void addToHomeScreen();
@@ -288,6 +297,22 @@ class PhoneDevice implements Device {
 
   @override
   Future<void> writeLock(LockSetting s) => s.on ? SharedPreferencesAsync().setInt(_key, s.minutes) : SharedPreferencesAsync().remove(_key);
+
+  @override
+  Future<Appearance> readAppearance() async {
+    final a = await keptAppearance();
+    await _tellPhone(a); // a phone set to dark would open a light app in black
+    return a;
+  }
+
+  @override
+  Future<void> writeAppearance(Appearance a) async {
+    await SharedPreferencesAsync().setString(appearanceKey, a.name);
+    await _tellPhone(a);
+  }
+
+  /// So that the opening screen matches.
+  static Future<void> _tellPhone(Appearance a) => _native.invokeMethod('appearance', a.name);
 
   // The app is already there.
   @override

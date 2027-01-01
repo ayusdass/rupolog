@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'colours.dart';
 import 'device.dart';
 import 'page.dart' if (dart.library.js_interop) 'page_web.dart';
 import 'receipt.dart';
@@ -40,6 +41,14 @@ class Browser implements Device {
   Future<bool> readHidden() async => await SharedPreferencesAsync().getBool('hide_amounts') ?? false;
   @override
   Future<void> writeHidden(bool hidden) => SharedPreferencesAsync().setBool('hide_amounts', hidden);
+
+  @override
+  Future<Appearance> readAppearance() => keptAppearance();
+  @override
+  Future<void> writeAppearance(Appearance a) async {
+    await SharedPreferencesAsync().setString(appearanceKey, a.name);
+    paintPage();
+  }
 
   @override
   AddHome get homeScreen {

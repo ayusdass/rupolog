@@ -67,7 +67,7 @@ class _HomeTipState extends State<HomeTip> {
                     AddHome.iPhone => 'It opens like an app. In Safari, tap Share, then Add to Home Screen.',
                     AddHome.menu => 'It opens like an app. Open the browser’s menu, then tap Add to Home screen.',
                     _ => 'It opens like an app, in its own window.',
-                  }, style: type(14.5, color: const Color(0xFF2C4053), height: 1.4)),
+                  }, style: type(14.5, color: inkSoft, height: 1.4)),
                   if (_way == AddHome.button) ...[
                     const SizedBox(height: 10),
                     SizedBox(

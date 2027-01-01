@@ -80,7 +80,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFF5F4),
+            color: redPaper,
             borderRadius: BorderRadius.circular(cardRadius),
             border: Border.all(color: red, width: 2),
           ),
@@ -89,7 +89,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
             children: [
               Row(
                 children: [
-                  const AppIcon('warn', size: 30, color: red, stroke: 2),
+                  AppIcon('warn', size: 30, color: red, stroke: 2),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text('This cannot be undone', style: type(21, weight: 700, color: red, height: 1.2)),

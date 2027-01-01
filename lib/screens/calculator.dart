@@ -56,7 +56,7 @@ Future<int?> showCalculator(BuildContext context, {int? start}) {
         padding: const EdgeInsets.all(4),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: sign ? const Color(0xFFD9F1EE) : Colors.white,
+            color: sign ? (dark ? mintTint.back : const Color(0xFFD9F1EE)) : (dark ? button : Colors.white),
             borderRadius: BorderRadius.circular(15),
             border: Border.all(color: hairline),
           ),
@@ -71,7 +71,7 @@ Future<int?> showCalculator(BuildContext context, {int? start}) {
                 child: Text(
                   face,
                   textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4),
-                  style: type(22, weight: 600, color: sign ? const Color(0xFF00594F) : navy),
+                  style: type(22, weight: 600, color: sign ? (dark ? mintTint.color : const Color(0xFF00594F)) : navy),
                 ),
               ),
             ),
@@ -89,9 +89,9 @@ Future<int?> showCalculator(BuildContext context, {int? start}) {
           margin: const EdgeInsets.only(top: 6, bottom: 8),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: dark ? paper : Colors.white,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFB9CCD4)),
+            border: Border.all(color: fieldEdge),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,

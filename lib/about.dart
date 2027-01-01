@@ -43,6 +43,10 @@ const faqs = <Passage>[
     text: 'No. Install or open Rupolog there and sign in with the same Google account. Your records come back.',
   ),
   (
+    title: 'How do I make it dark?',
+    text: 'In Account, under Settings, choose Dark next to Appearance. Or let it follow what your device is set to. Each device remembers its own choice.',
+  ),
+  (
     title: 'How do I lock the app?',
     text: 'In the phone app, turn on App Lock in Account. It uses the fingerprint, face or screen lock of your phone. On the website, turn on Passcode there and choose 6 digits.',
   ),

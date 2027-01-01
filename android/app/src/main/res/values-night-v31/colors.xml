@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only where the app can tell Android whether it is dark itself. Before
+     Android 12 a dark phone would open a light app in black. -->
+<resources>
+    <color name="launch">#000000</color>
+</resources>

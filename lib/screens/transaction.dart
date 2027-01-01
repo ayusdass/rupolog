@@ -27,6 +27,7 @@ class TransactionScreen extends StatelessWidget {
       bottom: PillButton(label: 'Edit', big: true, onTap: edit),
       children: [
         GlassCard(
+          main: true,
           padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -35,7 +36,7 @@ class TransactionScreen extends StatelessWidget {
               BigAmount(moved(tx)),
               Text(
                 dayLabel(tx.date, today: Scope.today(context)),
-                style: type(15.5, color: muted),
+                style: type(15.5, color: onCard(muted)),
               ),
             ],
           ),

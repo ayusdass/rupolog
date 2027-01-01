@@ -19,7 +19,7 @@ class ExpensesScreen extends StatelessWidget {
     builder: (context, month, _) {
       final data = Scope.of(context), txs = newestFirst(data.txs.where((t) => t.type == TxType.personal && t.date.startsWith(month)));
       final groups = byCategory(txs, month), total = spentIn(txs, month), monthly = data.subscriptions.fold(0, (a, s) => a + s.paise);
-      const arrow = AppIcon('right', size: 20, color: navy, stroke: 2);
+      final arrow = AppIcon('right', size: 20, color: navy, stroke: 2);
       return AppPage(
         title: 'Personal',
         bottom: PillButton(label: 'Add purchase', icon: 'plus', kind: PillKind.glass, big: true, onTap: () => openEntry(context)),
@@ -101,8 +101,9 @@ class CategoryBar extends StatelessWidget {
               child: Container(
                 height: 10,
                 constraints: const BoxConstraints(minWidth: 3),
-                decoration: const BoxDecoration(
-                  color: teal,
+                decoration: BoxDecoration(
+                  color: teal, // under the gradient, when there is one
+                  gradient: dark ? const LinearGradient(colors: [Color(0xFF15806F), Color(0xFF35AE9A)]) : null,
                   borderRadius: BorderRadius.horizontal(right: Radius.circular(4)),
                 ),
               ),
@@ -139,7 +140,7 @@ Future<void> _editBudget(BuildContext context) {
           max: most,
           divisions: most ~/ step,
           activeColor: teal,
-          inactiveColor: const Color(0xFFBFE9E4),
+          inactiveColor: dark ? const Color(0xFF3A403E) : const Color(0xFFBFE9E4),
           // Moves in steps, but typing any amount still works.
           value: (((parsePaise(amount.text) ?? 0) / 100 / step).round() * step).clamp(0, most),
           semanticFormatterCallback: (v) => rupees(v.round() * 100),

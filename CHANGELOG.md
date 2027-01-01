@@ -1,5 +1,10 @@
 # Versions
 
+## Next, not released yet
+
+- Dark mode, in black and emerald. Choose Light, Dark or the same as your phone in Account. Each device remembers its own choice.
+- On the website, the SMS button of a reminder opens the message filled in on Android too.
+
 ## 1.5.0, 30 December 2026
 
 - Rupolog opens straight into the app. You can look around without an account.

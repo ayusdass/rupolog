@@ -23,13 +23,14 @@ class WishlistScreen extends StatelessWidget {
       bottom: PillButton(label: 'Add item', icon: 'plus', kind: PillKind.glass, big: true, onTap: () => _edit(context)),
       children: [
         GlassCard(
+          main: true,
           padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Planned to buy', style: type(18.5, weight: 600)),
               BigAmount(rupees(wishes.fold(0, (a, w) => a + w.paise)), size: 47),
-              Text('Not counted in your spending', style: type(15.5, color: muted)),
+              Text('Not counted in your spending', style: type(15.5, color: onCard(muted))),
             ],
           ),
         ),

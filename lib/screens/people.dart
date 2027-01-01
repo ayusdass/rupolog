@@ -73,6 +73,7 @@ class PersonScreen extends StatelessWidget {
             ),
       children: [
         GlassCard(
+          main: true,
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 26),
           child: Row(
             children: [
@@ -134,7 +135,7 @@ class _ContactsButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(34),
       gradient: glassTint,
       border: Border.all(color: teal, width: 1.5),
-      boxShadow: const [BoxShadow(color: Color(0x264B9AA8), blurRadius: 18, offset: Offset(0, 7))],
+      boxShadow: glow(0x264B9AA8, 18, 7),
     ),
     child: Pressable(
       onTap: onTap,
@@ -147,14 +148,14 @@ class _ContactsButton extends StatelessWidget {
               width: 50,
               height: 50,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(color: teal, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
               child: const AppIcon('contacts', size: 27, color: Colors.white, stroke: 1.8),
             ),
             const SizedBox(width: 14),
             Expanded(
-              child: Text('Choose from phone contacts', style: type(17.5, weight: 700, color: const Color(0xFF005F57))),
+              child: Text('Choose from phone contacts', style: type(17.5, weight: 700, color: mintTint.color)),
             ),
-            const AppIcon('right', size: 20, color: teal, stroke: 2.2),
+            AppIcon('right', size: 20, color: teal, stroke: 2.2),
           ],
         ),
       ),

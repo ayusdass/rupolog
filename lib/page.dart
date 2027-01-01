@@ -13,4 +13,6 @@ bool canAddToHomeScreen() => false;
 
 void askToAdd() {}
 
+void paintPage() {}
+
 Future<String> slowHash(String code, String salt) => throw UnsupportedError('only in a browser');

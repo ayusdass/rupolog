@@ -207,7 +207,7 @@ class _CodeScreenState extends State<_CodeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Center(
+                  Center(
                     child: SoftCircle(tint: mintTint, size: 84, child: AppIcon('lock', size: 38)),
                   ),
                   const SizedBox(height: 16),
@@ -273,7 +273,7 @@ class _LockScreen extends StatelessWidget {
                   Container(
                     width: 84,
                     height: 84,
-                    decoration: const BoxDecoration(color: Color(0xFFBFE9E4), shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: dark ? mintTint.back : const Color(0xFFBFE9E4), shape: BoxShape.circle),
                     child: const Center(child: AppIcon('lock', size: 38)),
                   ),
                   const SizedBox(height: 16),

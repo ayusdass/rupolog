@@ -1,5 +1,6 @@
 package com.ayus.rupolog
 
+import android.app.UiModeManager
 import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.Context
@@ -112,6 +113,19 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 "openSecuritySettings" -> {
                     startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
+                    result.success(null)
+                }
+                "appearance" -> {
+                    // Kept by Android, which then opens the app in the same colour.
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        getSystemService(UiModeManager::class.java).setApplicationNightMode(
+                            when (call.arguments) {
+                                "dark" -> UiModeManager.MODE_NIGHT_YES
+                                "same" -> UiModeManager.MODE_NIGHT_AUTO
+                                else -> UiModeManager.MODE_NIGHT_NO
+                            },
+                        )
+                    }
                     result.success(null)
                 }
                 "hasShared" -> result.success(shared.isNotEmpty())

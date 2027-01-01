@@ -294,6 +294,12 @@ class FakeDevice implements Device {
     return !copyFails;
   }
 
+  var look = Appearance.light;
+  @override
+  Future<Appearance> readAppearance() async => look;
+  @override
+  Future<void> writeAppearance(Appearance a) async => look = a;
+
   var amountsHidden = false;
   @override
   Future<bool> readHidden() async => amountsHidden;

@@ -77,21 +77,21 @@ class _ActivityScreenState extends State<ActivityScreen> {
       style: type(17),
       decoration: InputDecoration(
         hintText: 'Search name, note, amount, date',
-        hintStyle: type(17, color: const Color(0xFF5F7283)),
+        hintStyle: type(17, color: hintInk),
         filled: true,
-        fillColor: const Color(0xFFFBFDFE),
+        fillColor: paper,
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         suffixIcon: _query.text.isEmpty
             ? null
             : IconButton(
                 tooltip: 'Clear search',
-                icon: const Icon(Icons.close, color: muted),
+                icon: Icon(Icons.close, color: muted),
                 onPressed: () => setState(_query.clear),
               ),
         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: teal, width: 2),
+          borderSide: BorderSide(color: teal, width: 2),
         ),
       ),
     ),

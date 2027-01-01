@@ -5,10 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'colours.dart';
 import 'icons.dart';
 
-const navy = Color(0xFF10233D), teal = Color(0xFF00766C), mist = Color(0xFFF4F7FA);
-const red = Color(0xFFB3261E); // warnings and errors only
+export 'colours.dart';
+
 /// One corner for every card.
 const cardRadius = 22.0;
 
@@ -18,43 +19,52 @@ bool isWide(BuildContext context) => MediaQuery.sizeOf(context).width >= wideFro
 
 /// The space beside a page's contents, which stay a readable width.
 double sideSpace(double width, {double most = 680}) => math.max(16, (width - most) / 2);
-const muted = Color(0xFF4B5D70), hairline = Color(0xFFD3E0E6);
-const tealInk = Color(0xFF00695F), _white = Color(0xFFFBFDFE);
 
-TextStyle type(double size, {int weight = 400, Color color = navy, double tight = 0, double? height}) => TextStyle(
+TextStyle type(double size, {int weight = 400, Color? color, double tight = 0, double? height}) => TextStyle(
   fontFamily: 'Inter',
   fontSize: size,
   fontWeight: FontWeight.values[weight ~/ 100 - 1],
   fontVariations: [FontVariation('wght', weight.toDouble())],
   letterSpacing: size * tight,
   height: height,
-  color: color,
+  color: color ?? navy,
 );
 
 ThemeData appTheme() => ThemeData(
   fontFamily: 'Inter',
   scaffoldBackgroundColor: mist,
-  colorScheme: ColorScheme.fromSeed(seedColor: teal, primary: teal, onSurface: navy, surface: _white, error: red),
+  colorScheme: ColorScheme.fromSeed(
+    seedColor: const Color(0xFF00766C),
+    brightness: dark ? Brightness.dark : Brightness.light,
+    primary: teal,
+    onSurface: navy,
+    surface: paper,
+    error: red,
+  ),
+  // Read anew while a panel is open, so it changes with the rest.
+  bottomSheetTheme: BottomSheetThemeData(modalBackgroundColor: sheetPaper),
   splashFactory: NoSplash.splashFactory,
   // Android's default follows a back swipe even under the lock screen.
   pageTransitionsTheme: PageTransitionsTheme(
     builders: {...const PageTransitionsTheme().builders, TargetPlatform.android: const FadeForwardsPageTransitionsBuilder()},
   ),
-  textSelectionTheme: const TextSelectionThemeData(cursorColor: teal),
+  textSelectionTheme: TextSelectionThemeData(cursorColor: teal),
 );
 
 class AppIcon extends StatelessWidget {
-  const AppIcon(this.name, {super.key, this.size = 30, this.color = teal, this.stroke = 1.8});
+  const AppIcon(this.name, {super.key, this.size = 30, this.color, this.stroke = 1.8});
   final String name;
   final double size, stroke;
-  final Color color;
+
+  /// Teal unless given.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => SvgPicture.string(
     '<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="$stroke" stroke-linecap="round" stroke-linejoin="round">${iconPaths[name]}</svg>',
     width: size,
     height: size,
-    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+    colorFilter: ColorFilter.mode(color ?? teal, BlendMode.srcIn),
     excludeFromSemantics: true,
   );
 }
@@ -126,7 +136,7 @@ class _PressableState extends State<Pressable> {
               borderRadius: BorderRadius.circular(widget.radius),
               highlightColor: const Color(0x14FFFFFF),
               hoverColor: Colors.transparent,
-              focusColor: const Color(0x2600766C),
+              focusColor: teal.withValues(alpha: dark ? .25 : .15),
               child: body,
             ),
           ),
@@ -137,11 +147,11 @@ class _PressableState extends State<Pressable> {
 }
 
 class IconAction extends StatelessWidget {
-  const IconAction(this.icon, {super.key, required this.label, required this.onTap, this.size = 28, this.color = teal});
+  const IconAction(this.icon, {super.key, required this.label, required this.onTap, this.size = 28, this.color});
   final String icon, label;
   final VoidCallback onTap;
   final double size;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Pressable(
@@ -169,7 +179,7 @@ class PillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = kind == PillKind.primary || kind == PillKind.danger ? Colors.white : tealInk;
+    final color = kind == PillKind.primary || kind == PillKind.danger ? Colors.white : (dark && kind == PillKind.plain ? navy : tealInk);
     final radius = big ? 30.0 : 17.0;
     return Opacity(
       opacity: onTap == null ? .45 : 1,
@@ -179,18 +189,20 @@ class PillButton extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(radius),
           gradient: kind == PillKind.primary
-              ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF078577), tealInk])
+              ? LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: dark ? const [Color(0xFF148270), Color(0xFF0A6153)] : const [Color(0xFF078577), Color(0xFF00695F)],
+                )
               : null,
           color: switch (kind) {
             PillKind.primary => null,
-            PillKind.danger => red,
-            PillKind.plain => _white,
-            PillKind.glass => const Color(0x59FFFFFF),
+            PillKind.danger => redFill,
+            PillKind.plain => button,
+            PillKind.glass => dark ? const Color(0x17FFFFFF) : const Color(0x59FFFFFF),
           },
-          border: kind == PillKind.glass ? Border.all(color: const Color(0xD9FFFFFF), width: 1.5) : null,
-          boxShadow: kind == PillKind.glass
-              ? null
-              : [BoxShadow(color: kind == PillKind.primary ? const Color(0x3800766C) : const Color(0x264B9AA8), blurRadius: 18, offset: const Offset(0, 7))],
+          border: kind == PillKind.glass ? Border.all(color: dark ? const Color(0x38FFFFFF) : const Color(0xD9FFFFFF), width: 1.5) : null,
+          boxShadow: kind == PillKind.glass ? null : glow(kind == PillKind.primary ? 0x3800766C : 0x264B9AA8, 18, 7),
         ),
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: big ? 58 : 52),
@@ -216,14 +228,20 @@ class PillButton extends StatelessWidget {
   }
 }
 
+/// The brightest spot of the emerald card.
+const cardBright = Color(0xFF0D6A5B);
+
+/// Clear glass. In the dark the [main] card of a page is emerald instead, the
+/// one large thing in colour; use [onCard] for what it holds.
 class GlassCard extends StatelessWidget {
-  const GlassCard({super.key, required this.child, this.padding = const EdgeInsets.fromLTRB(22, 14, 22, 20)});
+  const GlassCard({super.key, required this.child, this.main = false, this.padding = const EdgeInsets.fromLTRB(22, 14, 22, 20)});
   final Widget child;
+  final bool main;
   final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: const _GlassShadow(),
+    painter: _GlassShadow(dark ? (main ? const Color(0x400A6D5E) : const Color(0x00000000)) : const Color(0x213F9AA5)),
     child: ClipRRect(
       borderRadius: BorderRadius.circular(cardRadius),
       child: BackdropFilter(
@@ -233,13 +251,17 @@ class GlassCard extends StatelessWidget {
           padding: padding,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(cardRadius),
-            border: Border.all(color: const Color(0xB3FFFFFF)),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0x99FFFFFF), Color(0x3DFFFFFF), Color(0x52FFFFFF)],
-              stops: [0, .55, 1],
-            ),
+            border: Border.all(color: dark ? const Color(0x24FFFFFF) : const Color(0xB3FFFFFF)),
+            gradient: dark && main
+                ? const RadialGradient(center: Alignment.topRight, radius: 1.5, colors: [cardBright, Color(0xFF0A564A), Color(0xFF063A33)], stops: [0, .45, 1])
+                : LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: dark
+                        ? const [Color(0x24FFFFFF), Color(0x0FFFFFFF), Color(0x1AFFFFFF)]
+                        : const [Color(0x99FFFFFF), Color(0x3DFFFFFF), Color(0x52FFFFFF)],
+                    stops: const [0, .55, 1],
+                  ),
           ),
           child: Grow(child: child),
         ),
@@ -247,9 +269,6 @@ class GlassCard extends StatelessWidget {
     ),
   );
 }
-
-/// The light through a piece of tinted glass.
-const glassTint = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF7FDFC), Color(0xFFCDEFEA), Color(0xFFE9F8F6)]);
 
 /// A large choice, for when there are only two or three.
 class GlassTile extends StatelessWidget {
@@ -264,8 +283,8 @@ class GlassTile extends StatelessWidget {
     decoration: BoxDecoration(
       gradient: glassTint,
       borderRadius: BorderRadius.circular(cardRadius),
-      border: Border.all(color: _white, width: 2),
-      boxShadow: const [BoxShadow(color: Color(0x333F9AA5), blurRadius: 18, offset: Offset(0, 8))],
+      border: Border.all(color: edge, width: dark ? 1 : 2),
+      boxShadow: glow(0x333F9AA5, 18, 8),
     ),
     child: Padding(
       padding: const EdgeInsets.fromLTRB(12, 20, 12, 18),
@@ -275,7 +294,7 @@ class GlassTile extends StatelessWidget {
             width: 58,
             height: 58,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(color: teal, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
             child: AppIcon(icon, size: 29, color: Colors.white, stroke: 2),
           ),
           const SizedBox(height: 12),
@@ -338,7 +357,8 @@ class GlassKnob extends SliderComponentShape {
 
 /// A shadow only outside the card, so the glass itself stays clear.
 class _GlassShadow extends CustomPainter {
-  const _GlassShadow();
+  const _GlassShadow(this.color);
+  final Color color;
   @override
   void paint(Canvas canvas, Size size) {
     final card = RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(cardRadius));
@@ -348,14 +368,14 @@ class _GlassShadow extends CustomPainter {
       ..drawRRect(
         card.shift(const Offset(0, 13)),
         Paint()
-          ..color = const Color(0x213F9AA5)
+          ..color = color
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18),
       )
       ..restore();
   }
 
   @override
-  bool shouldRepaint(_GlassShadow old) => false;
+  bool shouldRepaint(_GlassShadow old) => old.color != color;
 }
 
 /// The two translucent teal ribbons, drawn on a 393 by 380 area at top right.
@@ -438,14 +458,16 @@ class Backdrop extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFFF1FBFD), Color(0xFFE5F6F7), Color(0xFFDAF1F3), Color(0xFFE8F6F8), Color(0xFFEBF7FA)],
-        stops: [0, .24, .42, .58, 1],
-      ),
-    ),
+    decoration: dark
+        ? const BoxDecoration(color: Colors.black)
+        : const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFFF1FBFD), Color(0xFFE5F6F7), Color(0xFFDAF1F3), Color(0xFFE8F6F8), Color(0xFFEBF7FA)],
+              stops: [0, .24, .42, .58, 1],
+            ),
+          ),
     child: child,
   );
 }
@@ -489,7 +511,7 @@ class AppPage extends StatelessWidget {
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: box.maxHeight),
             child: CustomPaint(
-              painter: wave ? const WavePainter() : null,
+              painter: wave && !dark ? const WavePainter() : null, // black stays black
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
                   sideSpace(box.maxWidth, most: most),
@@ -552,7 +574,7 @@ class PageHeader extends StatelessWidget {
                             children: [
                               Flexible(child: text),
                               const SizedBox(width: 8),
-                              const AppIcon('chev', size: 22, color: navy, stroke: 2.4),
+                              AppIcon('chev', size: 22, color: navy, stroke: 2.4),
                             ],
                           ),
                         ),
@@ -600,15 +622,16 @@ class SolidList extends StatelessWidget {
   Widget build(BuildContext context) {
     final rows = Column(
       children: [
-        for (final (i, c) in children.indexed) ...[if (i > 0) Divider(height: 1, thickness: 1, indent: inset, color: const Color(0xFFE9F0F3)), c],
+        for (final (i, c) in children.indexed) ...[if (i > 0) Divider(height: 1, thickness: 1, indent: inset, color: rowLine), c],
       ],
     );
     if (bleed) return Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: rows);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: _white,
+        color: paper,
         borderRadius: BorderRadius.circular(cardRadius),
-        boxShadow: const [BoxShadow(color: Color(0x1F4B9AA8), blurRadius: 20, offset: Offset(0, 8))],
+        border: dark ? Border.all(color: const Color(0x14FFFFFF), strokeAlign: BorderSide.strokeAlignOutside) : null,
+        boxShadow: glow(0x1F4B9AA8, 20, 8),
       ),
       child: Padding(padding: const EdgeInsets.symmetric(horizontal: 15), child: rows),
     );
@@ -621,7 +644,7 @@ class FadeToWhite extends StatelessWidget {
   const FadeToWhite({super.key, required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) => CustomPaint(painter: _Bleed(MediaQuery.sizeOf(context).width), child: child);
+  Widget build(BuildContext context) => CustomPaint(painter: dark ? null : _Bleed(MediaQuery.sizeOf(context).width), child: child);
 }
 
 class _Bleed extends CustomPainter {
@@ -630,11 +653,11 @@ class _Bleed extends CustomPainter {
   static const _above = 24.0, _title = 66.0, _below = 70.0;
   @override
   void paint(Canvas canvas, Size size) {
-    final area = Rect.fromLTWH((size.width - width) / 2, -_above, width, _above + size.height + _below), clear = _white.withValues(alpha: 0);
+    final area = Rect.fromLTWH((size.width - width) / 2, -_above, width, _above + size.height + _below), clear = paper.withValues(alpha: 0);
     final gradient = LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
-      colors: [clear, _white, _white, clear],
+      colors: [clear, paper, paper, clear],
       stops: [0, (_above + _title) / area.height, 1 - _below / area.height, 1],
     );
     canvas.drawRect(area, Paint()..shader = gradient.createShader(area));
@@ -702,19 +725,6 @@ class RowTile extends StatelessWidget {
   }
 }
 
-/// Soft backgrounds and the ink that reads well on each.
-typedef Tint = ({Color color, Color back});
-const Tint mintTint = (color: Color(0xFF005F57), back: Color(0xFFC9EFE8));
-const personTints = <Tint>[
-  (color: Color(0xFF1F5F9E), back: Color(0xFFDDEBFA)),
-  (color: Color(0xFF8A4900), back: Color(0xFFFFE8C9)),
-  (color: Color(0xFF9E3A26), back: Color(0xFFFDE0DA)),
-  mintTint,
-  (color: Color(0xFF32682A), back: Color(0xFFDFF1D3)),
-  (color: Color(0xFF5B3F9E), back: Color(0xFFE8E1FA)),
-  (color: Color(0xFF943166), back: Color(0xFFFADFEC)),
-];
-
 /// Goes by the name, so a person or a wish has the same colour everywhere.
 Tint personTint(String name) => personTints[name.trim().toLowerCase().codeUnits.fold(0, (h, c) => (h * 17 + c) % 1000003) % personTints.length];
 
@@ -732,8 +742,12 @@ class SoftCircle extends StatelessWidget {
     alignment: Alignment.center,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      border: Border.all(color: Colors.white),
-      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(tint.back, Colors.white, .45)!, tint.back]),
+      border: Border.all(color: dark ? const Color(0x24FFFFFF) : Colors.white),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color.lerp(tint.back, Colors.white, dark ? .12 : .45)!, tint.back],
+      ),
       boxShadow: [BoxShadow(color: tint.color.withValues(alpha: .1), blurRadius: 6, offset: const Offset(0, 2))],
     ),
     child: child,
@@ -804,8 +818,8 @@ class OptionRow extends StatelessWidget {
         height: 24,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: selected ? teal : null,
-          border: Border.all(color: selected ? teal : const Color(0xFF7E8E9B), width: 1.6),
+          color: selected ? fill : null,
+          border: Border.all(color: selected ? fill : (dark ? muted : const Color(0xFF7E8E9B)), width: 1.6),
         ),
         child: selected ? const Center(child: AppIcon('check', size: 16, color: Colors.white, stroke: 2.6)) : null,
       ),
@@ -825,7 +839,7 @@ class FieldWarning extends StatelessWidget {
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF5F4),
+        color: redPaper,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: red, width: 1.5),
       ),
@@ -888,17 +902,17 @@ class LabeledField extends StatelessWidget {
             style: type(17),
             decoration: InputDecoration(
               hintText: hint,
-              hintStyle: type(17, color: const Color(0xFF5F7283)),
+              hintStyle: type(17, color: hintInk),
               filled: true,
-              fillColor: _white,
+              fillColor: paper,
               contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
-                borderSide: outlined ? const BorderSide(color: Color(0xFFB9CCD4)) : BorderSide.none,
+                borderSide: outlined ? BorderSide(color: fieldEdge) : BorderSide.none,
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: teal, width: 2),
+                borderSide: BorderSide(color: teal, width: 2),
               ),
             ),
           ),
@@ -923,8 +937,7 @@ Future<T?> showSheet<T>(
     isScrollControlled: true,
     constraints: const BoxConstraints(maxWidth: 560),
     useSafeArea: true,
-    backgroundColor: const Color(0xFFF6FBFC),
-    barrierColor: const Color(0x5910233D),
+    barrierColor: veil,
     sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
         ? AnimationStyle.noAnimation
         : const AnimationStyle(duration: Duration(milliseconds: 380), reverseDuration: Duration(milliseconds: 220)),
@@ -939,7 +952,7 @@ Future<T?> showSheet<T>(
                 width: 38,
                 height: 5,
                 margin: const EdgeInsets.only(bottom: 16),
-                decoration: BoxDecoration(color: const Color(0xFFBFDAD9), borderRadius: BorderRadius.circular(3)),
+                decoration: BoxDecoration(color: dark ? const Color(0xFF4A504E) : const Color(0xFFBFDAD9), borderRadius: BorderRadius.circular(3)),
               ),
             ),
             Semantics(header: true, child: Text(title, style: type(23, weight: 700, tight: -.02))),
@@ -1010,7 +1023,7 @@ void showToast(ScaffoldMessengerState messenger, String text) => messenger
         style: type(15, color: Colors.white),
       ),
       behavior: SnackBarBehavior.floating,
-      backgroundColor: navy,
+      backgroundColor: dark ? const Color(0xFF2E3432) : navy,
       width: isWide(messenger.context) ? 420 : null,
       margin: isWide(messenger.context) ? null : const EdgeInsets.fromLTRB(40, 0, 40, 184), // clear of the dock and any button above it
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -1065,8 +1078,8 @@ class SideBar extends StatelessWidget {
                         decoration: i == index
                             ? BoxDecoration(
                                 borderRadius: BorderRadius.circular(24),
-                                border: Border.all(color: const Color(0x80FFFFFF)),
-                                gradient: _mintGlass,
+                                border: Border.all(color: dark ? const Color(0x24FFFFFF) : const Color(0x80FFFFFF)),
+                                gradient: mintGlass,
                               )
                             : const BoxDecoration(),
                         child: ConstrainedBox(
@@ -1075,12 +1088,12 @@ class SideBar extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                             child: Row(
                               children: [
-                                AppIcon(icon, size: 24, stroke: 1.7, color: i == index ? tealInk : const Color(0xFF33475A)),
+                                AppIcon(icon, size: 24, stroke: 1.7, color: i == index ? tealInk : dockInk),
                                 const SizedBox(width: 13),
                                 Flexible(
                                   child: Text(
                                     label,
-                                    style: type(16, weight: i == index ? 600 : 500, color: i == index ? tealInk : const Color(0xFF33475A)),
+                                    style: type(16, weight: i == index ? 600 : 500, color: i == index ? tealInk : dockInk),
                                   ),
                                 ),
                               ],
@@ -1092,9 +1105,9 @@ class SideBar extends StatelessWidget {
                   ),
                 ),
               if (onAndroid != null) ...[
-                const Padding(
+                Padding(
                   padding: EdgeInsets.fromLTRB(8, 10, 8, 12),
-                  child: Divider(height: 1, thickness: 1, color: Color(0x667FA3AC)),
+                  child: Divider(height: 1, thickness: 1, color: dark ? hairline : const Color(0x667FA3AC)),
                 ),
                 Pressable(
                   onTap: onAndroid,
@@ -1102,8 +1115,8 @@ class SideBar extends StatelessWidget {
                   decoration: BoxDecoration(
                     gradient: glassTint,
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: _white, width: 1.5),
-                    boxShadow: const [BoxShadow(color: Color(0x263F9AA5), blurRadius: 12, offset: Offset(0, 5))],
+                    border: Border.all(color: edge, width: dark ? 1 : 1.5),
+                    boxShadow: glow(0x263F9AA5, 12, 5),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -1126,8 +1139,6 @@ class SideBar extends StatelessWidget {
     ),
   );
 }
-
-const _mintGlass = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFD9F5EE), Color(0xFFC3ECE2)]);
 
 /// The floating glass dock with its separate + button.
 class Dock extends StatelessWidget {
@@ -1168,10 +1179,7 @@ class Dock extends StatelessWidget {
               onHorizontalDragEnd: (d) => _settle(d.velocity.pixelsPerSecond.dx / box.maxWidth * tabs.length, still),
               onHorizontalDragCancel: () => _settle(0, still),
               child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(36),
-                  boxShadow: const [BoxShadow(color: Color(0x2E3F9AA5), blurRadius: 24, offset: Offset(0, 10))],
-                ),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(36), boxShadow: glow(0x2E3F9AA5, 24, 10)),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(36),
                   child: BackdropFilter(
@@ -1180,9 +1188,9 @@ class Dock extends StatelessWidget {
                       height: 70,
                       padding: const EdgeInsets.all(5),
                       decoration: BoxDecoration(
-                        color: const Color(0xA8EDF9FA),
+                        color: dark ? const Color(0xC7202423) : const Color(0xA8EDF9FA),
                         borderRadius: BorderRadius.circular(36),
-                        border: Border.all(color: const Color(0x80FFFFFF)),
+                        border: Border.all(color: dark ? const Color(0x24FFFFFF) : const Color(0x80FFFFFF)),
                       ),
                       child: Stack(
                         children: [
@@ -1202,8 +1210,8 @@ class Dock extends StatelessWidget {
                               key: const ValueKey('dock glass'),
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(30),
-                                border: Border.all(color: const Color(0x80FFFFFF)),
-                                gradient: _mintGlass,
+                                border: Border.all(color: dark ? const Color(0x24FFFFFF) : const Color(0x80FFFFFF)),
+                                gradient: mintGlass,
                               ),
                             ),
                           ),
@@ -1220,7 +1228,7 @@ class Dock extends StatelessWidget {
                                         child: Column(
                                           mainAxisAlignment: MainAxisAlignment.center,
                                           children: [
-                                            AppIcon(icon, size: 26, stroke: 1.7, color: i == index ? tealInk : const Color(0xFF33475A)),
+                                            AppIcon(icon, size: 26, stroke: 1.7, color: i == index ? tealInk : dockInk),
                                             const SizedBox(height: 3),
                                             Padding(
                                               padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -1230,7 +1238,7 @@ class Dock extends StatelessWidget {
                                                   label,
                                                   maxLines: 1,
                                                   textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
-                                                  style: type(13, weight: i == index ? 600 : 500, color: i == index ? tealInk : const Color(0xFF33475A)),
+                                                  style: type(13, weight: i == index ? 600 : 500, color: i == index ? tealInk : dockInk),
                                                 ),
                                               ),
                                             ),
@@ -1258,9 +1266,14 @@ class Dock extends StatelessWidget {
           radius: 30,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: const RadialGradient(center: Alignment(-.3, -.5), radius: .9, colors: [Color(0xFF19A08F), teal, Color(0xFF005A52)], stops: [0, .5, 1]),
-            border: Border.all(color: const Color(0xFFD3F4F0), width: 2.5),
-            boxShadow: const [BoxShadow(color: Color(0x4D00766C), blurRadius: 20, offset: Offset(0, 8))],
+            gradient: const RadialGradient(
+              center: Alignment(-.3, -.5),
+              radius: .9,
+              colors: [Color(0xFF19A08F), Color(0xFF00766C), Color(0xFF005A52)],
+              stops: [0, .5, 1],
+            ),
+            border: Border.all(color: dark ? const Color(0x38FFFFFF) : const Color(0xFFD3F4F0), width: dark ? 1.5 : 2.5),
+            boxShadow: glow(0x4D00766C, 20, 8),
           ),
           child: const SizedBox.square(
             dimension: 60,
@@ -1295,7 +1308,7 @@ class SwitchRow extends StatelessWidget {
         margin: const EdgeInsets.only(left: 10),
         padding: const EdgeInsets.all(3),
         alignment: on ? Alignment.centerRight : Alignment.centerLeft,
-        decoration: BoxDecoration(color: on ? teal : const Color(0xFF7A8A97), borderRadius: BorderRadius.circular(16)),
+        decoration: BoxDecoration(color: on ? fill : (dark ? const Color(0xFF6A7270) : const Color(0xFF7A8A97)), borderRadius: BorderRadius.circular(16)),
         child: const DecoratedBox(
           decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle),
           child: SizedBox.square(dimension: 24),

@@ -49,8 +49,8 @@ class MyAvatar extends StatelessWidget {
       padding: const EdgeInsets.all(2.5),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: const Color(0x80FFFFFF),
-        border: Border.all(color: const Color(0x7300766C)),
+        color: dark ? const Color(0x33000000) : const Color(0x80FFFFFF),
+        border: Border.all(color: dark ? const Color(0x666FDCC4) : const Color(0x7300766C)),
       ),
       child: account == null
           ? SoftCircle(
@@ -80,7 +80,7 @@ class ImportedLine extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(10, 16, 10, 0),
     child: Row(
       children: [
-        const AppIcon('receipt', size: 28, color: muted, stroke: 1.6),
+        AppIcon('receipt', size: 28, color: muted, stroke: 1.6),
         const SizedBox(width: 14),
         Expanded(
           child: Text('Imported from receipt', style: type(16, color: muted)),
@@ -127,12 +127,12 @@ class CountingAmount extends StatelessWidget {
 /// What a transaction did to the user's money: +₹500 came in, −₹500 went out.
 String moved(Tx tx) => signed(tx.type.incoming ? tx.paise : -tx.paise);
 
-({String icon, Color color, Color back}) txLook(TxType type) => switch (type) {
-  TxType.personal => (icon: 'bag', color: const Color(0xFF1F5F9E), back: const Color(0xFFDDEBFA)),
-  TxType.lent => (icon: 'out', color: const Color(0xFF9A5200), back: const Color(0xFFFFEBD0)),
-  TxType.loanRepayment => (icon: 'out', color: const Color(0xFFB2452F), back: const Color(0xFFFDE0DA)),
-  TxType.borrowed => (icon: 'in', color: teal, back: const Color(0xFFD2F3EC)),
-  TxType.repaymentReceived => (icon: 'in', color: const Color(0xFF39752B), back: const Color(0xFFDFF1D3)),
+({String icon, Tint tint}) txLook(TxType type) => switch (type) {
+  TxType.personal => (icon: 'bag', tint: blueTint),
+  TxType.lent => (icon: 'out', tint: lentTint),
+  TxType.loanRepayment => (icon: 'out', tint: repaidTint),
+  TxType.borrowed => (icon: 'in', tint: borrowedTint),
+  TxType.repaymentReceived => (icon: 'in', tint: gotBackTint),
 };
 
 /// The kind of transaction, as an icon on a soft glassy circle.
@@ -144,8 +144,8 @@ class TxIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = txLook(type);
     return SoftCircle(
-      tint: (color: look.color, back: look.back),
-      child: AppIcon(look.icon, size: 22, color: look.color, stroke: 2),
+      tint: look.tint,
+      child: AppIcon(look.icon, size: 22, color: look.tint.color, stroke: 2),
     );
   }
 }
@@ -243,7 +243,7 @@ class _SwipeToEditState extends State<_SwipeToEdit> {
                   width: 58,
                   height: 46,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(gradient: ready ? null : glassTint, color: ready ? teal : null, borderRadius: BorderRadius.circular(23)),
+                  decoration: BoxDecoration(gradient: ready ? null : glassTint, color: ready ? fill : null, borderRadius: BorderRadius.circular(23)),
                   child: AppIcon('pen', size: 23, color: ready ? Colors.white : teal, stroke: 2),
                 ),
               AnimatedContainer(
@@ -300,6 +300,7 @@ class SpendingCard extends StatelessWidget {
       builder: (context, month, _) {
         final today = Scope.today(context);
         return GlassCard(
+          main: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -333,7 +334,7 @@ class SpendingCard extends StatelessWidget {
                                   style: type(15, weight: 600),
                                 ),
                                 const SizedBox(width: 5),
-                                const AppIcon('chev', size: 15, color: navy, stroke: 2.4),
+                                AppIcon('chev', size: 15, color: navy, stroke: 2.4),
                               ],
                             ),
                           ),
@@ -396,7 +397,7 @@ class _Eye extends StatelessWidget {
       radius: 24,
       child: SizedBox.square(
         dimension: 48,
-        child: Center(child: AppIcon(hidden.value ? 'eyeoff' : 'eye', size: 21, color: muted)),
+        child: Center(child: AppIcon(hidden.value ? 'eyeoff' : 'eye', size: 21, color: onCard(muted))),
       ),
     );
   }
@@ -411,8 +412,12 @@ class _GlassPill extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: const Color(0xB3FFFFFF)),
-      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xCCFFFFFF), Color(0x66FFFFFF)]),
+      border: Border.all(color: dark ? const Color(0x2EFFFFFF) : const Color(0xB3FFFFFF)),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: dark ? const [Color(0x2E000000), Color(0x40000000)] : const [Color(0xCCFFFFFF), Color(0x66FFFFFF)],
+      ),
     ),
     child: child,
   );
@@ -434,13 +439,10 @@ class _Trend extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           _GlassPill(
-            child: Text(
-              change == 0 ? 'Same' : '${change < 0 ? '↓' : '↑'} $by',
-              style: type(14.5, weight: 600, color: change < 0 ? teal : const Color(0xFF2C4053)),
-            ),
+            child: Text(change == 0 ? 'Same' : '${change < 0 ? '↓' : '↑'} $by', style: type(14.5, weight: 600, color: onCard(change < 0 ? teal : inkSoft))),
           ),
           const SizedBox(height: 3),
-          Text('${change == 0 ? 'as' : 'vs'} $than', style: type(12.5, color: const Color(0xFF2C4053))),
+          Text('${change == 0 ? 'as' : 'vs'} $than', style: type(12.5, color: onCard(inkSoft))),
         ],
       ),
     );
@@ -473,7 +475,7 @@ class BudgetLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final over = budgetLevel(spent, budget) == BudgetLevel.over, color = over ? red : const Color(0xFF2C4053);
+    final over = budgetLevel(spent, budget) == BudgetLevel.over, color = over ? redOnCard : onCard(inkSoft);
     return Padding(
       padding: const EdgeInsets.only(top: 8, right: 4),
       child: Column(
@@ -483,11 +485,11 @@ class BudgetLine extends StatelessWidget {
             borderRadius: BorderRadius.circular(4),
             child: Container(
               height: 7,
-              color: const Color(0x1F10233D),
+              color: dark ? const Color(0x33FFFFFF) : const Color(0x1F10233D),
               alignment: Alignment.centerLeft,
               child: FractionallySizedBox(
                 widthFactor: over ? 1 : spent / budget,
-                child: ColoredBox(color: over ? red : teal, child: const SizedBox.expand()),
+                child: ColoredBox(color: over ? redOnCard : (dark ? Colors.white : teal), child: const SizedBox.expand()),
               ),
             ),
           ),
