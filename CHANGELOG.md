@@ -1,5 +1,18 @@
 # Versions
 
+## 1.6.0, 1 January 2027
+
+- Dark mode, in black and emerald. Choose Light, Dark or the same as your phone in Account. Each device remembers its own choice.
+- To edit a transaction from a list, hold it and then swipe it to the right. A plain swipe now always turns the page. Holding and swiping can be turned off in Account.
+- The card about the website is lower down in Account, below Privacy.
+- A Call button on a person's page opens the phone's dialer with their number. They need not be in your contacts. Without a number, Call is gray.
+- Update the app, in Account under About, looks for a newer version and downloads it. Home also says when one is out.
+- Signing in for the first time no longer jumps to Home.
+- After you save, change or delete a transaction, a wishlist item or a subscription, a bar above the dock offers Undo. Swipe it sideways to dismiss it.
+- On the website, the SMS button of a reminder opens the message filled in on Android too.
+
+Installs over 1.5.0 and 1.4.0. Coming from 1.3 or older, see the note under 1.4.0.
+
 ## 1.5.0, 30 December 2026
 
 - Rupolog opens straight into the app. You can look around without an account.

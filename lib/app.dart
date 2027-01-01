@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'about.dart';
@@ -89,6 +91,13 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     widget.device.watchFront(widget.lock.inFront);
     _addDue();
     _lookForShared();
+    appearance.addListener(_redraw);
+    widget.device.readAppearance().then((a) {
+      if (mounted) appearance.value = a;
+    });
+    widget.device.readSwipe().then((on) {
+      if (mounted) swipeToEdit.value = on;
+    });
     widget.device.readHidden().then((hidden) {
       if (mounted) _hidden.value = hidden;
     });
@@ -98,6 +107,20 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
       if (mounted && !_guest && (state == null || state == AppLifecycleState.resumed)) widget.lock.askIfDue();
     });
   }
+
+  /// Colours are not handed down through the screens, so a change draws every one
+  /// again, also those covered by another.
+  void _redraw() {
+    void again(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(again);
+    }
+
+    again(context as Element);
+  }
+
+  @override
+  void didChangePlatformBrightness() => _redraw();
 
   /// App Lock hides nothing until there are someone's records to hide.
   bool get _locked => widget.lock.locked && !widget.data.guest;
@@ -166,6 +189,7 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     widget.data.removeListener(_addDue);
     widget.data.removeListener(_openShared);
     widget.lock.removeListener(_openShared);
+    appearance.removeListener(_redraw);
     WidgetsBinding.instance.removeObserver(this);
     _month.dispose();
     _hidden.dispose();
@@ -179,26 +203,41 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     navigatorKey: _navigator,
     debugShowCheckedModeBanner: false,
     theme: appTheme(),
-    builder: (context, child) => Scope(
-      data: widget.data,
-      clock: widget.today,
-      month: _month,
-      device: widget.device,
-      lock: widget.lock,
-      session: widget.session,
-      child: LockGate(
-        lock: widget.lock,
+    builder: (context, child) => AnnotatedRegion(
+      value: _bars(),
+      child: Scope(
+        data: widget.data,
+        clock: widget.today,
+        month: _month,
         device: widget.device,
-        waiting: _waiting,
-        off: _guest,
+        lock: widget.lock,
         session: widget.session,
-        child: HideAmounts(
-          notifier: _hidden,
-          child: _Trouble(child: child!),
+        child: LockGate(
+          lock: widget.lock,
+          device: widget.device,
+          waiting: _waiting,
+          off: _guest,
+          session: widget.session,
+          child: HideAmounts(
+            notifier: _hidden,
+            child: _Trouble(child: child!),
+          ),
         ),
       ),
     ),
     home: const Shell(),
+  );
+}
+
+/// The clock and the buttons of the phone itself, readable on the page.
+SystemUiOverlayStyle _bars() {
+  final page = dark ? Colors.black : const Color(0xFFF1FBFD), ink = dark ? Brightness.light : Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: kIsWeb ? page : Colors.transparent, // a browser colours its own bar with it
+    statusBarIconBrightness: ink,
+    statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+    systemNavigationBarColor: page,
+    systemNavigationBarIconBrightness: ink,
   );
 }
 
@@ -243,6 +282,12 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     final data = Scope.of(context), wide = isWide(context), device = Scope.deviceOf(context);
     void add() => data.loaded ? addEntry(context) : null;
+    // The pages are taken away while records load, as after the first sign-in.
+    // They come back on the tab that the dock shows.
+    if (!_pages.hasClients && _pages.initialPage != _tab) {
+      _pages.dispose();
+      _pages = PageController(initialPage: _tab);
+    }
     return PopScope(
       canPop: _tab == 0,
       onPopInvokedWithResult: (left, _) {

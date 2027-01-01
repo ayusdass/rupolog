@@ -61,7 +61,7 @@ class _QuestionState extends State<_Question> {
             if (_open)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
-                child: Text(widget.passage.text, style: type(16, color: const Color(0xFF2C4053), height: 1.45)),
+                child: Text(widget.passage.text, style: type(16, color: inkSoft, height: 1.45)),
               ),
           ],
         ),
@@ -97,7 +97,7 @@ class AboutScreen extends StatelessWidget {
             leading: const AppIcon('doc'),
             title: 'Open source licences',
             sub: 'The free software inside Rupolog',
-            end: const AppIcon('right', size: 20, color: navy, stroke: 2),
+            end: AppIcon('right', size: 20, color: navy, stroke: 2),
             onTap: () => showLicensePage(context: context, applicationName: 'Rupolog', applicationVersion: appVersion),
           ),
         ],
@@ -132,7 +132,7 @@ class _TextPage extends StatelessWidget {
         SectionTitle(p.title),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: Text(p.text, style: type(16, color: const Color(0xFF2C4053), height: 1.5)),
+          child: Text(p.text, style: type(16, color: inkSoft, height: 1.5)),
         ),
       ],
     ],

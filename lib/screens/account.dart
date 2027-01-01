@@ -11,6 +11,7 @@ import 'about.dart';
 import 'common.dart';
 import 'delete_account.dart';
 import 'sign_in.dart';
+import 'update.dart';
 
 const _delays = {0: 'Immediately', 1: 'After 1 minute', 5: 'After 5 minutes'};
 
@@ -21,7 +22,7 @@ class AccountScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final upi = Scope.of(context).upi, lock = Scope.lockOf(context), account = Scope.sessionOf(context).account;
     final web = Scope.deviceOf(context).inBrowser;
-    const arrow = AppIcon('right', size: 20, color: navy, stroke: 2);
+    final arrow = AppIcon('right', size: 20, color: navy, stroke: 2);
     return ListenableBuilder(
       listenable: lock,
       builder: (context, _) => AppPage(
@@ -62,6 +63,7 @@ class AccountScreen extends StatelessWidget {
             )
           else
             GlassCard(
+              main: true,
               child: Row(
                 children: [
                   Pressable(onTap: () => _changePicture(context), semanticLabel: 'Change profile picture', radius: 32, child: const MyAvatar(size: 64)),
@@ -71,7 +73,7 @@ class AccountScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(account.label, style: type(20, weight: 700)),
-                        if (account.name.isNotEmpty) Text(account.email, style: type(14.5, color: muted, height: 1.35)),
+                        if (account.name.isNotEmpty) Text(account.email, style: type(14.5, color: onCard(muted), height: 1.35)),
                         const SizedBox(height: 6),
                         const _Sent(),
                       ],
@@ -80,10 +82,20 @@ class AccountScreen extends StatelessWidget {
                 ],
               ),
             ),
-          if (!web) const _WebCard(),
           const SectionTitle('Settings'),
           SolidList(
             children: [
+              const _Appearance(),
+              ValueListenableBuilder(
+                valueListenable: swipeToEdit,
+                builder: (context, on, _) => SwitchRow(
+                  icon: 'pen',
+                  label: 'Hold and swipe to edit',
+                  sub: 'Hold a transaction, then swipe right',
+                  on: on,
+                  onTap: () => Scope.deviceOf(context).writeSwipe(swipeToEdit.value = !on),
+                ),
+              ),
               RowTile(leading: const AppIcon('upi'), title: 'My UPI ID', sub: upi.isEmpty ? 'Not set' : upi, end: arrow, onTap: () => editUpi(context)),
             ],
           ),
@@ -125,6 +137,7 @@ class AccountScreen extends StatelessWidget {
               ],
             ),
           ],
+          if (!web) const _WebCard(),
           const SectionTitle('Help and support'),
           SolidList(
             children: [
@@ -135,6 +148,7 @@ class AccountScreen extends StatelessWidget {
           const SectionTitle('About'),
           SolidList(
             children: [
+              if (!web) const UpdateRow(),
               if (!web)
                 RowTile(
                   leading: const AppIcon('share'),
@@ -287,6 +301,69 @@ class AccountScreen extends StatelessWidget {
   }
 }
 
+/// Light, dark, or whatever the phone or computer is set to.
+class _Appearance extends StatelessWidget {
+  const _Appearance();
+
+  @override
+  Widget build(BuildContext context) {
+    final device = Scope.deviceOf(context), it = device.inBrowser ? 'device' : 'phone';
+    Widget choice(Appearance a, String label) {
+      final on = appearance.value == a;
+      return Expanded(
+        flex: a == Appearance.same ? 5 : 3,
+        child: Semantics(
+          inMutuallyExclusiveGroup: true,
+          checked: on,
+          child: Pressable(
+            onTap: () {
+              appearance.value = a;
+              device.writeAppearance(a);
+            },
+            radius: 15,
+            // A drop of glass on the chosen one.
+            decoration: on
+                ? BoxDecoration(
+                    gradient: mintGlass,
+                    borderRadius: BorderRadius.circular(15),
+                    border: Border.all(color: edge),
+                    boxShadow: glow(0x263F9AA5, 8, 3),
+                  )
+                : const BoxDecoration(),
+            child: SizedBox(
+              height: 48,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      style: type(15, weight: on ? 600 : 500, color: on ? tealInk : inkSoft),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        RowTile(leading: const AppIcon('moon'), title: 'Appearance', sub: 'On this $it only'),
+        Container(
+          margin: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(color: mist, borderRadius: BorderRadius.circular(18)),
+          child: Row(children: [choice(Appearance.light, 'Light'), choice(Appearance.dark, 'Dark'), choice(Appearance.same, 'Same as $it')]),
+        ),
+      ],
+    );
+  }
+}
+
 /// Tells people with the phone app that the same records are on the web.
 class _WebCard extends StatelessWidget {
   const _WebCard();
@@ -301,7 +378,7 @@ class _WebCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const SoftCircle(tint: mintTint, size: 46, child: AppIcon('globe', size: 25)),
+              SoftCircle(tint: mintTint, size: 46, child: AppIcon('globe', size: 25)),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -309,7 +386,7 @@ class _WebCard extends StatelessWidget {
                   children: [
                     Text('Rupolog is on the web too', style: type(17, weight: 600)),
                     const SizedBox(height: 2),
-                    Text('For an iPhone or a computer, with the same records.', style: type(14.5, color: const Color(0xFF2C4053), height: 1.35)),
+                    Text('For an iPhone or a computer, with the same records.', style: type(14.5, color: inkSoft, height: 1.35)),
                   ],
                 ),
               ),

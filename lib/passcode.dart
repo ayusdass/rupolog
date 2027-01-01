@@ -87,18 +87,18 @@ class _CodeFieldState extends State<CodeField> {
         hintText: widget.label,
         hintStyle: type(16, color: muted),
         filled: true,
-        fillColor: const Color(0xFFFBFDFE),
+        fillColor: paper,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: hairline),
+          borderSide: BorderSide(color: dark ? fieldEdge : hairline),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: hairline),
+          borderSide: BorderSide(color: dark ? fieldEdge : hairline),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: teal, width: 2),
+          borderSide: BorderSide(color: teal, width: 2),
         ),
       ),
     ),

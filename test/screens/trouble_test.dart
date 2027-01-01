@@ -103,6 +103,30 @@ void main() {
     expect(find.text(line), findsNothing);
   });
 
+  // As on a real phone right after the first sign-in, when the server takes a moment.
+  testWidgets('waiting for the records leaves you on the tab you were on', (t) async {
+    final data = StaleData(FakeFirebaseFirestore(), 'A')..stale = false;
+    await show(t, data);
+    await t.tab('People');
+    data.stale = true;
+    data.refresh();
+    await t.pumpAndSettle();
+    expect(find.textContaining('Waiting for the internet'), findsOneWidget);
+    data.stale = false;
+    data.refresh();
+    await t.pumpAndSettle();
+    expect(find.bySemanticsLabel('Add person').hitTestable(), findsOneWidget);
+    expect(find.text('Overview').hitTestable(), findsNothing);
+    data.stale = true;
+    data.refresh();
+    await t.pumpAndSettle();
+    await t.tab('Activity'); // tapped while waiting
+    data.stale = false;
+    data.refresh();
+    await t.pumpAndSettle();
+    expect(find.text('Activity').hitTestable(), findsNWidgets(2), reason: 'its title and its tab');
+  });
+
   testWidgets('opened again after days, due payments wait for fresh records', (t) async {
     var today = '2026-12-29';
     final data = StaleData(FakeFirebaseFirestore(), 'A')

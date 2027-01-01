@@ -3,12 +3,51 @@ import 'dart:async';
 import 'package:expensetracker/ledger.dart';
 import 'package:expensetracker/look.dart';
 import 'package:expensetracker/screens/common.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../harness.dart';
 import '../sample.dart';
 
 void main() {
+  testWidgets('someone with a number can be called, from the phone’s own dialer', (t) async {
+    final phone = FakeDevice();
+    await pumpApp(
+      t,
+      device: phone,
+      people: [
+        ...samplePeople.where((p) => p.id != 'rahul'),
+        const Person(id: 'rahul', name: 'Rahul', phone: '+91 (98555) 01-001'),
+      ],
+    );
+    await t.tab('People');
+    await t.tapOn('Kabir');
+    await t.tapOn('Call'); // gray, as there is no number yet
+    expect(phone.links, isEmpty);
+    expect(find.text('No number added. Tap the pencil to add one.'), findsOneWidget);
+    expect(find.text('Save'), findsNothing, reason: 'no form opens by itself');
+    await t.tapLabel('Back');
+    await t.tapOn('Rahul');
+    await t.tapOn('Call');
+    expect(phone.links, ['tel:+919855501001']);
+    phone.linkFails = true;
+    await t.tapOn('Call');
+    expect(find.text('No phone app opened. The number is +91 (98555) 01-001.'), findsOneWidget);
+  });
+
+  testWidgets('a computer has nothing to call with', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    try {
+      await pumpApp(t, device: FakeDevice()..inBrowser = true);
+      await t.tapOn(find.text('People').last);
+      await t.tapOn('Rahul');
+      expect(find.text('Remind'), findsOneWidget);
+      expect(find.text('Call'), findsNothing);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
   testWidgets('People lists everyone, settled or not', (t) async {
     await pumpApp(t);
     await t.tab('People');

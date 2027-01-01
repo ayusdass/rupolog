@@ -19,13 +19,14 @@ class SubscriptionsScreen extends StatelessWidget {
       bottom: PillButton(label: 'Add subscription', icon: 'plus', kind: PillKind.glass, big: true, onTap: () => _edit(context)),
       children: [
         GlassCard(
+          main: true,
           padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Every month', style: type(18.5, weight: 600)),
               BigAmount(rupees(all.fold(0, (a, s) => a + s.paise))),
-              Text('Added to your spending on each date', style: type(15.5, color: muted)),
+              Text('Added to your spending on each date', style: type(15.5, color: onCard(muted))),
             ],
           ),
         ),
@@ -90,11 +91,15 @@ Future<void> _edit(BuildContext context, [Subscription? old]) {
         );
         final adds = next == now && !data.txs.any((t) => t.id == '${s.id}_$now');
         data.saveSubscription(s);
-        toast(context, adds ? 'Saved, and added for today' : 'Saved');
+        toast(
+          context,
+          adds ? 'Saved, and added for today' : 'Saved',
+          undo: () => data.putBack(subscription: old, withoutSubscription: old == null ? s.id : null, without: [if (adds) '${s.id}_$now']),
+        );
         Navigator.pop(context);
       }
 
-      const arrow = AppIcon('right', size: 20, color: navy, stroke: 2);
+      final arrow = AppIcon('right', size: 20, color: navy, stroke: 2);
       return [
         LabeledField(
           label: 'Name',
@@ -143,6 +148,7 @@ Future<void> _edit(BuildContext context, [Subscription? old]) {
             kind: PillKind.plain,
             onTap: () {
               data.deleteSubscription(old.id);
+              toast(context, 'Removed', undo: () => data.putBack(subscription: old));
               Navigator.pop(context);
             },
           ),

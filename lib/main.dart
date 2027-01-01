@@ -47,9 +47,14 @@ Future<void> main() async {
 }
 
 Future<void> _start() async {
+  final Device device = kIsWeb ? Browser() : PhoneDevice();
+  try {
+    appearance.value = await device.readAppearance();
+  } catch (e) {
+    debugPrint('Reading the appearance failed: ${e.runtimeType}'); // light, then
+  }
   runApp(const _Message(null));
   try {
-    final Device device = kIsWeb ? Browser() : PhoneDevice();
     final (accounts, setting) = await persistently(() async {
       final accounts = await connect();
       // Read after connecting, which forgets the passcode of someone signed out.

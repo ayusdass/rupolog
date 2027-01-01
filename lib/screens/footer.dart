@@ -21,7 +21,7 @@ class SiteFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const ink = Color(0xFF2C4053);
+    final ink = inkSoft;
     void open(String link) => Scope.deviceOf(context).openLink(link);
     Widget icon(String drawing, String label, String link) => Pressable(
       onTap: () => open(link),
@@ -30,7 +30,7 @@ class SiteFooter extends StatelessWidget {
       child: SizedBox.square(
         dimension: 48,
         child: Center(
-          child: SvgPicture.string(drawing, width: 22, height: 22, colorFilter: const ColorFilter.mode(ink, BlendMode.srcIn), excludeFromSemantics: true),
+          child: SvgPicture.string(drawing, width: 22, height: 22, colorFilter: ColorFilter.mode(ink, BlendMode.srcIn), excludeFromSemantics: true),
         ),
       ),
     );
@@ -46,7 +46,7 @@ class SiteFooter extends StatelessWidget {
       padding: const EdgeInsets.only(top: 40),
       child: Column(
         children: [
-          const Divider(height: 1, thickness: 1, color: Color(0x667FA3AC)),
+          Divider(height: 1, thickness: 1, color: dark ? hairline : const Color(0x667FA3AC)),
           const SizedBox(height: 8),
           Wrap(
             alignment: WrapAlignment.center,

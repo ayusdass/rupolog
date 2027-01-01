@@ -48,6 +48,11 @@ extension type _Pbkdf2._(JSObject _) implements JSObject {
   external factory _Pbkdf2({String name, JSUint8Array salt, int iterations, String hash});
 }
 
+/// Makes the page behind the app light or dark. index.html does the same before
+/// the app has opened.
+@JS('rupologPaint')
+external void paintPage();
+
 /// Whether the website was opened from the Home Screen, like an app.
 bool onHomeScreen() => window.matchMedia('(display-mode: standalone)').matches || (_standalone ?? false);
 @JS('navigator.standalone')

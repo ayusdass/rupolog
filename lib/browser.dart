@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'colours.dart';
 import 'device.dart';
 import 'page.dart' if (dart.library.js_interop) 'page_web.dart';
 import 'receipt.dart';
@@ -28,13 +29,10 @@ class Browser implements Device {
   /// WhatsApp's own web address opens its app on a phone and WhatsApp Web on a
   /// computer.
   @override
-  Future<bool> openChat(Channel channel, String number, String message) {
-    final text = Uri.encodeComponent(message);
-    return openLink(switch (channel) {
-      Channel.whatsApp => 'https://wa.me/${number.substring(1)}?text=$text',
-      Channel.sms => 'sms:$number&body=$text',
-    });
-  }
+  Future<bool> openChat(Channel channel, String number, String message) => openLink(switch (channel) {
+    Channel.whatsApp => 'https://wa.me/${number.substring(1)}?text=${Uri.encodeComponent(message)}',
+    Channel.sms => smsLink(number, message),
+  });
 
   @override
   Future<bool> saveCopy(String name, String text) async => download(name, text);
@@ -43,6 +41,19 @@ class Browser implements Device {
   Future<bool> readHidden() async => await SharedPreferencesAsync().getBool('hide_amounts') ?? false;
   @override
   Future<void> writeHidden(bool hidden) => SharedPreferencesAsync().setBool('hide_amounts', hidden);
+
+  @override
+  Future<bool> readSwipe() async => await SharedPreferencesAsync().getBool('swipe_to_edit') ?? true;
+  @override
+  Future<void> writeSwipe(bool on) => SharedPreferencesAsync().setBool('swipe_to_edit', on);
+
+  @override
+  Future<Appearance> readAppearance() => keptAppearance();
+  @override
+  Future<void> writeAppearance(Appearance a) async {
+    await SharedPreferencesAsync().setString(appearanceKey, a.name);
+    paintPage();
+  }
 
   @override
   AddHome get homeScreen {
@@ -79,6 +90,12 @@ class Browser implements Device {
   Future<void> writeLock(LockSetting s) => SharedPreferencesAsync().setInt(_minutes, s.minutes);
 
   // What follows is never offered in a browser.
+  @override
+  Future<String?> newestVersion() async => null; // the page is always the newest
+  @override
+  Future<String?> updateOn(String day) async => null;
+  @override
+  Future<void> updateLater(String day) async {}
   @override
   Future<({String name, String phone})?> pickContact() async => null;
   @override

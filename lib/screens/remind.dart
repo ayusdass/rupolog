@@ -68,7 +68,7 @@ Future<void> remind(BuildContext context, Person person) async {
             leading: const AppIcon('upi'),
             title: 'Add my UPI ID',
             sub: 'So they know where to pay you',
-            end: const AppIcon('right', size: 20, color: navy, stroke: 2),
+            end: AppIcon('right', size: 20, color: navy, stroke: 2),
             onTap: () async {
               final saved = await editUpi(context);
               if (context.mounted && saved != null && saved.isNotEmpty) setState(() => message.text = toggleUpi(message.text, saved));

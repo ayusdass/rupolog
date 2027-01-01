@@ -61,7 +61,7 @@ Future<BillSplit?> editSplit(BuildContext context, {required int? paise, require
               margin: const EdgeInsets.only(top: 12),
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: dark ? mist : Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: teal, width: 1.5),
               ),

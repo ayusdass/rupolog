@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:ui';
@@ -11,6 +12,8 @@ import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'about.dart';
+import 'colours.dart';
 import 'receipt.dart';
 
 enum Channel {
@@ -38,6 +41,17 @@ typedef Shared = ({String text, String? picture});
 /// is already opened from there.
 enum AddHome { no, button, iPhone, menu }
 
+/// Kept as the word itself, which web/index.html reads too.
+const appearanceKey = 'appearance';
+Future<Appearance> keptAppearance() async => Appearance.values.asNameMap()[await SharedPreferencesAsync().getString(appearanceKey)] ?? Appearance.light;
+
+/// Opens a text message filled in. Apple's Messages wants & before the text,
+/// all others ?. In a browser too, where the device is the visitor's.
+String smsLink(String number, String message) {
+  final apple = defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.macOS;
+  return 'sms:$number${apple ? '&' : '?'}body=${Uri.encodeComponent(message)}';
+}
+
 /// Where a browser keeps its passcode, never as typed.
 const passcodeKey = 'passcode';
 
@@ -58,6 +72,14 @@ abstract interface class Device {
 
   /// Opens a web page in the browser or the shop's own app.
   Future<bool> openLink(String link);
+
+  /// The newest version of the phone app on GitHub, or null if it cannot be
+  /// found out now.
+  Future<String?> newestVersion();
+
+  /// The same, but asks only once a day. Null on a day put off by [updateLater].
+  Future<String?> updateOn(String day);
+  Future<void> updateLater(String day);
 
   /// Offers a copy of this app to another app, such as WhatsApp, to send.
   Future<bool> shareApp();
@@ -92,7 +114,15 @@ abstract interface class Device {
   /// Whether amounts are shown as dots on this phone.
   Future<bool> readHidden();
   Future<void> writeHidden(bool hidden);
+
+  /// Whether holding and swiping a transaction edits it, on this device.
+  Future<bool> readSwipe();
+  Future<void> writeSwipe(bool on);
   Future<void> writeLock(LockSetting s);
+
+  /// Light unless chosen otherwise, on this device only.
+  Future<Appearance> readAppearance();
+  Future<void> writeAppearance(Appearance a);
 
   AddHome get homeScreen;
   void addToHomeScreen();
@@ -140,11 +170,44 @@ class PhoneDevice implements Device {
   }
 
   @override
+  Future<String?> newestVersion() async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+    try {
+      final ask = await client.getUrl(Uri.parse(newestRelease));
+      final answer = await ask.close().timeout(const Duration(seconds: 8));
+      if (answer.statusCode != 200) return null;
+      return releaseVersion(jsonDecode(await answer.transform(utf8.decoder).join().timeout(const Duration(seconds: 8))));
+    } catch (e) {
+      debugPrint('Looking for an update failed: ${e.runtimeType}');
+      return null;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  @override
+  Future<String?> updateOn(String day) async {
+    final kept = SharedPreferencesAsync();
+    if (await kept.getString('update_later') == day) return null;
+    if (await kept.getString('update_day') != day) {
+      final v = await newestVersion();
+      if (v != null) {
+        await kept.setString('update_version', v);
+        await kept.setString('update_day', day);
+      }
+    }
+    return kept.getString('update_version');
+  }
+
+  @override
+  Future<void> updateLater(String day) => SharedPreferencesAsync().setString('update_later', day);
+
+  @override
   Future<bool> openChat(Channel channel, String number, String message) async {
     final text = Uri.encodeComponent(message);
     final link = switch (channel) {
       Channel.whatsApp => 'whatsapp://send?phone=${number.substring(1)}&text=$text',
-      Channel.sms => 'sms:$number${defaultTargetPlatform == TargetPlatform.iOS ? '&' : '?'}body=$text',
+      Channel.sms => smsLink(number, message),
     };
     try {
       return await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
@@ -274,6 +337,11 @@ class PhoneDevice implements Device {
   Future<void> writeHidden(bool hidden) => SharedPreferencesAsync().setBool('hide_amounts', hidden);
 
   @override
+  Future<bool> readSwipe() async => await SharedPreferencesAsync().getBool('swipe_to_edit') ?? true;
+  @override
+  Future<void> writeSwipe(bool on) => SharedPreferencesAsync().setBool('swipe_to_edit', on);
+
+  @override
   Future<LockSetting> readLock() async {
     final minutes = await SharedPreferencesAsync().getInt(_key);
     return LockSetting(on: minutes != null, minutes: minutes ?? 0);
@@ -281,6 +349,22 @@ class PhoneDevice implements Device {
 
   @override
   Future<void> writeLock(LockSetting s) => s.on ? SharedPreferencesAsync().setInt(_key, s.minutes) : SharedPreferencesAsync().remove(_key);
+
+  @override
+  Future<Appearance> readAppearance() async {
+    final a = await keptAppearance();
+    await _tellPhone(a); // a phone set to dark would open a light app in black
+    return a;
+  }
+
+  @override
+  Future<void> writeAppearance(Appearance a) async {
+    await SharedPreferencesAsync().setString(appearanceKey, a.name);
+    await _tellPhone(a);
+  }
+
+  /// So that the opening screen matches.
+  static Future<void> _tellPhone(Appearance a) => _native.invokeMethod('appearance', a.name);
 
   // The app is already there.
   @override

@@ -23,13 +23,14 @@ class WishlistScreen extends StatelessWidget {
       bottom: PillButton(label: 'Add item', icon: 'plus', kind: PillKind.glass, big: true, onTap: () => _edit(context)),
       children: [
         GlassCard(
+          main: true,
           padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Planned to buy', style: type(18.5, weight: 600)),
               BigAmount(rupees(wishes.fold(0, (a, w) => a + w.paise)), size: 47),
-              Text('Not counted in your spending', style: type(15.5, color: muted)),
+              Text('Not counted in your spending', style: type(15.5, color: onCard(muted))),
             ],
           ),
         ),
@@ -89,7 +90,14 @@ Future<void> _edit(BuildContext context, [Wish? wish]) async {
           });
         }
         if (!await signedIn(context) || !context.mounted) return;
-        data.saveWish(Wish(id: wish?.id ?? data.newId(), name: n, paise: p, link: l));
+        final w = Wish(id: wish?.id ?? data.newId(), name: n, paise: p, link: l);
+        data.saveWish(w);
+        toast(
+          context,
+          wish == null ? 'Saved' : 'Changes saved',
+          high: true,
+          undo: () => data.putBack(wish: wish, withoutWish: wish == null ? w.id : null),
+        );
         Navigator.pop(context);
       }
 
@@ -146,6 +154,7 @@ Future<void> _edit(BuildContext context, [Wish? wish]) async {
             kind: PillKind.plain,
             onTap: () {
               data.deleteWish(wish.id);
+              toast(context, 'Removed', high: true, undo: () => data.putBack(wish: wish));
               Navigator.pop(context);
             },
           ),

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
@@ -38,6 +39,15 @@ class PeopleScreen extends StatelessWidget {
   }
 }
 
+/// Not on a computer, also when the website is open there.
+bool get _canCall => defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
+
+/// Opens the phone's dialer with the number filled in. The user calls from there.
+Future<void> _call(BuildContext context, String number) async {
+  final ok = await Scope.deviceOf(context).openLink('tel:${number.replaceAll(RegExp(r'[^\d+]'), '')}');
+  if (!ok && context.mounted) toast(context, 'No phone app opened. The number is $number.');
+}
+
 class PersonScreen extends StatelessWidget {
   const PersonScreen(this.id, {super.key});
   final String id;
@@ -73,6 +83,7 @@ class PersonScreen extends StatelessWidget {
             ),
       children: [
         GlassCard(
+          main: true,
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 26),
           child: Row(
             children: [
@@ -116,6 +127,16 @@ class PersonScreen extends StatelessWidget {
             ),
           ],
         ),
+        if (_canCall) ...[
+          const SizedBox(height: 10),
+          PillButton(
+            label: 'Call',
+            icon: 'call',
+            kind: PillKind.glass,
+            gray: person.phone.isEmpty,
+            onTap: () => person.phone.isEmpty ? toast(context, 'No number added. Tap the pencil to add one.') : _call(context, person.phone),
+          ),
+        ],
         const SectionTitle('History'),
         if (txs.isEmpty) const EmptyNote('Nothing recorded yet.') else SolidList(inset: 60, children: [for (final t in txs) TxRow(t, inPerson: true)]),
       ],
@@ -134,7 +155,7 @@ class _ContactsButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(34),
       gradient: glassTint,
       border: Border.all(color: teal, width: 1.5),
-      boxShadow: const [BoxShadow(color: Color(0x264B9AA8), blurRadius: 18, offset: Offset(0, 7))],
+      boxShadow: glow(0x264B9AA8, 18, 7),
     ),
     child: Pressable(
       onTap: onTap,
@@ -147,14 +168,14 @@ class _ContactsButton extends StatelessWidget {
               width: 50,
               height: 50,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(color: teal, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
               child: const AppIcon('contacts', size: 27, color: Colors.white, stroke: 1.8),
             ),
             const SizedBox(width: 14),
             Expanded(
-              child: Text('Choose from phone contacts', style: type(17.5, weight: 700, color: const Color(0xFF005F57))),
+              child: Text('Choose from phone contacts', style: type(17.5, weight: 700, color: mintTint.color)),
             ),
-            const AppIcon('right', size: 20, color: teal, stroke: 2.2),
+            AppIcon('right', size: 20, color: teal, stroke: 2.2),
           ],
         ),
       ),

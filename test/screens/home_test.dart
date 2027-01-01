@@ -251,7 +251,7 @@ void main() {
   testWidgets('each kind of transaction has its own icon, colour and sign', (t) async {
     final looks = [for (final k in TxType.values) txLook(k)];
     expect([for (final l in looks) l.icon], ['bag', 'out', 'out', 'in', 'in']);
-    expect({for (final l in looks) l.back}, hasLength(5));
+    expect({for (final l in looks) l.tint.back}, hasLength(5));
     await pumpApp(t);
     await t.tapOn('See all');
     for (final tx in [for (final e in t.widgetList<TxRow>(find.byType(TxRow))) e.tx]) {

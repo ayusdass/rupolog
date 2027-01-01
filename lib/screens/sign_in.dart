@@ -178,10 +178,11 @@ class GoogleButton extends StatelessWidget {
     onTap: onTap,
     radius: 30,
     decoration: BoxDecoration(
-      color: Colors.white,
+      // Google's own colours for the light and the dark button.
+      color: dark ? const Color(0xFF131314) : Colors.white,
       borderRadius: BorderRadius.circular(30),
-      border: Border.all(color: const Color(0xFF747775)),
-      boxShadow: const [BoxShadow(color: Color(0x1F4B9AA8), blurRadius: 16, offset: Offset(0, 6))],
+      border: Border.all(color: dark ? const Color(0xFF8E918F) : const Color(0xFF747775)),
+      boxShadow: glow(0x1F4B9AA8, 16, 6),
     ),
     child: ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 58),
@@ -196,7 +197,7 @@ class GoogleButton extends StatelessWidget {
               child: Text(
                 'Continue with Google',
                 textAlign: TextAlign.center,
-                style: type(18, weight: 600, color: const Color(0xFF1F1F1F)),
+                style: type(18, weight: 600, color: dark ? const Color(0xFFE3E3E3) : const Color(0xFF1F1F1F)),
               ),
             ),
           ],

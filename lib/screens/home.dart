@@ -10,6 +10,7 @@ import 'footer.dart';
 import 'home_tip.dart';
 import 'expenses.dart';
 import 'sign_in.dart';
+import 'update.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.onSeeAll});
@@ -22,7 +23,7 @@ class HomeScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: type(15.5, color: const Color(0xFF2C4053))),
+          Text(label, style: type(15.5, color: onCard(inkSoft))),
           CountingAmount(paise, format: signed, size: 27),
         ],
       ),
@@ -31,14 +32,14 @@ class HomeScreen extends StatelessWidget {
       extra: Container(
         margin: const EdgeInsets.only(top: 12),
         padding: const EdgeInsets.only(top: 15),
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: Color(0x997FA3AC))),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: dark ? const Color(0x33FFFFFF) : const Color(0x997FA3AC))),
         ),
         child: IntrinsicHeight(
           child: Row(
             children: [
               total('To receive', sum.receive),
-              const VerticalDivider(width: 28, thickness: 1, color: Color(0x997FA3AC)),
+              VerticalDivider(width: 28, thickness: 1, color: dark ? const Color(0x33FFFFFF) : const Color(0x997FA3AC)),
               total('To pay', sum.pay),
             ],
           ),
@@ -51,7 +52,7 @@ class HomeScreen extends StatelessWidget {
           dense: true,
           leading: const AppIcon('bag', size: 25),
           title: 'Personal',
-          end: const AppIcon('right', size: 20, color: navy, stroke: 2),
+          end: AppIcon('right', size: 20, color: navy, stroke: 2),
           onTap: () => openPage(context, const ExpensesScreen()),
         ),
       ],
@@ -61,7 +62,7 @@ class HomeScreen extends StatelessWidget {
       child: Text(
         'Every rupee counts,\nso count every rupee.',
         textAlign: TextAlign.center,
-        style: type(29, weight: 600, color: const Color(0xFF005F57), height: 1.25).copyWith(fontFamily: 'Dancing Script', letterSpacing: 0),
+        style: type(29, weight: 600, color: mintTint.color, height: 1.25).copyWith(fontFamily: 'Dancing Script', letterSpacing: 0),
       ),
     );
     final title = SectionTitle(
@@ -100,6 +101,7 @@ class HomeScreen extends StatelessWidget {
       footer: siteFooter(context),
       most: two ? 1080 : 680,
       children: [
+        const UpdateNotice(),
         if (two)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,

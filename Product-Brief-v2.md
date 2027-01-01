@@ -34,7 +34,7 @@ The two original PNGs define the visual design for all three screens. Preserve t
 
 Build native-feeling, accessible, interactive controls. The physical phone, camera cutout, studio background and simulated status bar belong to the photo. Let the OS render its own system UI. Never use a full mockup as the app screen. Adapt to safe areas, keyboard, long names, larger text and small phones. The two reference files are immutable. When adding missing screens or states, reuse the exact same design language.
 
-Use the light appearance only, even when the phone is set to dark. Dark mode is on the later list in section 09. The two images use slightly different lettering, so use one bundled font, Inter, on both platforms. Redraw the teal wave as a vector or shader that matches the images as closely as possible, unless the original artwork is supplied.
+Light is the default, even when the phone is set to dark. Dark, in black and emerald, and Same as phone are choices in Account. The two images use slightly different lettering, so use one bundled font, Inter, on both platforms. Redraw the teal wave as a vector or shader that matches the images as closely as possible, unless the original artwork is supplied.
 
 The later request for plus and minus signs is the only intentional change to the visible balance formatting. History amounts stay unsigned, as shown. Add signs to outstanding amounts while preserving their existing placement and labels. The examples in the images are illustrative data only.
 
@@ -136,5 +136,5 @@ With a ₹15,000 budget and ₹12,450 spent, the card says ₹2,550 is left and 
 
 The owner wants these, but not in the first version. Do not build them until asked.
 
-- **Dark mode.** Two versions were tried in the demo and the owner did not like the colors. Start with a new color design and get it approved before building.
+- **Dark mode.** Done on 1 January 2027, in black and emerald, after two earlier designs were turned down.
 - **Payment proof.** Attach a photo or screenshot to a lending, borrowing or repayment entry. It worked in the demo and was removed to keep the database free and simple. Firebase's file storage needs a paid plan, so decide first where pictures are kept: shrunk inside Firestore, or only on the phone.
