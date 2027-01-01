@@ -8,7 +8,23 @@ const website = 'rupolog.web.app';
 const contactEmail = 'itsayusdas@gmail.com';
 const ownerGitHub = 'https://github.com/ayusdass', ownerInstagram = 'https://www.instagram.com/ayusdass';
 const sourceCode = '$ownerGitHub/rupolog', androidApp = '$sourceCode/releases/latest';
-const _changed = 'Last changed on 30 December 2026.';
+const newestRelease = 'https://api.github.com/repos/ayusdass/rupolog/releases/latest';
+const _changed = 'Last changed on 1 January 2027.';
+
+/// The version in GitHub's answer about the newest release, such as 1.6.0.
+/// Null when it is not what this app's releases look like.
+String? releaseVersion(Object? answer) => answer is Map ? RegExp(r'^v(\d+\.\d+\.\d+)$').firstMatch('${answer['tag_name']}')?.group(1) : null;
+
+/// The app file of a version, as every release names it.
+String appFile(String version) => '$sourceCode/releases/download/v$version/Rupolog-$version.apk';
+
+bool isNewer(String version, {String than = appVersion}) {
+  final a = version.split('.').map(int.parse).toList(), b = than.split('.').map(int.parse).toList();
+  for (var i = 0; i < 3; i++) {
+    if (a[i] != b[i]) return a[i] > b[i];
+  }
+  return false;
+}
 
 typedef Passage = ({String title, String text});
 
@@ -122,6 +138,12 @@ const privacy = <Passage>[
         'If not, closing the page signs you out and leaves no copy. The page itself, and the parts Google needs for signing in, are loaded from Google.',
   ),
   (
+    title: 'Updating the phone app',
+    text:
+        'Once a day when you open it, and when you tap Update the app, it asks GitHub for the newest version. GitHub then sees your internet address, as any website does, '
+        'but nothing about you or your records.',
+  ),
+  (
     title: 'Why it is kept',
     text: 'Only to show you your own records, on any device you sign in to. You agree to this by signing in, and can end it at any time by deleting your account.',
   ),
@@ -148,7 +170,7 @@ const privacy = <Passage>[
   (title: 'Changes', text: 'If this policy changes, the new one appears here with a new date.'),
 ];
 
-const termsIntro = 'By using Rupolog you agree to these terms. $_changed';
+const termsIntro = 'By using Rupolog you agree to these terms. Last changed on 30 December 2026.';
 const terms = <Passage>[
   (
     title: 'What Rupolog is',

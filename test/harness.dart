@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:expensetracker/about.dart';
 import 'package:expensetracker/app.dart';
 import 'package:expensetracker/device.dart';
 import 'package:expensetracker/ledger.dart';
@@ -293,6 +294,15 @@ class FakeDevice implements Device {
     if (!copyFails) copies.add((name, text));
     return !copyFails;
   }
+
+  String? newest = appVersion;
+  @override
+  Future<String?> newestVersion() async => newest;
+  String? putOff;
+  @override
+  Future<String?> updateOn(String day) async => putOff == day ? null : newest;
+  @override
+  Future<void> updateLater(String day) async => putOff = day;
 
   var swipe = true;
   @override

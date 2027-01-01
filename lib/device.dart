@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:ui';
@@ -11,6 +12,7 @@ import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'about.dart';
 import 'colours.dart';
 import 'receipt.dart';
 
@@ -70,6 +72,14 @@ abstract interface class Device {
 
   /// Opens a web page in the browser or the shop's own app.
   Future<bool> openLink(String link);
+
+  /// The newest version of the phone app on GitHub, or null if it cannot be
+  /// found out now.
+  Future<String?> newestVersion();
+
+  /// The same, but asks only once a day. Null on a day put off by [updateLater].
+  Future<String?> updateOn(String day);
+  Future<void> updateLater(String day);
 
   /// Offers a copy of this app to another app, such as WhatsApp, to send.
   Future<bool> shareApp();
@@ -158,6 +168,39 @@ class PhoneDevice implements Device {
       return false;
     }
   }
+
+  @override
+  Future<String?> newestVersion() async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+    try {
+      final ask = await client.getUrl(Uri.parse(newestRelease));
+      final answer = await ask.close().timeout(const Duration(seconds: 8));
+      if (answer.statusCode != 200) return null;
+      return releaseVersion(jsonDecode(await answer.transform(utf8.decoder).join().timeout(const Duration(seconds: 8))));
+    } catch (e) {
+      debugPrint('Looking for an update failed: ${e.runtimeType}');
+      return null;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  @override
+  Future<String?> updateOn(String day) async {
+    final kept = SharedPreferencesAsync();
+    if (await kept.getString('update_later') == day) return null;
+    if (await kept.getString('update_day') != day) {
+      final v = await newestVersion();
+      if (v != null) {
+        await kept.setString('update_version', v);
+        await kept.setString('update_day', day);
+      }
+    }
+    return kept.getString('update_version');
+  }
+
+  @override
+  Future<void> updateLater(String day) => SharedPreferencesAsync().setString('update_later', day);
 
   @override
   Future<bool> openChat(Channel channel, String number, String message) async {

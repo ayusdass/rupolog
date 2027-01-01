@@ -6,6 +6,7 @@
 - To edit a transaction from a list, hold it and then swipe it to the right. A plain swipe now always turns the page. Holding and swiping can be turned off in Account.
 - The card about the website is lower down in Account, below Privacy.
 - A Call button on a person's page opens the phone's dialer with their number. They need not be in your contacts. Without a number, Call is gray.
+- Update the app, in Account under About, looks for a newer version and downloads it. Home also says when one is out.
 - On the website, the SMS button of a reminder opens the message filled in on Android too.
 
 ## 1.5.0, 30 December 2026

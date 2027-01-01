@@ -10,6 +10,7 @@ import 'footer.dart';
 import 'home_tip.dart';
 import 'expenses.dart';
 import 'sign_in.dart';
+import 'update.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.onSeeAll});
@@ -100,6 +101,7 @@ class HomeScreen extends StatelessWidget {
       footer: siteFooter(context),
       most: two ? 1080 : 680,
       children: [
+        const UpdateNotice(),
         if (two)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,

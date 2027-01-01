@@ -11,6 +11,7 @@ import 'about.dart';
 import 'common.dart';
 import 'delete_account.dart';
 import 'sign_in.dart';
+import 'update.dart';
 
 const _delays = {0: 'Immediately', 1: 'After 1 minute', 5: 'After 5 minutes'};
 
@@ -147,6 +148,7 @@ class AccountScreen extends StatelessWidget {
           const SectionTitle('About'),
           SolidList(
             children: [
+              if (!web) const UpdateRow(),
               if (!web)
                 RowTile(
                   leading: const AppIcon('share'),

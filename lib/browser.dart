@@ -91,6 +91,12 @@ class Browser implements Device {
 
   // What follows is never offered in a browser.
   @override
+  Future<String?> newestVersion() async => null; // the page is always the newest
+  @override
+  Future<String?> updateOn(String day) async => null;
+  @override
+  Future<void> updateLater(String day) async {}
+  @override
   Future<({String name, String phone})?> pickContact() async => null;
   @override
   Future<bool> shareApp() async => false;
