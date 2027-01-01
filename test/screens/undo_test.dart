@@ -160,6 +160,17 @@ void main() {
     expect(all(data.txs), txs);
   });
 
+  testWidgets('a screen reader hears the message and the Undo button apart', (t) async {
+    final handle = t.ensureSemantics();
+    await pumpApp(t);
+    await t.add();
+    await t.fill('Amount in rupees', '120');
+    await t.tapOn('Save expense');
+    expect(find.bySemanticsLabel('Saved'), findsOneWidget);
+    expect(t.getSemantics(find.bySemanticsLabel('Undo')), isSemantics(label: 'Undo', isButton: true, hasTapAction: true));
+    handle.dispose();
+  });
+
   testWidgets('other messages have no Undo', (t) async {
     await pumpApp(t);
     await t.tab('People');

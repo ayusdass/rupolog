@@ -1076,26 +1076,30 @@ class ToastCard extends StatelessWidget {
         children: [
           Expanded(child: said),
           const SizedBox(width: 12),
-          Pressable(
-            onTap: onUndo,
-            radius: 19,
-            // A drop of glass on the dark bar.
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(19),
-              border: Border.all(color: const Color(0x33FFFFFF)),
-              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x38FFFFFF), Color(0x14FFFFFF)]),
-            ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const AppIcon('undo', size: 19, color: Color(0xFF8FE9D6), stroke: 2.2),
-                    const SizedBox(width: 8),
-                    Text('Undo', style: type(15.5, weight: 700, color: const Color(0xFF8FE9D6))),
-                  ],
+          // Apart from the message, for a screen reader.
+          Semantics(
+            container: true,
+            child: Pressable(
+              onTap: onUndo,
+              radius: 19,
+              // A drop of glass on the dark bar.
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(19),
+                border: Border.all(color: const Color(0x33FFFFFF)),
+                gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x38FFFFFF), Color(0x14FFFFFF)]),
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const AppIcon('undo', size: 19, color: Color(0xFF8FE9D6), stroke: 2.2),
+                      const SizedBox(width: 8),
+                      Text('Undo', style: type(15.5, weight: 700, color: const Color(0xFF8FE9D6))),
+                    ],
+                  ),
                 ),
               ),
             ),
