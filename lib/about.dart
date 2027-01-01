@@ -65,6 +65,12 @@ const faqs = <Passage>[
         'They show what the app last knew. Anyone who sees your Home Screen can read them. To show dots instead, turn on Hide amounts on widgets in Account.',
   ),
   (
+    title: 'Is there a faster way to add something?',
+    text:
+        'Yes. Hold the Rupolog icon on your phone and choose Add expense, Money received or I lent money. With App Lock on, you unlock first. '
+        'You can also drag a choice out to keep it on your Home Screen.',
+  ),
+  (
     title: 'How do I make it dark?',
     text: 'In Account, under Settings, choose Dark next to Appearance. Or let it follow what your device is set to. Each device remembers its own choice.',
   ),
@@ -108,6 +114,7 @@ const phoneOnly = {
   'Why is the amount red?',
   'How do I give Rupolog to a friend?',
   'How do I add a widget?',
+  'Is there a faster way to add something?',
 };
 
 const aboutText =

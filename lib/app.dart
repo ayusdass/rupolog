@@ -171,6 +171,7 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
       unawaited(switch (asked) {
         'out' => openEntry(here, type: TxType.personal),
         'in' => openEntry(here, type: TxType.borrowed),
+        'lent' => openEntry(here, type: TxType.lent),
         _ => addEntry(here),
       });
     }

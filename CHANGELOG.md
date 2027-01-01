@@ -1,5 +1,9 @@
 # Versions
 
+## Next, not released yet
+
+- Hold the Android app icon to add an expense, money received or money you lent.
+
 ## 1.7.0, 1 January 2027
 
 - Three widgets for the Android Home Screen: Quick add, This month, and To receive and to pay. Hide amounts on widgets, in Account, shows dots instead.

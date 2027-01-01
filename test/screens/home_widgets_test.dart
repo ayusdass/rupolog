@@ -1,4 +1,5 @@
 import 'package:expensetracker/device.dart';
+import 'package:expensetracker/ledger.dart';
 import 'package:expensetracker/lock.dart';
 import 'package:expensetracker/screens/entry_form.dart';
 import 'package:flutter/widgets.dart';
@@ -75,20 +76,22 @@ void main() {
     expect(phone.widgets, containsPair('receive', '–'));
   });
 
-  testWidgets('their buttons open the right form, after App Lock', (t) async {
+  testWidgets('their buttons, and the shortcuts of the app icon, open the right form after App Lock', (t) async {
     for (final (asked, title) in [('out', 'Add expense'), ('in', 'Add money received'), ('any', 'What are you adding?')]) {
       await t.pumpWidget(const SizedBox());
       await pumpApp(t, device: FakeDevice()..asked = asked);
       expect(find.text(title), findsOneWidget, reason: asked);
     }
-    await t.pumpWidget(const SizedBox());
-    final phone = FakeDevice()
-      ..asked = 'out'
-      ..auth = AuthResult.cancelled;
-    await pumpApp(t, device: phone, lock: AppLock(phone, const LockSetting(on: true)));
-    expect(find.byType(EntryForm), findsNothing);
-    phone.auth = AuthResult.ok;
-    await t.tapOn('Unlock');
-    expect(find.byType(EntryForm), findsOneWidget);
+    for (final (asked, type) in [('out', TxType.personal), ('in', TxType.borrowed), ('lent', TxType.lent)]) {
+      await t.pumpWidget(const SizedBox());
+      final phone = FakeDevice()
+        ..asked = asked
+        ..auth = AuthResult.cancelled;
+      await pumpApp(t, device: phone, lock: AppLock(phone, const LockSetting(on: true)));
+      expect(find.byType(EntryForm), findsNothing, reason: 'locked: $asked');
+      phone.auth = AuthResult.ok;
+      await t.tapOn('Unlock');
+      expect(t.widget<EntryForm>(find.byType(EntryForm)).type, type);
+    }
   });
 }

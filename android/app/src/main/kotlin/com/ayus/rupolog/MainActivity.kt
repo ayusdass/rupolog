@@ -15,6 +15,9 @@ import android.provider.Settings
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -27,7 +30,7 @@ import kotlin.concurrent.thread
 class MainActivity : FlutterFragmentActivity() {
     private val shared = mutableListOf<Intent>()
 
-    /** What a Home Screen widget was tapped for. The last tap counts. */
+    /** What a Home Screen widget or an app icon shortcut was tapped for. The last tap counts. */
     private var asked: String? = null
     private var channel: MethodChannel? = null
     private var leavingAt = -LEAVING_MS
@@ -64,8 +67,26 @@ class MainActivity : FlutterFragmentActivity() {
             keep(intent)
         }
         super.onCreate(savedInstanceState)
+        setShortcuts()
         @Suppress("DEPRECATION")
         ContextCompat.registerReceiver(this, leaving, IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS), ContextCompat.RECEIVER_EXPORTED)
+    }
+
+    /**
+     * What holding the app icon offers. Not in the manifest: Android opens those by
+     * closing the app first, which would lose a form being filled in.
+     */
+    private fun setShortcuts() {
+        fun shortcut(asked: String, label: Int, icon: Int) = ShortcutInfoCompat.Builder(this, asked)
+            .setShortLabel(getString(label))
+            .setIcon(IconCompat.createWithResource(this, icon))
+            .setIntent(Intent(this, MainActivity::class.java).setAction(ADD).putExtra(ASKED, asked))
+        val all = listOf(
+            shortcut("out", R.string.shortcut_out, R.drawable.s_out),
+            shortcut("in", R.string.shortcut_in, R.drawable.s_in),
+            shortcut("lent", R.string.shortcut_lent, R.drawable.s_lent),
+        )
+        ShortcutManagerCompat.setDynamicShortcuts(this, all.mapIndexed { i, s -> s.setRank(i).build() })
     }
 
     override fun onDestroy() {
