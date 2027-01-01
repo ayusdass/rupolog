@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.text.format.DateUtils
 import androidx.core.app.NotificationCompat
 import org.json.JSONArray
@@ -18,8 +19,8 @@ import org.json.JSONObject
  * lib/renewals.dart. One alarm is set for the next of them, and again after the
  * phone restarts or the app is updated, when Android forgets alarms.
  *
- * shortcut: the alarm is not exact, so it can come late while the phone saves
- * battery. Being exact needs a permission that the user must find in Settings.
+ * shortcut: USE_EXACT_ALARM needs no question to the user, but Google Play only
+ * allows it for calendars and alarms. Look at it again if Rupolog goes there.
  */
 class Reminders : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = run(context)
@@ -39,14 +40,19 @@ class Reminders : BroadcastReceiver() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             val alarms = context.getSystemService(AlarmManager::class.java)
-            if (next.isEmpty()) alarms.cancel(alarm) else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.first().getLong("at"), alarm)
+            val at = next.firstOrNull()?.getLong("at")
+            when {
+                at == null -> alarms.cancel(alarm)
+                Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms() -> alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, alarm)
+                else -> alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, alarm) // up to an hour late
+            }
         }
 
         private fun read(list: String?) = JSONArray(list ?: "[]").let { a -> List<JSONObject>(a.length(), a::getJSONObject) }
 
         private fun show(context: Context, r: JSONObject) {
             val manager = context.getSystemService(NotificationManager::class.java)
-            if (android.os.Build.VERSION.SDK_INT >= 26) {
+            if (Build.VERSION.SDK_INT >= 26) {
                 manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.renewals), NotificationManager.IMPORTANCE_DEFAULT))
             }
             val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).setAction(ADD).putExtra(ASKED, "renewals")

@@ -80,7 +80,7 @@ const faqs = <Passage>[
     title: 'Can it remind me before a subscription renews?',
     text:
         'Yes. On the Subscriptions page, under Reminders, choose 1, 3 or 7 days before, and a time. It is a notification on this phone, and works without internet. '
-        'It can come a little late while your phone saves battery. After adding a subscription on the website, open the phone app once.',
+        'If it comes late or not at all, allow Rupolog to run in the background in your phone’s battery settings. After adding a subscription on the website, open the phone app once.',
   ),
   (
     title: 'How do I make it dark?',
