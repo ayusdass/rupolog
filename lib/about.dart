@@ -3,7 +3,7 @@
 library;
 
 /// The same as in pubspec.yaml; a test compares them.
-const appVersion = '1.5.0';
+const appVersion = '1.6.0';
 const website = 'rupolog.web.app';
 const contactEmail = 'itsayusdas@gmail.com';
 const ownerGitHub = 'https://github.com/ayusdass', ownerInstagram = 'https://www.instagram.com/ayusdass';
