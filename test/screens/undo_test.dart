@@ -104,6 +104,62 @@ void main() {
     }
   });
 
+  testWidgets('wishes: adding, changing and removing can be undone', (t) async {
+    final data = await pumpApp(t);
+    Set<String> wishes() => {for (final w in data.wishes) '${w.id} ${w.name} ${w.paise} ${w.link}'};
+    final before = wishes();
+    await t.tab('Wishlist');
+    await t.tapOn('Add item');
+    await t.fill('What do you want to buy?', 'Lamp');
+    await t.fill('Price in rupees', '900');
+    await t.tapOn(find.text('Add item').last);
+    expect(data.wishes.length, before.length + 1);
+    final bar = t.getRect(find.byType(ToastCard));
+    expect(bar.overlaps(t.getRect(find.widgetWithText(PillButton, 'Add item'))), isFalse);
+    await undo(t);
+    expect(wishes(), before);
+    await t.tapOn('Backpack');
+    await t.fill('Price in rupees', '1');
+    await t.tapOn('Save changes');
+    expect(wishes(), isNot(before));
+    await undo(t);
+    expect(wishes(), before);
+    await t.tapOn('Backpack');
+    await t.tapOn('Remove from list');
+    expect(data.wishes.length, before.length - 1);
+    await undo(t);
+    expect(wishes(), before);
+  });
+
+  testWidgets('subscriptions: undoing also takes back the payment added for today', (t) async {
+    const rent = Subscription(id: 's', name: 'Rent', paise: 500000, next: '2027-01-05', day: 5, category: 'Bills');
+    final data = await pumpApp(t, subscriptions: [rent]);
+    Set<String> subscriptions() => {for (final s in data.subscriptions) '${s.id} ${s.name} ${s.paise} ${s.next} ${s.day} ${s.category}'};
+    final before = subscriptions(), txs = all(data.txs);
+    await t.tapOn('Personal');
+    await t.tapOn('Subscriptions');
+    await t.tapOn('Add subscription');
+    await t.fill('Name', 'Recharge');
+    await t.fill('Amount each month in rupees', '299');
+    await t.tapOn(find.text('Add subscription').last);
+    expect((data.subscriptions.length, data.txs.length), (2, txs.length + 1), reason: 'due today');
+    await undo(t);
+    expect(subscriptions(), before);
+    expect(all(data.txs), txs);
+    await t.tapOn('Rent');
+    await t.fill('Amount each month in rupees', '1');
+    await t.tapOn('Save changes');
+    expect(subscriptions(), isNot(before));
+    await undo(t);
+    expect(subscriptions(), before);
+    await t.tapOn('Rent');
+    await t.tapOn('Remove');
+    expect(data.subscriptions, isEmpty);
+    await undo(t);
+    expect(subscriptions(), before);
+    expect(all(data.txs), txs);
+  });
+
   testWidgets('other messages have no Undo', (t) async {
     await pumpApp(t);
     await t.tab('People');

@@ -115,9 +115,17 @@ class AppData extends ChangeNotifier {
     _watch(batch.commit());
   }
 
-  /// Undoes [saveTxs] or [deleteTx]: removes what was new, and puts back what was
-  /// changed or deleted, in one batch. Not after these records were closed.
-  void putBack({Iterable<Tx> txs = const [], Iterable<String> without = const [], Wish? wish}) {
+  /// Undoes what was just saved or deleted: removes what was new, by its id, and
+  /// puts back what was changed or deleted, in one batch. Not after these records
+  /// were closed.
+  void putBack({
+    Iterable<Tx> txs = const [],
+    Iterable<String> without = const [],
+    Wish? wish,
+    String? withoutWish,
+    Subscription? subscription,
+    String? withoutSubscription,
+  }) {
     if (_closed) return;
     final batch = _db.batch();
     for (final id in without) {
@@ -126,7 +134,10 @@ class AppData extends ChangeNotifier {
     for (final t in txs) {
       batch.set(_doc('transactions', t.id), _txJson(t));
     }
+    if (withoutWish != null) batch.delete(_doc('wishes', withoutWish));
     if (wish != null) batch.set(_doc('wishes', wish.id), _wishJson(wish));
+    if (withoutSubscription != null) batch.delete(_doc('subscriptions', withoutSubscription));
+    if (subscription != null) batch.set(_doc('subscriptions', subscription.id), _subscriptionJson(subscription));
     _watch(batch.commit());
   }
 

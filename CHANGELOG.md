@@ -8,7 +8,7 @@
 - A Call button on a person's page opens the phone's dialer with their number. They need not be in your contacts. Without a number, Call is gray.
 - Update the app, in Account under About, looks for a newer version and downloads it. Home also says when one is out.
 - Signing in for the first time no longer jumps to Home.
-- After you save, change or delete a transaction, a bar above the dock offers Undo. Swipe it sideways to dismiss it.
+- After you save, change or delete a transaction, a wishlist item or a subscription, a bar above the dock offers Undo. Swipe it sideways to dismiss it.
 - On the website, the SMS button of a reminder opens the message filled in on Android too.
 
 ## 1.5.0, 30 December 2026

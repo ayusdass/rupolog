@@ -90,7 +90,14 @@ Future<void> _edit(BuildContext context, [Wish? wish]) async {
           });
         }
         if (!await signedIn(context) || !context.mounted) return;
-        data.saveWish(Wish(id: wish?.id ?? data.newId(), name: n, paise: p, link: l));
+        final w = Wish(id: wish?.id ?? data.newId(), name: n, paise: p, link: l);
+        data.saveWish(w);
+        toast(
+          context,
+          wish == null ? 'Saved' : 'Changes saved',
+          high: true,
+          undo: () => data.putBack(wish: wish, withoutWish: wish == null ? w.id : null),
+        );
         Navigator.pop(context);
       }
 
@@ -147,6 +154,7 @@ Future<void> _edit(BuildContext context, [Wish? wish]) async {
             kind: PillKind.plain,
             onTap: () {
               data.deleteWish(wish.id);
+              toast(context, 'Removed', high: true, undo: () => data.putBack(wish: wish));
               Navigator.pop(context);
             },
           ),

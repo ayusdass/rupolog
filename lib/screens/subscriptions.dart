@@ -91,7 +91,11 @@ Future<void> _edit(BuildContext context, [Subscription? old]) {
         );
         final adds = next == now && !data.txs.any((t) => t.id == '${s.id}_$now');
         data.saveSubscription(s);
-        toast(context, adds ? 'Saved, and added for today' : 'Saved');
+        toast(
+          context,
+          adds ? 'Saved, and added for today' : 'Saved',
+          undo: () => data.putBack(subscription: old, withoutSubscription: old == null ? s.id : null, without: [if (adds) '${s.id}_$now']),
+        );
         Navigator.pop(context);
       }
 
@@ -144,6 +148,7 @@ Future<void> _edit(BuildContext context, [Subscription? old]) {
             kind: PillKind.plain,
             onTap: () {
               data.deleteSubscription(old.id);
+              toast(context, 'Removed', undo: () => data.putBack(subscription: old));
               Navigator.pop(context);
             },
           ),

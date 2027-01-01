@@ -1038,14 +1038,14 @@ void showToast(ScaffoldMessengerState messenger, String text, {VoidCallback? und
               : () {
                   undo();
                   HapticFeedback.lightImpact();
-                  showToast(messenger, 'Undone', low: !high);
+                  showToast(messenger, 'Undone', low: !high, high: high);
                 },
         ),
         behavior: SnackBarBehavior.floating,
         dismissDirection: DismissDirection.horizontal,
         backgroundColor: dark ? const Color(0xFF2E3432) : navy,
         width: wide ? 420 : null,
-        margin: wide ? null : EdgeInsets.fromLTRB(undo == null ? 40 : 16, 0, undo == null ? 40 : 16, down ? 104 : 184),
+        margin: wide ? null : EdgeInsets.fromLTRB(undo == null ? 40 : 16, 0, undo == null ? 40 : 16, down ? 104 : (high ? 206 : 184)),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         duration: undo != null && MediaQuery.accessibleNavigationOf(messenger.context) ? const Duration(seconds: 20) : time,
       ),
