@@ -205,6 +205,8 @@ void main() {
     Future<void> signIn(String name) async {
       await tap(find.text('Sign in to see your records'));
       await tap(find.text('Continue as $name (test)'));
+      // Overview is also there before the records are, when + does nothing yet.
+      await until(find.text('Sign in to see your records'), gone: true);
       await until(find.text('Overview'));
     }
 
