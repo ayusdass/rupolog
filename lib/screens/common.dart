@@ -531,3 +531,58 @@ Future<String?> pickCategory(BuildContext context, String current) => showSheet<
   title: 'Category',
   children: (context, _) => [for (final c in categories) OptionRow(label: c, selected: c == current, onTap: () => Navigator.pop(context, c))],
 );
+
+/// A few short choices side by side, under the row that names them.
+class Choices<T> extends StatelessWidget {
+  const Choices(this.all, {super.key, required this.now, required this.onTap});
+  final Map<T, String> all;
+  final T now;
+  final ValueChanged<T> onTap;
+
+  Widget _choice(T value, String label) {
+    final on = value == now;
+    return Expanded(
+      flex: label.length > 8 ? 5 : 3,
+      child: Semantics(
+        inMutuallyExclusiveGroup: true,
+        checked: on,
+        child: Pressable(
+          onTap: () => onTap(value),
+          radius: 15,
+          // A drop of glass on the chosen one.
+          decoration: on
+              ? BoxDecoration(
+                  gradient: mintGlass,
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: edge),
+                  boxShadow: glow(0x263F9AA5, 8, 3),
+                )
+              : const BoxDecoration(),
+          child: SizedBox(
+            height: 48,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    style: type(15, weight: on ? 600 : 500, color: on ? tealInk : inkSoft),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 14),
+    padding: const EdgeInsets.all(3),
+    decoration: BoxDecoration(color: mist, borderRadius: BorderRadius.circular(18)),
+    child: Row(children: [for (final e in all.entries) _choice(e.key, e.value)]),
+  );
+}

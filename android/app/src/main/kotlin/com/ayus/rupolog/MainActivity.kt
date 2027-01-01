@@ -1,5 +1,6 @@
 package com.ayus.rupolog
 
+import android.Manifest
 import android.app.UiModeManager
 import android.content.BroadcastReceiver
 import android.content.ClipData
@@ -13,6 +14,8 @@ import android.os.Parcelable
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.content.pm.ShortcutInfoCompat
@@ -33,6 +36,13 @@ class MainActivity : FlutterFragmentActivity() {
     /** What a Home Screen widget or an app icon shortcut was tapped for. The last tap counts. */
     private var asked: String? = null
     private var channel: MethodChannel? = null
+
+    /** Who waits for the answer to Android's question about notifications. */
+    private var mayNotify: MethodChannel.Result? = null
+    private val askToNotify = registerForActivityResult(ActivityResultContracts.RequestPermission()) { yes ->
+        mayNotify?.success(yes)
+        mayNotify = null
+    }
     private var leavingAt = -LEAVING_MS
 
     /**
@@ -163,6 +173,17 @@ class MainActivity : FlutterFragmentActivity() {
                 "widgets" -> {
                     Widget.show(applicationContext, call.arguments<Map<String, Any>>()!!)
                     result.success(null)
+                }
+                "reminders" -> {
+                    Reminders.run(applicationContext, call.arguments as String)
+                    result.success(null)
+                }
+                "mayNotify" -> if (Build.VERSION.SDK_INT < 33 || NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+                    result.success(NotificationManagerCompat.from(this).areNotificationsEnabled())
+                } else {
+                    mayNotify?.success(false)
+                    mayNotify = result
+                    askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
                 "takeShared" -> takeShared(result)
                 "shareApp" -> share(result, "application/vnd.android.package-archive", "Share Rupolog") {

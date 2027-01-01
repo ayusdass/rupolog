@@ -71,6 +71,12 @@ const faqs = <Passage>[
         'You can also drag a choice out to keep it on your Home Screen.',
   ),
   (
+    title: 'Can it remind me before a subscription renews?',
+    text:
+        'Yes. On the Subscriptions page, under Reminders, choose 1, 3 or 7 days before, and a time. It is a notification on this phone, and works without internet. '
+        'It can come a little late while your phone saves battery. After adding a subscription on the website, open the phone app once.',
+  ),
+  (
     title: 'How do I make it dark?',
     text: 'In Account, under Settings, choose Dark next to Appearance. Or let it follow what your device is set to. Each device remembers its own choice.',
   ),
@@ -115,6 +121,7 @@ const phoneOnly = {
   'How do I give Rupolog to a friend?',
   'How do I add a widget?',
   'Is there a faster way to add something?',
+  'Can it remind me before a subscription renews?',
 };
 
 const aboutText =

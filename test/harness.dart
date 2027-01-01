@@ -11,6 +11,7 @@ import 'package:expensetracker/look.dart';
 import 'package:expensetracker/root.dart';
 import 'package:expensetracker/session.dart';
 import 'package:expensetracker/receipt.dart';
+import 'package:expensetracker/renewals.dart';
 import 'package:expensetracker/store.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' show SnapshotMetadata;
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
@@ -321,6 +322,19 @@ class FakeDevice implements Device {
   Future<bool> readWidgetsHidden() async => widgetsHide;
   @override
   Future<void> writeWidgetsHidden(bool hidden) async => widgetsHide = hidden;
+
+  /// When to tell about subscriptions, and the notifications still to come.
+  Remind kept = noRemind;
+  @override
+  Future<Remind> readRemind() async => kept;
+  @override
+  Future<void> writeRemind(Remind r) async => kept = r;
+  var notify = true;
+  @override
+  Future<bool> mayNotify() async => notify;
+  List<Map<String, Object>>? reminders;
+  @override
+  Future<void> keepReminders(List<Map<String, Object>> list) async => reminders = list;
 
   var swipe = true;
   @override

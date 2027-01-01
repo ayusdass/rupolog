@@ -15,4 +15,5 @@
     <string name="shortcut_out">Add expense</string>
     <string name="shortcut_in">Money received</string>
     <string name="shortcut_lent">I lent money</string>
+    <string name="renewals">Subscription renewals</string>
 </resources>

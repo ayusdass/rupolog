@@ -185,6 +185,8 @@ List<({String personId, int before, int after})> flips(Iterable<Tx> before, Iter
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /// 5 Dec, or 5 Dec 2025 in another year.
+const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
 String dayLabel(String date, {required String today}) => '${int.parse(date.substring(8))} ${monthLabel(date.substring(0, 7), today: today)}';
 
 String monthLabel(String month, {required String today}) =>
