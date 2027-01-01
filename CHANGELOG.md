@@ -2,6 +2,7 @@
 
 ## Next, not released yet
 
+- Three widgets for the Android Home Screen: Quick add, This month, and To receive and to pay. Amounts are dots while hidden in the app or while App Lock is on, unless you allow them in Account.
 - Hold and swipe to edit works in the wishlist and subscriptions too.
 
 ## 1.6.0, 1 January 2027

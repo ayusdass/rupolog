@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/w_card_light"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:paddingHorizontal="21dp"
+    android:paddingVertical="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/month"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="January spending"
+            android:textColor="#4B5D70"
+            android:textSize="14sp"/>
+
+        <TextView
+            android:id="@+id/spent"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:autoSizeMaxTextSize="36sp"
+            android:autoSizeMinTextSize="14sp"
+            android:autoSizeTextType="uniform"
+            android:gravity="center_vertical"
+            android:letterSpacing="-0.02"
+            android:maxLines="1"
+            android:text="₹12,450"
+            android:textColor="#10233D"
+            android:textSize="36sp"
+            android:textStyle="bold"/>
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/plus"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_marginStart="10dp"
+            android:background="@drawable/w_plus"
+            android:contentDescription="@string/widget_plus_label"
+            android:padding="13dp"
+            android:src="@drawable/w_icon_add"/>
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/bar"
+        android:layout_width="match_parent"
+        android:layout_height="7dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/w_track_light"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/w_fill_light"/>
+
+    <TextView
+        android:id="@+id/left"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="₹2,550 remaining"
+        android:textColor="#4B5D70"
+        android:textSize="14sp"/>
+</LinearLayout>

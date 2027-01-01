@@ -59,6 +59,12 @@ const faqs = <Passage>[
     text: 'No. Install or open Rupolog there and sign in with the same Google account. Your records come back.',
   ),
   (
+    title: 'How do I add a widget?',
+    text:
+        'Hold an empty place on your Home Screen, tap Widgets and find Rupolog. There are three: Quick add, This month, and To receive and to pay. '
+        'They show what the app last knew. Amounts are dots when you hide them in the app, or while App Lock is on unless you allow them in Account.',
+  ),
+  (
     title: 'How do I make it dark?',
     text: 'In Account, under Settings, choose Dark next to Appearance. Or let it follow what your device is set to. Each device remembers its own choice.',
   ),
@@ -97,7 +103,12 @@ const faqs = <Passage>[
 ];
 
 /// Questions about what a browser does not have.
-const phoneOnly = {'How do I add a payment from PhonePe, Paytm or Google Pay?', 'Why is the amount red?', 'How do I give Rupolog to a friend?'};
+const phoneOnly = {
+  'How do I add a payment from PhonePe, Paytm or Google Pay?',
+  'Why is the amount red?',
+  'How do I give Rupolog to a friend?',
+  'How do I add a widget?',
+};
 
 const aboutText =
     'Rupolog keeps your spending, and who owes whom, in one calm place.\n\n'
