@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../about.dart';
 import '../app.dart';
 import '../look.dart';
+import '../vanish.dart';
 
 /// Asks, then downloads the app file. This app is not in the Play Store.
 Future<void> _offer(BuildContext context, String version) async {
@@ -60,6 +61,7 @@ class UpdateNotice extends StatefulWidget {
 
 class _UpdateNoticeState extends State<UpdateNotice> {
   String? _version, _day;
+  final _card = GlobalKey<VanishState>();
 
   @override
   void didChangeDependencies() {
@@ -72,54 +74,58 @@ class _UpdateNoticeState extends State<UpdateNotice> {
     });
   }
 
-  void _later() {
+  Future<void> _later() async {
     Scope.deviceOf(context).updateLater(_day!);
-    setState(() => _version = null);
+    await _card.currentState?.go();
+    if (mounted) setState(() => _version = null);
   }
 
   @override
   Widget build(BuildContext context) {
     final version = _version;
     if (version == null) return const SizedBox();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: GlassCard(
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(
-              liveRegion: true,
-              child: Row(
-                children: [
-                  SoftCircle(tint: mintTint, size: 46, child: const AppIcon('down', size: 24)),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('A new version is ready', style: type(17, weight: 600)),
-                        const SizedBox(height: 2),
-                        Text('Version $version. You have $appVersion.', style: type(14.5, color: inkSoft, height: 1.35)),
-                      ],
+    return Vanish(
+      key: _card,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: GlassCard(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                liveRegion: true,
+                child: Row(
+                  children: [
+                    SoftCircle(tint: mintTint, size: 46, child: const AppIcon('down', size: 24)),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('A new version is ready', style: type(17, weight: 600)),
+                          const SizedBox(height: 2),
+                          Text('Version $version. You have $appVersion.', style: type(14.5, color: inkSoft, height: 1.35)),
+                        ],
+                      ),
                     ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: PillButton(label: 'Update', onTap: () => _offer(context, version)),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: PillButton(label: 'Later', kind: PillKind.plain, onTap: _later),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: PillButton(label: 'Update', onTap: () => _offer(context, version)),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: PillButton(label: 'Later', kind: PillKind.plain, onTap: _later),
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

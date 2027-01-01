@@ -1,4 +1,5 @@
 import 'package:expensetracker/about.dart';
+import 'package:expensetracker/vanish.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../harness.dart';
@@ -65,12 +66,28 @@ void main() {
     await t.tapOn('Update');
     await t.tapOn('Download');
     expect(phone.links, hasLength(1));
-    await t.tapOn('Later');
-    expect(find.text('A new version is ready'), findsNothing);
+    final below = t.getTopLeft(find.text('Monthly Spending')).dy;
+    await t.tap(find.text('Later'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byType(Vanish), findsOneWidget, reason: 'it turns to dust first');
+    expect(t.getTopLeft(find.text('Monthly Spending')).dy, below, reason: 'and keeps its space meanwhile');
+    await t.pumpAndSettle();
+    expect(find.byType(Vanish), findsNothing);
+    expect(t.getTopLeft(find.text('Monthly Spending')).dy, lessThan(below));
     await pumpApp(t, device: phone, today: () => '2026-12-30');
     expect(find.text('A new version is ready'), findsNothing, reason: 'the same day');
     await pumpApp(t, device: phone, today: () => '2026-12-31');
     expect(find.text('A new version is ready'), findsOneWidget);
+  });
+
+  testWidgets('with animations off, Later simply closes it', (t) async {
+    t.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    await pumpApp(t, device: FakeDevice()..newest = '99.0.1');
+    await t.tap(find.text('Later'));
+    await t.pump();
+    await t.pump();
+    expect(find.text('A new version is ready'), findsNothing);
   });
 
   testWidgets('the website does not offer it', (t) async {
