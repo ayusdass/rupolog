@@ -316,6 +316,11 @@ class FakeDevice implements Device {
   Map<String, Object>? widgets;
   @override
   Future<void> showWidgets(Map<String, Object> facts) async => widgets = facts;
+  var widgetsHide = false;
+  @override
+  Future<bool> readWidgetsHidden() async => widgetsHide;
+  @override
+  Future<void> writeWidgetsHidden(bool hidden) async => widgetsHide = hidden;
 
   var swipe = true;
   @override

@@ -1,7 +1,13 @@
+import 'package:flutter/foundation.dart';
+
 import 'ledger.dart';
 import 'look.dart';
 import 'money.dart';
 import 'store.dart';
+
+/// The choice in Account. App Lock does not hide them: it guards the records from
+/// being changed.
+final widgetsHidden = ValueNotifier(false);
 
 const _months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 

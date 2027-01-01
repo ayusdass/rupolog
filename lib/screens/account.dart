@@ -4,6 +4,7 @@ import '../about.dart';
 import '../app.dart';
 import '../copy.dart';
 import '../device.dart';
+import '../home_widgets.dart';
 import '../look.dart';
 import '../passcode.dart';
 import '../reminder.dart';
@@ -96,6 +97,17 @@ class AccountScreen extends StatelessWidget {
                   onTap: () => Scope.deviceOf(context).writeSwipe(swipeToEdit.value = !on),
                 ),
               ),
+              if (!web)
+                ValueListenableBuilder(
+                  valueListenable: widgetsHidden,
+                  builder: (context, hidden, _) => SwitchRow(
+                    icon: 'eyeoff',
+                    label: 'Hide amounts on widgets',
+                    sub: 'Shows dots on your Home Screen',
+                    on: hidden,
+                    onTap: () => Scope.deviceOf(context).writeWidgetsHidden(widgetsHidden.value = !hidden),
+                  ),
+                ),
               RowTile(leading: const AppIcon('upi'), title: 'My UPI ID', sub: upi.isEmpty ? 'Not set' : upi, end: arrow, onTap: () => editUpi(context)),
             ],
           ),
@@ -118,14 +130,6 @@ class AccountScreen extends StatelessWidget {
                     sub: 'Uses your phone’s fingerprint, face or screen lock',
                     on: lock.setting.on,
                     onTap: () => _change(context, LockSetting(on: !lock.setting.on)),
-                  ),
-                if (lock.setting.on && !web)
-                  SwitchRow(
-                    icon: 'eye',
-                    label: 'Show amounts on widgets',
-                    sub: 'On the Home Screen, without unlocking',
-                    on: lock.setting.widgets,
-                    onTap: () => _change(context, LockSetting(on: true, minutes: lock.setting.minutes, widgets: !lock.setting.widgets)),
                   ),
                 if (lock.setting.on)
                   RowTile(
@@ -219,7 +223,7 @@ class AccountScreen extends StatelessWidget {
   }
 
   static Future<void> _pickDelay(BuildContext context) async {
-    final old = Scope.lockOf(context).setting, now = old.minutes;
+    final now = Scope.lockOf(context).setting.minutes;
     final minutes = await showSheet<int>(
       context,
       title: 'Lock again',
@@ -229,7 +233,7 @@ class AccountScreen extends StatelessWidget {
       ],
     );
     if (minutes == null || minutes == now || !context.mounted) return;
-    await (Scope.deviceOf(context).inBrowser ? _changeCoded : _change)(context, LockSetting(on: true, minutes: minutes, widgets: old.widgets));
+    await (Scope.deviceOf(context).inBrowser ? _changeCoded : _change)(context, LockSetting(on: true, minutes: minutes));
   }
 
   static Future<void> _choosePasscode(BuildContext context) async {
@@ -284,18 +288,11 @@ class AccountScreen extends StatelessWidget {
   }
 
   static Future<void> _change(BuildContext context, LockSetting s) async {
-    final device = Scope.deviceOf(context), lock = Scope.lockOf(context), widgets = lock.setting.widgets, result = await lock.change(s);
+    final device = Scope.deviceOf(context), result = await Scope.lockOf(context).change(s);
     if (!context.mounted) return;
     switch (result) {
       case AuthResult.ok:
-        final said = !s.on
-            ? 'App Lock is off'
-            : s.widgets == widgets
-            ? 'App Lock is on'
-            : s.widgets
-            ? 'Widgets show amounts'
-            : 'Widgets hide amounts';
-        toast(context, said);
+        toast(context, s.on ? 'App Lock is on' : 'App Lock is off');
       case AuthResult.cancelled:
         break;
       case AuthResult.notSetUp:

@@ -100,9 +100,10 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     widget.device.readSwipe().then((on) {
       if (mounted) swipeToEdit.value = on;
     });
-    widget.device.readHidden().then((hidden) {
+    (widget.device.readHidden(), widget.device.readWidgetsHidden()).wait.then((hidden) {
       if (!mounted) return;
-      _hidden.value = hidden;
+      _hidden.value = hidden.$1;
+      widgetsHidden.value = hidden.$2;
       for (final l in _shownByWidgets) {
         l.addListener(_tellWidgets);
       }
@@ -115,15 +116,15 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     });
   }
 
-  late final _shownByWidgets = <Listenable>[widget.data, widget.lock, _hidden, appearance];
+  late final _shownByWidgets = <Listenable>[widget.data, widgetsHidden, _hidden, appearance];
   Map<String, Object>? _told;
 
   /// Keeps the phone's Home Screen widgets the same as the app. Not with an empty
   /// copy that the account has yet to fill.
   void _tellWidgets() {
-    final data = widget.data, lock = widget.lock.setting;
+    final data = widget.data;
     if (!data.guest && !(data.loaded && (data.confirmed || data.txs.isNotEmpty))) return;
-    final now = widgetFacts(data, today: widget.today(), hide: _hidden.value || lock.on && !lock.widgets);
+    final now = widgetFacts(data, today: widget.today(), hide: _hidden.value || widgetsHidden.value);
     if (mapEquals(now, _told)) return;
     _told = now;
     widget.device.showWidgets(now).catchError((Object e) => debugPrint('Telling the widgets failed: ${e.runtimeType}'));

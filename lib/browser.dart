@@ -115,6 +115,10 @@ class Browser implements Device {
   @override
   Future<void> showWidgets(Map<String, Object> facts) async {}
   @override
+  Future<bool> readWidgetsHidden() async => false;
+  @override
+  Future<void> writeWidgetsHidden(bool hidden) async {}
+  @override
   Future<List<ReceiptLine>> readPicture(String path) async => const [];
   @override
   Future<void> leaveApp() async {}

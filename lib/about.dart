@@ -62,7 +62,7 @@ const faqs = <Passage>[
     title: 'How do I add a widget?',
     text:
         'Hold an empty place on your Home Screen, tap Widgets and find Rupolog. There are three: Quick add, This month, and To receive and to pay. '
-        'They show what the app last knew. Amounts are dots when you hide them in the app, or while App Lock is on unless you allow them in Account.',
+        'They show what the app last knew. Anyone who sees your Home Screen can read them. To show dots instead, turn on Hide amounts on widgets in Account.',
   ),
   (
     title: 'How do I make it dark?',

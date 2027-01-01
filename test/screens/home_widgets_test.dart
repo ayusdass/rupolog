@@ -31,8 +31,9 @@ void main() {
     await t.tapOn('Light');
   });
 
-  testWidgets('no amount reaches them while amounts are hidden or App Lock is on', (t) async {
-    Matcher noAmount = predicate<Map<String, Object>>((m) => !m.values.any((v) => '$v'.contains(RegExp(r'₹\d'))) && m['part'] == -1, 'has no amount');
+  final noAmount = predicate<Map<String, Object>>((m) => !m.values.any((v) => '$v'.contains(RegExp(r'₹\d'))) && m['part'] == -1, 'has no amount');
+
+  testWidgets('no amount reaches them while amounts are hidden in the app', (t) async {
     final phone = FakeDevice();
     await pumpApp(t, device: phone, budget: 1500000);
     await t.tapLabel('Hide amounts');
@@ -40,42 +41,28 @@ void main() {
     expect(phone.widgets, containsPair('spent', '₹••••'));
     await t.tapLabel('Show amounts');
     expect(phone.widgets, containsPair('spent', '₹12,450'));
-    await t.pumpWidget(const SizedBox());
-    final locked = FakeDevice();
-    await pumpApp(t, device: locked, budget: 1500000, lock: AppLock(locked, const LockSetting(on: true)));
-    expect(locked.widgets, noAmount);
   });
 
-  testWidgets('with App Lock on they can be allowed to show amounts, which the phone checks first', (t) async {
+  testWidgets('App Lock leaves them as they are, and a switch hides only theirs', (t) async {
     final phone = FakeDevice();
-    await pumpApp(t, device: phone, budget: 1500000, lock: AppLock(phone, const LockSetting(on: true)));
-    await t.tapLabel('Account and settings');
-    phone.auth = AuthResult.cancelled;
-    await t.tapOn('Show amounts on widgets');
-    expect(phone.widgets, containsPair('spent', '₹••••'), reason: 'not confirmed');
-    phone.auth = AuthResult.ok;
-    await t.tapOn('Show amounts on widgets');
-    expect(find.text('Widgets show amounts'), findsOneWidget);
+    AppLock lock() => AppLock(phone, const LockSetting(on: true));
+    await pumpApp(t, device: phone, budget: 1500000, lock: lock());
     expect(phone.widgets, containsPair('spent', '₹12,450'));
-    expect(phone.saved!.widgets, isTrue);
-    await t.tapOn('Lock again');
-    await t.tapOn('After 1 minute');
-    expect((phone.saved!.minutes, phone.saved!.widgets), (1, true), reason: 'one change keeps the other');
-    await t.tapLabel('Back');
-    await t.tapLabel('Hide amounts');
-    expect(phone.widgets, containsPair('spent', '₹••••'), reason: 'the eye hides them everywhere');
-    await t.tapLabel('Show amounts');
     await t.tapLabel('Account and settings');
-    final asked = phone.prompts;
-    await t.tapOn('Show amounts on widgets');
-    expect(phone.widgets, containsPair('spent', '₹••••'));
-    expect(phone.prompts, asked, reason: 'hiding needs no check');
+    await t.tapOn('Hide amounts on widgets');
+    expect(phone.widgets, noAmount);
+    await t.tapLabel('Back');
+    expect(find.text('₹12,450'), findsOneWidget, reason: 'the app itself still shows them');
+    await t.pumpWidget(const SizedBox());
+    phone.widgets = null;
+    await pumpApp(t, device: phone, budget: 1500000, lock: lock());
+    expect(phone.widgets, noAmount, reason: 'it is remembered');
   });
 
-  testWidgets('without App Lock there is nothing to allow', (t) async {
-    await pumpApp(t);
+  testWidgets('the website has no widgets to hide', (t) async {
+    await pumpApp(t, device: FakeDevice()..inBrowser = true);
     await t.tapLabel('Account and settings');
-    expect(find.text('Show amounts on widgets'), findsNothing);
+    expect(find.text('Hide amounts on widgets'), findsNothing);
   });
 
   testWidgets('nothing of an account is left on them without one', (t) async {
