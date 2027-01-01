@@ -12,7 +12,7 @@ import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
 
-/** A tap on a widget's button, with what to add as [ASKED]: out, in or any. */
+/** A tap on a widget's button or an app icon shortcut, with what to add as [ASKED]: out, in, lent or any. */
 const val ADD = "com.ayus.rupolog.ADD"
 const val ASKED = "asked"
 

@@ -12,4 +12,8 @@
     <string name="widget_plus_label">Add transaction</string>
     <string name="widget_receive">To receive</string>
     <string name="widget_pay">To pay</string>
+    <string name="shortcut_out">Add expense</string>
+    <string name="shortcut_in">Money received</string>
+    <string name="shortcut_lent">I lent money</string>
+    <string name="renewals">Subscription renewals</string>
 </resources>

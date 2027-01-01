@@ -1,5 +1,6 @@
 import 'ledger.dart';
 import 'money.dart';
+import 'report.dart';
 import 'store.dart';
 
 /// Everything in an account as a spreadsheet file, one table under another.
@@ -38,9 +39,29 @@ String recordsCsv(AppData data) {
     ['Monthly budget', plain(data.budget)],
     ['UPI ID', data.upi],
   ];
-  // The mark at the start tells Excel that this is Unicode.
-  return '\uFEFF${rows.map((r) => r.map(_cell).join(',')).join('\r\n')}\r\n';
+  return _file(rows);
 }
+
+/// One month as a spreadsheet file.
+String monthCsv(Report r) => _file([
+  ['Rupolog', r.name],
+  ['Total spent', plain(r.spent)],
+  if (r.budget > 0) ['Monthly budget', plain(r.budget)],
+  [],
+  ['By category'],
+  for (final g in r.groups) [g.category, plain(g.paise)],
+  [],
+  ['Expenses'],
+  ['Date', 'Paid to', 'Category', 'Note', 'Amount'],
+  for (final t in r.expenses) [t.date, t.merchant, t.category, t.note, plain(t.paise)],
+  [],
+  ['Loans and repayments', 'money that went out is negative'],
+  ['Date', 'Person', 'Type', 'Note', 'Amount'],
+  for (final (t, who) in r.loans) [t.date, who, t.type.label, t.note, '${t.type.incoming ? '' : '-'}${plain(t.paise)}'],
+]);
+
+// The mark at the start tells Excel that this is Unicode.
+String _file(List<List<String>> rows) => '\uFEFF${rows.map((r) => r.map(_cell).join(',')).join('\r\n')}\r\n';
 
 String _signed(int paise) => '${paise < 0 ? '-' : ''}${plain(paise.abs())}';
 

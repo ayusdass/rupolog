@@ -113,4 +113,48 @@ void main() {
     expect(find.text('Saved, and added for today'), findsNothing);
     expect(find.text('Saved'), findsOneWidget);
   });
+
+  testWidgets('reminders are off until chosen, and follow every change', (t) async {
+    final phone = FakeDevice();
+    final d = await pumpApp(t, device: phone, subscriptions: const [music, rent]);
+    expect(phone.reminders, isEmpty);
+    await open(t);
+    expect(find.text('Time'), findsNothing);
+    await t.tapOn('3 days');
+    expect(phone.kept, (days: 3, minutes: 540));
+    expect(phone.reminders!.length, 24);
+    expect(phone.reminders!.first['title'], 'Rent renews in 3 days');
+    expect(find.text('9:00 AM'), findsOneWidget);
+    await t.tapOn('Time');
+    await t.tapOn('PM');
+    await t.tapOn('OK');
+    expect(phone.kept, (days: 3, minutes: 21 * 60));
+    expect(DateTime.fromMillisecondsSinceEpoch(phone.reminders!.first['at']! as int), DateTime(2026, 12, 28, 21));
+    d.deleteSubscription('rent');
+    await t.pumpAndSettle();
+    expect(phone.reminders!.map((r) => r['id']).toSet(), {'music'});
+    await t.tapOn('Off');
+    expect(phone.reminders, isEmpty);
+  });
+
+  testWidgets('without permission they stay off', (t) async {
+    final phone = FakeDevice()..notify = false;
+    await pumpApp(t, device: phone, subscriptions: const [music]);
+    await open(t);
+    await t.tapOn('1 day');
+    expect(find.textContaining('Allow notifications'), findsOneWidget);
+    expect(phone.kept.days, 0);
+    expect(phone.reminders, isEmpty);
+  });
+
+  testWidgets('a browser has none', (t) async {
+    await pumpApp(t, device: FakeDevice()..inBrowser = true, subscriptions: const [music]);
+    await open(t);
+    expect(find.text('Reminders'), findsNothing);
+  });
+
+  testWidgets('tapping one opens the subscriptions', (t) async {
+    await pumpApp(t, device: FakeDevice()..asked = 'renewals', subscriptions: const [music]);
+    expect(find.text('Next on 12 Jan 2027'), findsOneWidget);
+  });
 }

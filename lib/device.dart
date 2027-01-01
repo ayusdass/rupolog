@@ -15,6 +15,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'about.dart';
 import 'colours.dart';
 import 'receipt.dart';
+import 'renewals.dart';
 
 enum Channel {
   whatsApp('WhatsApp'),
@@ -84,8 +85,9 @@ abstract interface class Device {
   /// Offers a copy of this app to another app, such as WhatsApp, to send.
   Future<bool> shareApp();
 
-  /// Hands over a file with the user's records, to keep where they like.
-  Future<bool> saveCopy(String name, String text);
+  /// Hands over a file with the user's records, a PDF or a spreadsheet by its
+  /// name, to keep where they like.
+  Future<bool> saveCopy(String name, Uint8List bytes);
 
   /// The phone's own fingerprint, face or screen lock check.
   Future<AuthResult> authenticate(String reason);
@@ -104,7 +106,8 @@ abstract interface class Device {
   /// The next thing shared to the app, or null.
   Future<Shared?> takeShared();
 
-  /// What a Home Screen widget was tapped for, once: 'out', 'in' or 'any'.
+  /// What a widget, an app icon shortcut or a reminder was tapped for, once: 'out',
+  /// 'in', 'lent', 'any' or 'renewals'.
   Future<String?> takeAsked();
 
   /// Gives the Home Screen widgets their texts. See home_widgets.dart.
@@ -113,6 +116,16 @@ abstract interface class Device {
   /// Whether they show dots for amounts, whatever the app itself shows.
   Future<bool> readWidgetsHidden();
   Future<void> writeWidgetsHidden(bool hidden);
+
+  /// When to tell about subscriptions, on this phone only.
+  Future<Remind> readRemind();
+  Future<void> writeRemind(Remind r);
+
+  /// Whether notifications are allowed. Asks for it the first time.
+  Future<bool> mayNotify();
+
+  /// Replaces the notifications still to come. See renewals.dart.
+  Future<void> keepReminders(List<Map<String, Object>> list);
 
   /// The text in a shared picture, which is then deleted. Empty if unreadable.
   Future<List<ReceiptLine>> readPicture(String path);
@@ -236,9 +249,9 @@ class PhoneDevice implements Device {
   }
 
   @override
-  Future<bool> saveCopy(String name, String text) async {
+  Future<bool> saveCopy(String name, Uint8List bytes) async {
     try {
-      return await _native.invokeMethod<bool>('saveCopy', {'name': name, 'text': text}) ?? false;
+      return await _native.invokeMethod<bool>('saveCopy', {'name': name, 'bytes': bytes}) ?? false;
     } on PlatformException {
       return false;
     }
@@ -295,6 +308,24 @@ class PhoneDevice implements Device {
   Future<bool> readWidgetsHidden() async => await SharedPreferencesAsync().getBool('widgets_hidden') ?? false;
   @override
   Future<void> writeWidgetsHidden(bool hidden) => SharedPreferencesAsync().setBool('widgets_hidden', hidden);
+
+  @override
+  Future<Remind> readRemind() async {
+    final kept = SharedPreferencesAsync();
+    return (days: await kept.getInt('remind_days') ?? noRemind.days, minutes: await kept.getInt('remind_minutes') ?? noRemind.minutes);
+  }
+
+  @override
+  Future<void> writeRemind(Remind r) async {
+    final kept = SharedPreferencesAsync();
+    await kept.setInt('remind_days', r.days);
+    await kept.setInt('remind_minutes', r.minutes);
+  }
+
+  @override
+  Future<bool> mayNotify() async => await _native.invokeMethod<bool>('mayNotify') ?? false;
+  @override
+  Future<void> keepReminders(List<Map<String, Object>> list) => _native.invokeMethod('reminders', jsonEncode(list));
 
   @override
   Future<List<ReceiptLine>> readPicture(String path) async {

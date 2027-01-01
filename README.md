@@ -12,6 +12,14 @@ Your spending, and who owes whom, in one calm place. An expense and lending trac
 
 ![The same app on a desktop, with a side bar and two columns](docs/pictures/desktop.png)
 
+<p>
+  <img src="docs/pictures/dark.png" width="22%" alt="Home in dark mode, black and emerald">
+  <img src="docs/pictures/widgets.png" width="42%" alt="Two of the Home Screen widgets, light and dark">
+  <img src="docs/pictures/icon-menu.png" width="30%" alt="Holding the app icon offers Add expense, Money received and I lent money">
+</p>
+
+<img src="docs/pictures/report.png" width="48%" alt="A monthly report as a PDF, with the total, the budget, categories and every expense">
+
 The names and amounts in the pictures are made up.
 
 **Android app:** download it from the [releases page](https://github.com/ayusdass/rupolog/releases). What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
@@ -20,7 +28,10 @@ The names and amounts in the pictures are made up.
 
 - **Spending:** categories, a monthly budget, subscriptions that add themselves, and a comparison with the same days of last month.
 - **Loans:** who owes you and whom you owe, repayments, and bills split with friends.
-- **Reminders:** writes a polite message with your UPI ID and opens WhatsApp or SMS. You press Send yourself.
+- **Monthly report:** one month as a PDF or a spreadsheet.
+- **Reminders:** writes a polite message with your UPI ID and opens WhatsApp or SMS. You press Send yourself. On Android, a notification can also tell you before a subscription renews.
+- **Quick to add (Android):** three Home Screen widgets, and shortcuts when you hold the app icon.
+- **Light or dark:** or the same as your device.
 - **Receipts (Android):** share a PhonePe, Paytm or other UPI screenshot to the app and the form fills itself in. The picture is read on the phone and never uploaded.
 - **Privacy:** fingerprint App Lock (Android), a passcode (website), a button that hides every amount, and account deletion that removes everything.
 - **Works offline (Android):** changes are sent when the internet is back.
@@ -66,7 +77,7 @@ The finished app file is on the [releases page](https://github.com/ayusdass/rupo
 
 ## The web version, for iPhone and computers
 
-The same app as a web page. App Lock, phone contacts, receipts from other apps and sharing the app file are left out there. To try it with the made-up accounts, build it and start the local server, then open http://localhost:5055:
+The same app as a web page. App Lock, phone contacts, receipts from other apps, widgets, renewal notifications and sharing the app file are left out there. To try it with the made-up accounts, build it and start the local server, then open http://localhost:5055:
 
 ```bash
 flutter build web --no-web-resources-cdn --dart-define=TEST_DATABASE=true
@@ -119,7 +130,8 @@ firebase emulators:exec --only firestore --project demo-expense "npm --prefix te
 | `lib/receipt.dart` | Finds the amount, name, date and direction in a payment receipt |
 | `lib/session.dart`, `lib/root.dart` | Signing in and out |
 | `lib/store.dart` | Saves and loads one account's records |
-| `lib/copy.dart` | Writes the records as a spreadsheet file |
+| `lib/copy.dart`, `lib/report.dart` | Writes the records as a spreadsheet file, and one month as a PDF |
+| `lib/home_widgets.dart`, `lib/renewals.dart` | What the Home Screen widgets show, and when to tell about subscriptions |
 | `lib/look.dart`, `lib/icons.dart` | The design: glass cards, bottom bar, side bar, colours and icons |
 | `lib/reminder.dart` | Reminder wording, UPI IDs and phone numbers |
 | `lib/lock.dart`, `lib/passcode.dart` | App Lock, and the website's passcode |
@@ -127,7 +139,7 @@ firebase emulators:exec --only firestore --project demo-expense "npm --prefix te
 | `lib/browser.dart`, `lib/page_web.dart`, `web/` | The same for a browser, and its page |
 | `lib/about.dart` | The words of the FAQs, privacy policy and terms |
 | `lib/screens/` | The screens |
-| `android/` | The Android app's own part: receipts from other apps, and hiding records in recent apps |
+| `android/` | The Android app's own part: receipts from other apps, widgets, icon shortcuts, notifications, and hiding records in recent apps |
 | `firestore.rules` | Stops one account from reading another's records |
 | `test/`, `integration_test/` | The automatic checks |
 
@@ -143,9 +155,9 @@ firebase emulators:exec --only firestore --project demo-expense "npm --prefix te
 | [local_auth](https://pub.dev/packages/local_auth) | Fingerprint, face or screen lock for App Lock |
 | [flutter_native_contact_picker](https://pub.dev/packages/flutter_native_contact_picker) | Picks one phone contact without access to the rest |
 | [image_picker](https://pub.dev/packages/image_picker) | Chooses a profile picture |
-| [web](https://pub.dev/packages/web) | Saves the downloaded records from a browser |
+| [web](https://pub.dev/packages/web) | Saves the downloaded records and reports from a browser |
 | [url_launcher](https://pub.dev/packages/url_launcher) | Opens WhatsApp, SMS, email and shop links |
-| [shared_preferences](https://pub.dev/packages/shared_preferences) | Remembers App Lock and hidden amounts on the device |
+| [shared_preferences](https://pub.dev/packages/shared_preferences) | Remembers App Lock, hidden amounts and other choices on the device |
 | [material_ui](https://pub.dev/packages/material_ui) | The basic buttons, fields and panels that the design is built on |
 | [cupertino_icons](https://pub.dev/packages/cupertino_icons) | Icon font that Flutter's own iPhone-style parts expect |
 | [flutter_svg](https://pub.dev/packages/flutter_svg) | Draws the icons sharply at any size |

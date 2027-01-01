@@ -9,8 +9,6 @@ import 'store.dart';
 /// being changed.
 final widgetsHidden = ValueNotifier(false);
 
-const _months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
 /// What the phone's Home Screen widgets show, ready as text. Anyone holding the
 /// phone can read them, so with [hide] no amount leaves the app at all.
 Map<String, Object> widgetFacts(AppData data, {required String today, required bool hide}) {
@@ -21,7 +19,7 @@ Map<String, Object> widgetFacts(AppData data, {required String today, required b
   return {
     ...look,
     // Says which month, as it stays until the app is opened again.
-    'month': '${_months[int.parse(month.substring(5)) - 1]} spending',
+    'month': '${monthNames[int.parse(month.substring(5)) - 1]} spending',
     'spent': said(rupees(spent)),
     'left': budget == 0
         ? ''

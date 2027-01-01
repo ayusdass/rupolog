@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../about.dart';
@@ -179,13 +181,8 @@ class AccountScreen extends StatelessWidget {
     );
   }
 
-  static Future<void> _download(BuildContext context) async {
-    final data = Scope.read(context), device = Scope.deviceOf(context), name = 'Rupolog-records-${Scope.today(context)}.csv';
-    final ok = await Scope.lockOf(context).visit(() => device.saveCopy(name, recordsCsv(data)));
-    if (!context.mounted) return;
-    if (!ok) return toast(context, 'The file could not be saved. Please try again.');
-    if (device.inBrowser) toast(context, 'Saved in your downloads. Keep the file private.');
-  }
+  static Future<void> _download(BuildContext context) =>
+      saveFile(context, 'Rupolog-records-${Scope.today(context)}.csv', utf8.encode(recordsCsv(Scope.read(context))));
 
   static Future<void> _share(BuildContext context) async {
     if (!await Scope.deviceOf(context).shareApp() && context.mounted) toast(context, 'The app file could not be shared. Please try again.');
@@ -320,56 +317,16 @@ class _Appearance extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final device = Scope.deviceOf(context), it = device.inBrowser ? 'device' : 'phone';
-    Widget choice(Appearance a, String label) {
-      final on = appearance.value == a;
-      return Expanded(
-        flex: a == Appearance.same ? 5 : 3,
-        child: Semantics(
-          inMutuallyExclusiveGroup: true,
-          checked: on,
-          child: Pressable(
-            onTap: () {
-              appearance.value = a;
-              device.writeAppearance(a);
-            },
-            radius: 15,
-            // A drop of glass on the chosen one.
-            decoration: on
-                ? BoxDecoration(
-                    gradient: mintGlass,
-                    borderRadius: BorderRadius.circular(15),
-                    border: Border.all(color: edge),
-                    boxShadow: glow(0x263F9AA5, 8, 3),
-                  )
-                : const BoxDecoration(),
-            child: SizedBox(
-              height: 48,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Center(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      label,
-                      style: type(15, weight: on ? 600 : 500, color: on ? tealInk : inkSoft),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
     return Column(
       children: [
         RowTile(leading: const AppIcon('moon'), title: 'Appearance', sub: 'On this $it only'),
-        Container(
-          margin: const EdgeInsets.only(bottom: 14),
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(color: mist, borderRadius: BorderRadius.circular(18)),
-          child: Row(children: [choice(Appearance.light, 'Light'), choice(Appearance.dark, 'Dark'), choice(Appearance.same, 'Same as $it')]),
+        Choices(
+          {Appearance.light: 'Light', Appearance.dark: 'Dark', Appearance.same: 'Same as $it'},
+          now: appearance.value,
+          onTap: (a) {
+            appearance.value = a;
+            device.writeAppearance(a);
+          },
         ),
       ],
     );

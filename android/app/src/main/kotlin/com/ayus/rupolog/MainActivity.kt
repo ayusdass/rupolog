@@ -1,5 +1,6 @@
 package com.ayus.rupolog
 
+import android.Manifest
 import android.app.UiModeManager
 import android.content.BroadcastReceiver
 import android.content.ClipData
@@ -13,8 +14,13 @@ import android.os.Parcelable
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -27,9 +33,16 @@ import kotlin.concurrent.thread
 class MainActivity : FlutterFragmentActivity() {
     private val shared = mutableListOf<Intent>()
 
-    /** What a Home Screen widget was tapped for. The last tap counts. */
+    /** What a Home Screen widget or an app icon shortcut was tapped for. The last tap counts. */
     private var asked: String? = null
     private var channel: MethodChannel? = null
+
+    /** Who waits for the answer to Android's question about notifications. */
+    private var mayNotify: MethodChannel.Result? = null
+    private val askToNotify = registerForActivityResult(ActivityResultContracts.RequestPermission()) { yes ->
+        mayNotify?.success(yes)
+        mayNotify = null
+    }
     private var leavingAt = -LEAVING_MS
 
     /**
@@ -64,8 +77,26 @@ class MainActivity : FlutterFragmentActivity() {
             keep(intent)
         }
         super.onCreate(savedInstanceState)
+        setShortcuts()
         @Suppress("DEPRECATION")
         ContextCompat.registerReceiver(this, leaving, IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS), ContextCompat.RECEIVER_EXPORTED)
+    }
+
+    /**
+     * What holding the app icon offers. Not in the manifest: Android opens those by
+     * closing the app first, which would lose a form being filled in.
+     */
+    private fun setShortcuts() {
+        fun shortcut(asked: String, label: Int, icon: Int) = ShortcutInfoCompat.Builder(this, asked)
+            .setShortLabel(getString(label))
+            .setIcon(IconCompat.createWithResource(this, icon))
+            .setIntent(Intent(this, MainActivity::class.java).setAction(ADD).putExtra(ASKED, asked))
+        val all = listOf(
+            shortcut("out", R.string.shortcut_out, R.drawable.s_out),
+            shortcut("in", R.string.shortcut_in, R.drawable.s_in),
+            shortcut("lent", R.string.shortcut_lent, R.drawable.s_lent),
+        )
+        ShortcutManagerCompat.setDynamicShortcuts(this, all.mapIndexed { i, s -> s.setRank(i).build() })
     }
 
     override fun onDestroy() {
@@ -143,13 +174,27 @@ class MainActivity : FlutterFragmentActivity() {
                     Widget.show(applicationContext, call.arguments<Map<String, Any>>()!!)
                     result.success(null)
                 }
+                "reminders" -> {
+                    Reminders.run(applicationContext, call.arguments as String)
+                    result.success(null)
+                }
+                "mayNotify" -> if (Build.VERSION.SDK_INT < 33 || NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+                    result.success(NotificationManagerCompat.from(this).areNotificationsEnabled())
+                } else {
+                    mayNotify?.success(false)
+                    mayNotify = result
+                    askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
                 "takeShared" -> takeShared(result)
                 "shareApp" -> share(result, "application/vnd.android.package-archive", "Share Rupolog") {
                     // The installed app file itself, under a name people recognise.
                     File(File(cacheDir, "apk").apply { mkdirs() }, "Rupolog.apk").also { File(applicationInfo.sourceDir).copyTo(it, overwrite = true) }
                 }
-                "saveCopy" -> share(result, "text/csv", "Save my records") {
-                    File(File(cacheDir, "copy").apply { mkdirs() }, call.argument<String>("name")!!).also { it.writeText(call.argument<String>("text")!!) }
+                "saveCopy" -> {
+                    val name = call.argument<String>("name")!!
+                    share(result, if (name.endsWith(".pdf")) "application/pdf" else "text/csv", "Save or send") {
+                        File(File(cacheDir, "copy").apply { mkdirs() }, name).also { it.writeBytes(call.argument<ByteArray>("bytes")!!) }
+                    }
                 }
                 "leaveApp" -> {
                     moveTaskToBack(true)

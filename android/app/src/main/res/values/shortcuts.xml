@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="renewals">#00766C</color>
+    <!-- The pictures of the app icon's shortcuts before Android 8, which has no
+         adaptive icons. The real ones are in drawable-v26. -->
+    <item name="s_out" type="drawable">@mipmap/ic_launcher</item>
+    <item name="s_in" type="drawable">@mipmap/ic_launcher</item>
+    <item name="s_lent" type="drawable">@mipmap/ic_launcher</item>
+</resources>

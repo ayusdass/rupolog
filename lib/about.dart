@@ -3,7 +3,7 @@
 library;
 
 /// The same as in pubspec.yaml; a test compares them.
-const appVersion = '1.7.0';
+const appVersion = '1.8.0';
 const website = 'rupolog.web.app';
 const contactEmail = 'itsayusdas@gmail.com';
 const ownerGitHub = 'https://github.com/ayusdass', ownerInstagram = 'https://www.instagram.com/ayusdass';
@@ -65,6 +65,24 @@ const faqs = <Passage>[
         'They show what the app last knew. Anyone who sees your Home Screen can read them. To show dots instead, turn on Hide amounts on widgets in Account.',
   ),
   (
+    title: 'Is there a faster way to add something?',
+    text:
+        'Yes. Hold the Rupolog icon on your phone and choose Add expense, Money received or I lent money. With App Lock on, you unlock first. '
+        'You can also drag a choice out to keep it on your Home Screen.',
+  ),
+  (
+    title: 'Can I get a report of one month?',
+    text:
+        'Yes. Open Personal from Home, go to the month you want, and tap Monthly report. Choose PDF to read, print or send it, or Spreadsheet for Excel or Google Sheets. '
+        'It has real amounts and the names of people you lent to or borrowed from, so keep it private.',
+  ),
+  (
+    title: 'Can it remind me before a subscription renews?',
+    text:
+        'Yes. On the Subscriptions page, under Reminders, choose 1, 3 or 7 days before, and a time. It is a notification on this phone, and works without internet. '
+        'If it comes late or not at all, allow Rupolog to run in the background in your phone’s battery settings. After adding a subscription on the website, open the phone app once.',
+  ),
+  (
     title: 'How do I make it dark?',
     text: 'In Account, under Settings, choose Dark next to Appearance. Or let it follow what your device is set to. Each device remembers its own choice.',
   ),
@@ -108,6 +126,8 @@ const phoneOnly = {
   'Why is the amount red?',
   'How do I give Rupolog to a friend?',
   'How do I add a widget?',
+  'Is there a faster way to add something?',
+  'Can it remind me before a subscription renews?',
 };
 
 const aboutText =

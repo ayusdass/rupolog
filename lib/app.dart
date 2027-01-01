@@ -10,6 +10,7 @@ import 'home_widgets.dart';
 import 'ledger.dart';
 import 'lock.dart';
 import 'look.dart';
+import 'renewals.dart';
 import 'screens/account.dart';
 import 'screens/activity.dart';
 import 'screens/common.dart';
@@ -17,6 +18,7 @@ import 'screens/entry_form.dart';
 import 'screens/home.dart';
 import 'screens/import.dart';
 import 'screens/people.dart';
+import 'screens/subscriptions.dart';
 import 'screens/wishlist.dart';
 import 'session.dart';
 import 'store.dart';
@@ -100,14 +102,15 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     widget.device.readSwipe().then((on) {
       if (mounted) swipeToEdit.value = on;
     });
-    (widget.device.readHidden(), widget.device.readWidgetsHidden()).wait.then((hidden) {
+    (widget.device.readHidden(), widget.device.readWidgetsHidden(), widget.device.readRemind()).wait.then((kept) {
       if (!mounted) return;
-      _hidden.value = hidden.$1;
-      widgetsHidden.value = hidden.$2;
-      for (final l in _shownByWidgets) {
-        l.addListener(_tellWidgets);
+      _hidden.value = kept.$1;
+      widgetsHidden.value = kept.$2;
+      remind.value = kept.$3;
+      for (final l in _shownByPhone) {
+        l.addListener(_tellPhone);
       }
-      _tellWidgets();
+      _tellPhone();
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final state = WidgetsBinding.instance.lifecycleState;
@@ -116,14 +119,20 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     });
   }
 
-  late final _shownByWidgets = <Listenable>[widget.data, widgetsHidden, _hidden, appearance];
+  late final _shownByPhone = <Listenable>[widget.data, widgetsHidden, _hidden, appearance, remind];
   Map<String, Object>? _told;
+  String? _toldLater;
 
-  /// Keeps the phone's Home Screen widgets the same as the app. Not with an empty
-  /// copy that the account has yet to fill.
-  void _tellWidgets() {
+  /// Keeps the phone's Home Screen widgets and reminders the same as the app. Not
+  /// with an empty copy that the account has yet to fill.
+  void _tellPhone() {
     final data = widget.data;
     if (!data.guest && !(data.loaded && (data.confirmed || data.txs.isNotEmpty))) return;
+    final later = renewalReminders(data.subscriptions, remind.value, hide: _hidden.value);
+    if ('$later' != _toldLater) {
+      _toldLater = '$later';
+      widget.device.keepReminders(later).catchError((Object e) => debugPrint('Setting the reminders failed: ${e.runtimeType}'));
+    }
     final now = widgetFacts(data, today: widget.today(), hide: _hidden.value || widgetsHidden.value);
     if (mapEquals(now, _told)) return;
     _told = now;
@@ -171,6 +180,8 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
       unawaited(switch (asked) {
         'out' => openEntry(here, type: TxType.personal),
         'in' => openEntry(here, type: TxType.borrowed),
+        'lent' => openEntry(here, type: TxType.lent),
+        'renewals' => openPage<void>(here, const SubscriptionsScreen()),
         _ => addEntry(here),
       });
     }
@@ -202,7 +213,7 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     if (_month.value == _current) _month.value = now;
     setState(() => _current = now);
     widget.data.refresh(); // and then adds what is due
-    _tellWidgets();
+    _tellPhone();
     _lookForShared();
   }
 
@@ -221,8 +232,8 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     widget.data.removeListener(_openShared);
     widget.lock.removeListener(_openShared);
     appearance.removeListener(_redraw);
-    for (final l in _shownByWidgets) {
-      l.removeListener(_tellWidgets);
+    for (final l in _shownByPhone) {
+      l.removeListener(_tellPhone);
     }
     WidgetsBinding.instance.removeObserver(this);
     _month.dispose();

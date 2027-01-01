@@ -7,6 +7,7 @@ import 'colours.dart';
 import 'device.dart';
 import 'page.dart' if (dart.library.js_interop) 'page_web.dart';
 import 'receipt.dart';
+import 'renewals.dart';
 
 /// The app opened as a web page, on an iPhone or a computer.
 class Browser implements Device {
@@ -35,7 +36,7 @@ class Browser implements Device {
   });
 
   @override
-  Future<bool> saveCopy(String name, String text) async => download(name, text);
+  Future<bool> saveCopy(String name, Uint8List bytes) async => download(name, bytes);
 
   @override
   Future<bool> readHidden() async => await SharedPreferencesAsync().getBool('hide_amounts') ?? false;
@@ -118,6 +119,14 @@ class Browser implements Device {
   Future<bool> readWidgetsHidden() async => false;
   @override
   Future<void> writeWidgetsHidden(bool hidden) async {}
+  @override
+  Future<Remind> readRemind() async => noRemind;
+  @override
+  Future<void> writeRemind(Remind r) async {}
+  @override
+  Future<bool> mayNotify() async => false;
+  @override
+  Future<void> keepReminders(List<Map<String, Object>> list) async {}
   @override
   Future<List<ReceiptLine>> readPicture(String path) async => const [];
   @override

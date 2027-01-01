@@ -5,6 +5,7 @@ import '../app.dart';
 import '../ledger.dart';
 import '../look.dart';
 import '../money.dart';
+import '../renewals.dart';
 import 'common.dart';
 import 'sign_in.dart';
 
@@ -49,9 +50,59 @@ class SubscriptionsScreen extends StatelessWidget {
                 ),
             ],
           ),
+        if (!Scope.deviceOf(context).inBrowser) ...[const SectionTitle('Reminders'), const _Reminders()],
       ],
     );
   }
+}
+
+/// How long before a payment this phone tells about it, and at what time.
+class _Reminders extends StatelessWidget {
+  const _Reminders();
+
+  static Future<void> _change(BuildContext context, Remind r) async {
+    final device = Scope.deviceOf(context);
+    // Android's own question comes in front of the app.
+    if (remind.value.days == 0 && r.days > 0 && !await Scope.lockOf(context).visit(device.mayNotify)) {
+      if (context.mounted) toast(context, 'Allow notifications for Rupolog in your phone’s settings first');
+      return;
+    }
+    remind.value = r;
+    await device.writeRemind(r);
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: remind,
+    builder: (context, now, _) {
+      final time = TimeOfDay(hour: now.minutes ~/ 60, minute: now.minutes % 60);
+      return SolidList(
+        children: [
+          Column(
+            children: [
+              const RowTile(leading: AppIcon('loop'), title: 'Remind me before renewals', sub: 'A notification on this phone'),
+              Choices(
+                const {0: 'Off', 1: '1 day', 3: '3 days', 7: '7 days'},
+                now: now.days,
+                onTap: (days) => _change(context, (days: days, minutes: now.minutes)),
+              ),
+            ],
+          ),
+          if (now.days > 0)
+            RowTile(
+              leading: const AppIcon('hist'),
+              title: 'Time',
+              sub: time.format(context),
+              end: AppIcon('right', size: 20, color: navy, stroke: 2),
+              onTap: () async {
+                final t = await showTimePicker(context: context, initialTime: time);
+                if (t != null && context.mounted) await _change(context, (days: now.days, minutes: t.hour * 60 + t.minute));
+              },
+            ),
+        ],
+      );
+    },
+  );
 }
 
 Future<void> _edit(BuildContext context, [Subscription? old]) {
