@@ -1,0 +1,95 @@
+import 'package:expensetracker/ledger.dart';
+import 'package:expensetracker/look.dart';
+import 'package:expensetracker/screens/common.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../harness.dart';
+
+void main() {
+  /// Everything that is kept about the transactions, to compare before and after.
+  Set<String> all(Iterable<Tx> txs) => {
+    for (final t in txs)
+      '${t.id} ${t.type} ${t.paise} ${t.date} ${t.personId} ${t.merchant} ${t.note} ${t.category} ${t.createdAt} ${t.billPaise} ${t.billWays} '
+          '${t.subscriptionId} ${t.imported} ${t.reference}',
+  };
+
+  Future<void> undo(WidgetTester t) async {
+    await t.tapOn('Undo');
+    expect(find.text('Undone'), findsOneWidget);
+  }
+
+  for (final inset in [0.0, 34.0]) {
+    testWidgets('a new transaction can be undone, from just above the dock, $inset', (t) async {
+      final data = await pumpApp(t), before = all(data.txs);
+      t.view.padding = t.view.viewPadding = FakeViewPadding(bottom: inset); // for the phone's own gesture bar
+      await t.pumpAndSettle();
+      await t.add();
+      await t.fill('Amount in rupees', '120');
+      await t.tapOn('Save expense');
+      expect(data.txs.length, before.length + 1);
+      final bar = t.getRect(find.ancestor(of: find.text('Undo'), matching: find.byType(ToastCard))), dock = t.getRect(find.byType(Dock));
+      expect(bar.bottom, lessThan(dock.top));
+      expect(dock.top - bar.bottom, lessThan(40));
+      await undo(t);
+      expect(t.getRect(find.byType(ToastCard)).bottom, closeTo(bar.bottom, 1), reason: 'in the same place');
+      expect(all(data.txs), before);
+    });
+  }
+
+  testWidgets('a change and a deletion can be undone', (t) async {
+    final data = await pumpApp(t), before = all(data.txs);
+    Future<void> open() async {
+      await t.tapOn('Book Nook');
+      await t.tapLabel('Edit transaction');
+    }
+
+    await open();
+    await t.fill('Amount in rupees', '5');
+    await t.tapOn('Save expense');
+    expect(all(data.txs), isNot(before));
+    await undo(t);
+    expect(all(data.txs), before);
+    await t.tapLabel('Back');
+    await open();
+    await t.tapOn('Delete');
+    await t.tapOn('Delete'); // and yes, really
+    expect(data.txs.length, before.length - 1);
+    await undo(t);
+    expect(all(data.txs), before);
+    expect(find.widgetWithText(TxRow, 'Book Nook'), findsOneWidget);
+  });
+
+  testWidgets('undoing a split takes back every share', (t) async {
+    final data = await pumpApp(t), before = all(data.txs);
+    await t.add();
+    await t.fill('Amount in rupees', '300');
+    await t.tapOn('Split with friends');
+    await t.tapOn(find.text('Kabir').last);
+    await t.tapOn(find.text('Neha').last);
+    await t.tapOn('Done');
+    await t.tapOn('Save expense');
+    expect(data.txs.length, before.length + 3);
+    await undo(t);
+    expect(all(data.txs), before);
+  });
+
+  testWidgets('undoing a bought wish puts it back on the list', (t) async {
+    final data = await pumpApp(t), before = all(data.txs), wishes = {for (final w in data.wishes) '${w.id} ${w.name} ${w.paise} ${w.link}'};
+    await t.tab('Wishlist');
+    await t.tapOn('Backpack');
+    await t.tapOn('I bought it');
+    await t.tapOn('Save expense');
+    expect(data.wishes.length, wishes.length - 1);
+    await undo(t);
+    expect(all(data.txs), before);
+    expect({for (final w in data.wishes) '${w.id} ${w.name} ${w.paise} ${w.link}'}, wishes);
+  });
+
+  testWidgets('other messages have no Undo', (t) async {
+    await pumpApp(t);
+    await t.tab('People');
+    await t.tapOn('Kabir');
+    await t.tapOn('Call');
+    expect(find.text('Undo'), findsNothing);
+  });
+}

@@ -1017,25 +1017,93 @@ Future<bool> confirm(
     ) ??
     false;
 
-void toast(BuildContext context, String text) => showToast(ScaffoldMessenger.of(context), text);
+/// Says something for a moment. With [undo] it can also be taken back, just
+/// above the dock, or [high] enough for a button there.
+void toast(BuildContext context, String text, {VoidCallback? undo, bool high = false}) =>
+    showToast(ScaffoldMessenger.of(context), text, undo: undo, high: high);
 
-void showToast(ScaffoldMessengerState messenger, String text) => messenger
-  ..hideCurrentSnackBar()
-  ..showSnackBar(
-    SnackBar(
-      content: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: type(15, color: Colors.white),
+void showToast(ScaffoldMessengerState messenger, String text, {VoidCallback? undo, bool high = false, bool low = false}) {
+  final wide = isWide(messenger.context), down = low || undo != null && !high;
+  // Longer to read, longer on screen, and time enough to change one's mind.
+  final time = Duration(milliseconds: 2400 + 50 * (text.length - 20).clamp(0, 100) + (undo == null ? 0 : 3600));
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        padding: EdgeInsets.zero,
+        content: ToastCard(
+          text,
+          onUndo: undo == null
+              ? null
+              : () {
+                  undo();
+                  HapticFeedback.lightImpact();
+                  showToast(messenger, 'Undone', low: !high);
+                },
+        ),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: dark ? const Color(0xFF2E3432) : navy,
+        width: wide ? 420 : null,
+        margin: wide ? null : EdgeInsets.fromLTRB(undo == null ? 40 : 16, 0, undo == null ? 40 : 16, down ? 104 : 184),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        duration: undo != null && MediaQuery.accessibleNavigationOf(messenger.context) ? const Duration(seconds: 20) : time,
       ),
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: dark ? const Color(0xFF2E3432) : navy,
-      width: isWide(messenger.context) ? 420 : null,
-      margin: isWide(messenger.context) ? null : const EdgeInsets.fromLTRB(40, 0, 40, 184), // clear of the dock and any button above it
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      duration: Duration(milliseconds: 2400 + 50 * (text.length - 20).clamp(0, 100)), // longer to read, longer on screen
-    ),
-  );
+    );
+}
+
+class ToastCard extends StatelessWidget {
+  const ToastCard(this.text, {super.key, this.onUndo});
+  final String text;
+  final VoidCallback? onUndo;
+
+  @override
+  Widget build(BuildContext context) {
+    final said = Text(
+      text,
+      textAlign: onUndo == null ? TextAlign.center : TextAlign.start,
+      style: type(15, color: Colors.white),
+    );
+    if (onUndo == null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Center(heightFactor: 1, child: said),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 6, 6, 6),
+      child: Row(
+        children: [
+          Expanded(child: said),
+          const SizedBox(width: 12),
+          Pressable(
+            onTap: onUndo,
+            radius: 19,
+            // A drop of glass on the dark bar.
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(19),
+              border: Border.all(color: const Color(0x33FFFFFF)),
+              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x38FFFFFF), Color(0x14FFFFFF)]),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const AppIcon('undo', size: 19, color: Color(0xFF8FE9D6), stroke: 2.2),
+                    const SizedBox(width: 8),
+                    Text('Undo', style: type(15.5, weight: 700, color: const Color(0xFF8FE9D6))),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// The tabs at the side of a wide window, with the + button above them.
 class SideBar extends StatelessWidget {

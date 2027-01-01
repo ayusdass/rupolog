@@ -115,9 +115,25 @@ class AppData extends ChangeNotifier {
     _watch(batch.commit());
   }
 
+  /// Undoes [saveTxs] or [deleteTx]: removes what was new, and puts back what was
+  /// changed or deleted, in one batch. Not after these records were closed.
+  void putBack({Iterable<Tx> txs = const [], Iterable<String> without = const [], Wish? wish}) {
+    if (_closed) return;
+    final batch = _db.batch();
+    for (final id in without) {
+      batch.delete(_doc('transactions', id));
+    }
+    for (final t in txs) {
+      batch.set(_doc('transactions', t.id), _txJson(t));
+    }
+    if (wish != null) batch.set(_doc('wishes', wish.id), _wishJson(wish));
+    _watch(batch.commit());
+  }
+
   void deleteTx(String id) => _watch(_doc('transactions', id).delete());
   void savePerson(Person p) => _watch(_doc('people', p.id).set({'name': p.name, 'phone': p.phone, 'archived': p.archived}));
-  void saveWish(Wish w) => _watch(_doc('wishes', w.id).set({'name': w.name, 'paise': w.paise, 'link': w.link}));
+  void saveWish(Wish w) => _watch(_doc('wishes', w.id).set(_wishJson(w)));
+  static _Json _wishJson(Wish w) => {'name': w.name, 'paise': w.paise, 'link': w.link};
   void deleteWish(String id) => _watch(_doc('wishes', id).delete());
 
   void saveBudget(int paise) => _saveSetting('budget', paise);

@@ -284,9 +284,23 @@ class _EntryFormState extends State<EntryForm> {
         : entries.length > 1
         ? 'Saved as two entries'
         : 'Saved';
+    final old = _old, wish = data.wishes.where((w) => w.id == widget.wishId).firstOrNull;
     data.saveTxs(entries, removeWishId: widget.wishId);
     HapticFeedback.lightImpact();
-    toast(context, [saved, ?alert].join('. '));
+    toast(
+      context,
+      [saved, ?alert].join('. '),
+      // Wishlist has a button of its own above the dock.
+      high: wish != null,
+      undo: () => data.putBack(
+        txs: [?old],
+        without: [
+          for (final t in entries)
+            if (t.id != old?.id) t.id,
+        ],
+        wish: wish,
+      ),
+    );
     Navigator.pop(context);
     return true;
   }
@@ -351,7 +365,7 @@ class _EntryFormState extends State<EntryForm> {
     }
     _busy = true;
     data.deleteTx(t.id);
-    toast(context, 'Deleted');
+    toast(context, 'Deleted', undo: () => data.putBack(txs: [t]));
     Navigator.pop(context, true);
   }
 
