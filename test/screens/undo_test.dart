@@ -160,6 +160,31 @@ void main() {
     expect(all(data.txs), txs);
   });
 
+  testWidgets('the bar can be swiped away after removing a wish or a subscription too', (t) async {
+    const rent = Subscription(id: 's', name: 'Rent', paise: 500000, next: '2027-01-05', day: 5, category: 'Bills');
+    final data = await pumpApp(t, subscriptions: [rent]), wishes = data.wishes.length;
+    Future<void> swipeAway(double dx) async {
+      expect(find.text('Undo'), findsOneWidget);
+      await t.fling(find.byType(ToastCard), Offset(dx, 0), 1000);
+      await t.pumpAndSettle();
+      expect(find.byType(ToastCard), findsNothing);
+    }
+
+    await t.tab('Wishlist');
+    await t.tapOn('Backpack');
+    await t.tapOn('Remove from list');
+    await swipeAway(-300);
+    expect(data.wishes.length, wishes - 1);
+    expect(find.text('Planned to buy').hitTestable(), findsOneWidget, reason: 'the page does not turn');
+    await t.tab('Home');
+    await t.tapOn('Personal');
+    await t.tapOn('Subscriptions');
+    await t.tapOn('Rent');
+    await t.tapOn('Remove');
+    await swipeAway(300);
+    expect(data.subscriptions, isEmpty);
+  });
+
   testWidgets('a screen reader hears the message and the Undo button apart', (t) async {
     final handle = t.ensureSemantics();
     await pumpApp(t);

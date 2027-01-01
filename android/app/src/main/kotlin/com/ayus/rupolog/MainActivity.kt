@@ -26,6 +26,9 @@ import kotlin.concurrent.thread
 // A FragmentActivity, because the system fingerprint prompt needs one.
 class MainActivity : FlutterFragmentActivity() {
     private val shared = mutableListOf<Intent>()
+
+    /** What a Home Screen widget was tapped for. The last tap counts. */
+    private var asked: String? = null
     private var channel: MethodChannel? = null
     private var leavingAt = -LEAVING_MS
 
@@ -56,6 +59,7 @@ class MainActivity : FlutterFragmentActivity() {
         @Suppress("DEPRECATION")
         if (savedInstanceState != null) {
             savedInstanceState.getParcelableArrayList<Intent>(WAITING)?.let(shared::addAll)
+            asked = savedInstanceState.getString(ASKED)
         } else if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
             keep(intent)
         }
@@ -77,6 +81,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putParcelableArrayList(WAITING, ArrayList(shared))
+        outState.putString(ASKED, asked)
     }
 
     /**
@@ -95,6 +100,7 @@ class MainActivity : FlutterFragmentActivity() {
     /** Keeps only what is needed, small enough for the saved state. */
     @Suppress("DEPRECATION")
     private fun keep(intent: Intent) {
+        if (intent.action == ADD) asked = intent.getStringExtra(ASKED)
         if (intent.action != Intent.ACTION_SEND) return
         val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT) ?: ""
         val picture = if (intent.type?.startsWith("image/") == true) intent.getParcelableExtra<Parcelable>(Intent.EXTRA_STREAM) as? Uri ?: Uri.EMPTY else null
@@ -128,7 +134,15 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                     result.success(null)
                 }
-                "hasShared" -> result.success(shared.isNotEmpty())
+                "hasShared" -> result.success(shared.isNotEmpty() || asked != null)
+                "takeAsked" -> {
+                    result.success(asked)
+                    asked = null
+                }
+                "widgets" -> {
+                    Widget.show(applicationContext, call.arguments<Map<String, Any>>()!!)
+                    result.success(null)
+                }
                 "takeShared" -> takeShared(result)
                 "shareApp" -> share(result, "application/vnd.android.package-archive", "Share Rupolog") {
                     // The installed app file itself, under a name people recognise.

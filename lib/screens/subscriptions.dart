@@ -37,12 +37,15 @@ class SubscriptionsScreen extends StatelessWidget {
           SolidList(
             children: [
               for (final s in all)
-                RowTile(
-                  leading: const AppIcon('loop'),
-                  title: s.name,
-                  sub: 'Next on ${dayLabel(s.next, today: today)}',
-                  amount: rupees(s.paise),
-                  onTap: () => _edit(context, s),
+                SwipeToEdit(
+                  onEdit: () => _edit(context, s),
+                  child: RowTile(
+                    leading: const AppIcon('loop'),
+                    title: s.name,
+                    sub: 'Next on ${dayLabel(s.next, today: today)}',
+                    amount: rupees(s.paise),
+                    onTap: () => _edit(context, s),
+                  ),
                 ),
             ],
           ),

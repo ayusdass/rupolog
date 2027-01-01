@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- For Same as phone: the launcher picks by its own light or dark. -->
+    <drawable name="w_card">@drawable/w_card_dark</drawable>
+    <drawable name="w_button">@drawable/w_button_dark</drawable>
+    <drawable name="w_track">@drawable/w_track_dark</drawable>
+    <drawable name="w_fill">@drawable/w_fill_dark</drawable>
+    <drawable name="w_month">@drawable/w_month_dark</drawable>
+</resources>

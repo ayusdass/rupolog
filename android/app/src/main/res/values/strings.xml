@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_add">Quick add</string>
+    <string name="widget_add_about">Opens the form for an expense or money received.</string>
+    <string name="widget_month">This month</string>
+    <string name="widget_month_about">Your spending this month and what is left of your budget.</string>
+    <string name="widget_owed">To receive and to pay</string>
+    <string name="widget_owed_about">What people owe you, and what you owe.</string>
+    <string name="widget_expense">Expense</string>
+    <string name="widget_received">Received</string>
+    <string name="widget_received_label">Money received</string>
+    <string name="widget_plus_label">Add transaction</string>
+    <string name="widget_receive">To receive</string>
+    <string name="widget_pay">To pay</string>
+</resources>

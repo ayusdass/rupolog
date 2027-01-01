@@ -56,6 +56,21 @@ void main() {
     }
   });
 
+  testWidgets('a loan leads to that person’s account, a purchase to nobody’s', (t) async {
+    await pumpApp(t);
+    await t.tab('Activity');
+    await t.tapOn('Book Nook');
+    expect(find.textContaining('’s account'), findsNothing);
+    await t.tapLabel('Back');
+    await t.tapOn('Priya');
+    expect(find.text('You owe ₹250'), findsOneWidget);
+    await t.tapOn('Open Priya’s account');
+    expect(find.text('Record payment'), findsOneWidget);
+    expect(find.text('You owe Priya'), findsOneWidget);
+    await t.tapLabel('Back');
+    expect(find.text('Open Priya’s account'), findsOneWidget, reason: 'back to the transaction');
+  });
+
   testWidgets('two people with one name can be told apart', (t) async {
     await pumpApp(
       t,

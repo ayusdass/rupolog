@@ -1,7 +1,7 @@
 name: expensetracker
 description: "Personal expense and lending tracker."
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
-version: 1.6.0+7
+version: 1.7.0+8
 
 environment:
   sdk: ^3.14.0

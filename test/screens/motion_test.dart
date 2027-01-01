@@ -1,9 +1,10 @@
+import 'package:expensetracker/ledger.dart';
 import 'package:expensetracker/look.dart';
 import 'package:expensetracker/screens/common.dart';
 import 'package:expensetracker/screens/entry_form.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show PageView;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../harness.dart';
@@ -45,6 +46,35 @@ void main() {
     await holdAndMove(180);
     expect(t.widget<EntryForm>(find.byType(EntryForm)).existing!.merchant, 'Book Nook');
     expect(buzz, ['HapticFeedbackType.selectionClick', 'HapticFeedbackType.lightImpact'], reason: 'held, then far enough');
+  });
+
+  testWidgets('wishes and subscriptions are edited the same way, unless turned off', (t) async {
+    const rent = Subscription(id: 's', name: 'Rent', paise: 500000, next: '2027-01-05', day: 5, category: 'Bills');
+    for (final on in [true, false]) {
+      await t.pumpWidget(const SizedBox()); // closes what the last round left open
+      await pumpApp(t, device: FakeDevice()..swipe = on, subscriptions: [rent]);
+      Future<void> holdAndSwipe(String row) async {
+        final finger = await t.startGesture(t.getCenter(find.text(row)));
+        await t.pump(const Duration(milliseconds: 300));
+        for (var i = 0; i < 6; i++) {
+          await finger.moveBy(const Offset(30, 0));
+          await t.pump();
+        }
+        await finger.up();
+        await t.pumpAndSettle();
+      }
+
+      final sheet = on ? findsOneWidget : findsNothing;
+      await t.tab('Wishlist');
+      await holdAndSwipe('Backpack');
+      expect(find.text('Save changes'), sheet);
+      if (on) await t.tapOn('Cancel');
+      await t.tab('Home');
+      await t.tapOn('Personal');
+      await t.tapOn('Subscriptions');
+      await holdAndSwipe('Rent');
+      expect(find.text('Save changes'), sheet);
+    }
   });
 
   testWidgets('swiping to edit can be turned off in Account, and stays off', (t) async {

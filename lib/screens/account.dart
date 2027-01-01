@@ -4,6 +4,7 @@ import '../about.dart';
 import '../app.dart';
 import '../copy.dart';
 import '../device.dart';
+import '../home_widgets.dart';
 import '../look.dart';
 import '../passcode.dart';
 import '../reminder.dart';
@@ -91,7 +92,7 @@ class AccountScreen extends StatelessWidget {
                 builder: (context, on, _) => SwitchRow(
                   icon: 'pen',
                   label: 'Hold and swipe to edit',
-                  sub: 'Hold a transaction, then swipe right',
+                  sub: 'Hold an entry, then swipe right',
                   on: on,
                   onTap: () => Scope.deviceOf(context).writeSwipe(swipeToEdit.value = !on),
                 ),
@@ -126,6 +127,17 @@ class AccountScreen extends StatelessWidget {
                     sub: _delays[lock.setting.minutes],
                     end: arrow,
                     onTap: () => _pickDelay(context),
+                  ),
+                if (!web)
+                  ValueListenableBuilder(
+                    valueListenable: widgetsHidden,
+                    builder: (context, hidden, _) => SwitchRow(
+                      icon: 'eyeoff',
+                      label: 'Hide amounts on widgets',
+                      sub: 'Shows dots on your Home Screen',
+                      on: hidden,
+                      onTap: () => Scope.deviceOf(context).writeWidgetsHidden(widgetsHidden.value = !hidden),
+                    ),
                   ),
                 RowTile(
                   leading: const AppIcon('down'),

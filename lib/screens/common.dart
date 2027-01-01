@@ -168,7 +168,7 @@ class TxRow extends StatelessWidget {
         : tx.category == 'Other'
         ? ''
         : tx.category;
-    return _SwipeToEdit(
+    return SwipeToEdit(
       onEdit: () => openEntry(context, existing: tx),
       child: RowTile(
         leading: TxIcon(tx.type),
@@ -186,16 +186,16 @@ final swipeToEdit = ValueNotifier(true);
 
 /// A row that, once held, follows the finger to the right and, far enough, opens
 /// for editing. A swipe without holding goes on turning the page.
-class _SwipeToEdit extends StatefulWidget {
-  const _SwipeToEdit({required this.onEdit, required this.child});
+class SwipeToEdit extends StatefulWidget {
+  const SwipeToEdit({super.key, required this.onEdit, required this.child});
   final VoidCallback onEdit;
   final Widget child;
 
   @override
-  State<_SwipeToEdit> createState() => _SwipeToEditState();
+  State<SwipeToEdit> createState() => _SwipeState();
 }
 
-class _SwipeToEditState extends State<_SwipeToEdit> {
+class _SwipeState extends State<SwipeToEdit> {
   static const _enough = 76.0;
   var _x = 0.0, _held = false;
 
@@ -379,11 +379,8 @@ class SpendingCard extends StatelessWidget {
   }
 
   static Future<void> _pickMonth(BuildContext context, ValueNotifier<String> chosen, String today, List<Tx> txs) async {
-    final now = DateTime.parse(today);
-    final months = {
-      for (var i = 0; i < 12; i++) isoDate(DateTime(now.year, now.month - i)).substring(0, 7),
-      for (final t in txs) t.date.substring(0, 7),
-    }.toList()..sort((a, b) => b.compareTo(a));
+    // Only months with something in them, so a new user starts with this one.
+    final months = {today.substring(0, 7), for (final t in txs) t.date.substring(0, 7)}.toList()..sort((a, b) => b.compareTo(a));
     final picked = await showSheet<String>(
       context,
       title: 'Spending in',

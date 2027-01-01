@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android's list of widgets shows the made-up amounts of the layout. Its bar is
+     part full only from Android 12, where that list shows layouts at all. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#00000000"/>
+</shape>

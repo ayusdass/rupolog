@@ -104,6 +104,16 @@ abstract interface class Device {
   /// The next thing shared to the app, or null.
   Future<Shared?> takeShared();
 
+  /// What a Home Screen widget was tapped for, once: 'out', 'in' or 'any'.
+  Future<String?> takeAsked();
+
+  /// Gives the Home Screen widgets their texts. See home_widgets.dart.
+  Future<void> showWidgets(Map<String, Object> facts);
+
+  /// Whether they show dots for amounts, whatever the app itself shows.
+  Future<bool> readWidgetsHidden();
+  Future<void> writeWidgetsHidden(bool hidden);
+
   /// The text in a shared picture, which is then deleted. Empty if unreadable.
   Future<List<ReceiptLine>> readPicture(String path);
 
@@ -276,6 +286,15 @@ class PhoneDevice implements Device {
     final s = await _native.invokeMapMethod<String, String>('takeShared');
     return s == null ? null : (text: s['text'] ?? '', picture: s['picture']);
   }
+
+  @override
+  Future<String?> takeAsked() => _native.invokeMethod<String>('takeAsked');
+  @override
+  Future<void> showWidgets(Map<String, Object> facts) => _native.invokeMethod('widgets', facts);
+  @override
+  Future<bool> readWidgetsHidden() async => await SharedPreferencesAsync().getBool('widgets_hidden') ?? false;
+  @override
+  Future<void> writeWidgetsHidden(bool hidden) => SharedPreferencesAsync().setBool('widgets_hidden', hidden);
 
   @override
   Future<List<ReceiptLine>> readPicture(String path) async {
