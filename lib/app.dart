@@ -95,6 +95,9 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     widget.device.readAppearance().then((a) {
       if (mounted) appearance.value = a;
     });
+    widget.device.readSwipe().then((on) {
+      if (mounted) swipeToEdit.value = on;
+    });
     widget.device.readHidden().then((hidden) {
       if (mounted) _hidden.value = hidden;
     });

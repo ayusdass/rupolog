@@ -104,6 +104,10 @@ abstract interface class Device {
   /// Whether amounts are shown as dots on this phone.
   Future<bool> readHidden();
   Future<void> writeHidden(bool hidden);
+
+  /// Whether holding and swiping a transaction edits it, on this device.
+  Future<bool> readSwipe();
+  Future<void> writeSwipe(bool on);
   Future<void> writeLock(LockSetting s);
 
   /// Light unless chosen otherwise, on this device only.
@@ -288,6 +292,11 @@ class PhoneDevice implements Device {
 
   @override
   Future<void> writeHidden(bool hidden) => SharedPreferencesAsync().setBool('hide_amounts', hidden);
+
+  @override
+  Future<bool> readSwipe() async => await SharedPreferencesAsync().getBool('swipe_to_edit') ?? true;
+  @override
+  Future<void> writeSwipe(bool on) => SharedPreferencesAsync().setBool('swipe_to_edit', on);
 
   @override
   Future<LockSetting> readLock() async {

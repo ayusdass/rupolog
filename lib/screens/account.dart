@@ -86,6 +86,16 @@ class AccountScreen extends StatelessWidget {
           SolidList(
             children: [
               const _Appearance(),
+              ValueListenableBuilder(
+                valueListenable: swipeToEdit,
+                builder: (context, on, _) => SwitchRow(
+                  icon: 'pen',
+                  label: 'Hold and swipe to edit',
+                  sub: 'Hold a transaction, then swipe right',
+                  on: on,
+                  onTap: () => Scope.deviceOf(context).writeSwipe(swipeToEdit.value = !on),
+                ),
+              ),
               RowTile(leading: const AppIcon('upi'), title: 'My UPI ID', sub: upi.isEmpty ? 'Not set' : upi, end: arrow, onTap: () => editUpi(context)),
             ],
           ),

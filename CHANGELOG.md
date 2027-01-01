@@ -3,7 +3,7 @@
 ## Next, not released yet
 
 - Dark mode, in black and emerald. Choose Light, Dark or the same as your phone in Account. Each device remembers its own choice.
-- To edit a transaction from a list, hold it and then swipe it to the right. A plain swipe now always turns the page.
+- To edit a transaction from a list, hold it and then swipe it to the right. A plain swipe now always turns the page. Holding and swiping can be turned off in Account.
 - On the website, the SMS button of a reminder opens the message filled in on Android too.
 
 ## 1.5.0, 30 December 2026

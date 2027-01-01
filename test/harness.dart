@@ -294,6 +294,12 @@ class FakeDevice implements Device {
     return !copyFails;
   }
 
+  var swipe = true;
+  @override
+  Future<bool> readSwipe() async => swipe;
+  @override
+  Future<void> writeSwipe(bool on) async => swipe = on;
+
   var look = Appearance.light;
   @override
   Future<Appearance> readAppearance() async => look;

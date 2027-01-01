@@ -181,6 +181,9 @@ class TxRow extends StatelessWidget {
   }
 }
 
+/// The choice in Account. Editing from the opened transaction always works.
+final swipeToEdit = ValueNotifier(true);
+
 /// A row that, once held, follows the finger to the right and, far enough, opens
 /// for editing. A swipe without holding goes on turning the page.
 class _SwipeToEdit extends StatefulWidget {
@@ -219,22 +222,25 @@ class _SwipeToEditState extends State<_SwipeToEdit> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder(valueListenable: swipeToEdit, builder: (context, on, _) => _row(context, on));
+
+  Widget _row(BuildContext context, bool on) {
     final ready = _x >= _enough;
     return Semantics(
       customSemanticsActions: {const CustomSemanticsAction(label: 'Edit'): widget.onEdit},
       child: RawGestureDetector(
         excludeFromSemantics: true,
         gestures: {
-          LongPressGestureRecognizer: GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
-            // Shorter than usual, as a swipe follows it.
-            () => LongPressGestureRecognizer(duration: const Duration(milliseconds: 250)),
-            (r) => r
-              ..onLongPressStart = ((_) => _hold())
-              ..onLongPressMoveUpdate = ((d) => _move(d.offsetFromOrigin.dx))
-              ..onLongPressEnd = ((_) => _letGo())
-              ..onLongPressCancel = (() => _held ? _letGo(cancelled: true) : null),
-          ),
+          if (on)
+            LongPressGestureRecognizer: GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+              // Shorter than usual, as a swipe follows it.
+              () => LongPressGestureRecognizer(duration: const Duration(milliseconds: 250)),
+              (r) => r
+                ..onLongPressStart = ((_) => _hold())
+                ..onLongPressMoveUpdate = ((d) => _move(d.offsetFromOrigin.dx))
+                ..onLongPressEnd = ((_) => _letGo())
+                ..onLongPressCancel = (() => _held ? _letGo(cancelled: true) : null),
+            ),
         },
         child: ClipRect(
           child: Stack(

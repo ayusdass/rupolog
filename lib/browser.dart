@@ -43,6 +43,11 @@ class Browser implements Device {
   Future<void> writeHidden(bool hidden) => SharedPreferencesAsync().setBool('hide_amounts', hidden);
 
   @override
+  Future<bool> readSwipe() async => await SharedPreferencesAsync().getBool('swipe_to_edit') ?? true;
+  @override
+  Future<void> writeSwipe(bool on) => SharedPreferencesAsync().setBool('swipe_to_edit', on);
+
+  @override
   Future<Appearance> readAppearance() => keptAppearance();
   @override
   Future<void> writeAppearance(Appearance a) async {

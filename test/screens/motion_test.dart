@@ -47,6 +47,30 @@ void main() {
     expect(buzz, ['HapticFeedbackType.selectionClick', 'HapticFeedbackType.lightImpact'], reason: 'held, then far enough');
   });
 
+  testWidgets('swiping to edit can be turned off in Account, and stays off', (t) async {
+    final phone = FakeDevice();
+    await pumpApp(t, device: phone);
+    await t.tapLabel('Account and settings');
+    await t.tapOn('Hold and swipe to edit');
+    expect(phone.swipe, isFalse);
+    await t.tapLabel('Back');
+    for (final again in [false, true]) {
+      if (again) await pumpApp(t, device: phone); // the app opened anew
+      final finger = await t.startGesture(t.getCenter(find.text('Book Nook')));
+      await t.pump(const Duration(milliseconds: 300));
+      for (var i = 0; i < 6; i++) {
+        await finger.moveBy(const Offset(30, 0));
+        await t.pump();
+      }
+      await finger.up();
+      await t.pumpAndSettle();
+      expect(find.byType(EntryForm), findsNothing);
+      expect(find.byType(TxRow), findsWidgets);
+    }
+    await t.tapOn(find.text('Book Nook'));
+    expect(find.text('Payment type'), findsOneWidget, reason: 'a tap still opens it');
+  });
+
   testWidgets('swiping a row without holding it turns the page, either way', (t) async {
     await pumpApp(t);
     double page() => t.widget<PageView>(find.byType(PageView)).controller!.page!;
