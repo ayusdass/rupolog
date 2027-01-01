@@ -85,6 +85,25 @@ void main() {
     expect({for (final w in data.wishes) '${w.id} ${w.name} ${w.paise} ${w.link}'}, wishes);
   });
 
+  testWidgets('the bar can be swiped to either side, which keeps what was saved', (t) async {
+    final data = await pumpApp(t), before = data.txs.length;
+    final ways = <Future<void> Function()>[
+      () => t.fling(find.byType(ToastCard), const Offset(300, 0), 1000),
+      () => t.fling(find.byType(ToastCard), const Offset(-300, 0), 1000),
+    ];
+    for (final (i, dismiss) in ways.indexed) {
+      await t.add();
+      await t.fill('Amount in rupees', '120');
+      await t.tapOn('Save expense');
+      expect(find.byType(ToastCard), findsOneWidget);
+      await dismiss();
+      await t.pumpAndSettle();
+      expect(find.byType(ToastCard), findsNothing);
+      expect(find.text('Overview').hitTestable(), findsOneWidget, reason: 'the page does not turn');
+      expect(data.txs.length, before + i + 1);
+    }
+  });
+
   testWidgets('other messages have no Undo', (t) async {
     await pumpApp(t);
     await t.tab('People');

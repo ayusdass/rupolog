@@ -1042,6 +1042,7 @@ void showToast(ScaffoldMessengerState messenger, String text, {VoidCallback? und
                 },
         ),
         behavior: SnackBarBehavior.floating,
+        dismissDirection: DismissDirection.horizontal,
         backgroundColor: dark ? const Color(0xFF2E3432) : navy,
         width: wide ? 420 : null,
         margin: wide ? null : EdgeInsets.fromLTRB(undo == null ? 40 : 16, 0, undo == null ? 40 : 16, down ? 104 : 184),
