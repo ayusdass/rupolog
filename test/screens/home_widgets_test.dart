@@ -49,6 +49,10 @@ void main() {
     await pumpApp(t, device: phone, budget: 1500000, lock: lock());
     expect(phone.widgets, containsPair('spent', '₹12,450'));
     await t.tapLabel('Account and settings');
+    final at = [
+      for (final s in ['Privacy', 'App Lock', 'Hide amounts on widgets', 'Download my records']) t.getTopLeft(find.text(s)).dy,
+    ];
+    expect(at, [...at]..sort(), reason: 'it is under App Lock');
     await t.tapOn('Hide amounts on widgets');
     expect(phone.widgets, noAmount);
     await t.tapLabel('Back');

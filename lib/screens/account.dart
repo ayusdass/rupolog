@@ -97,17 +97,6 @@ class AccountScreen extends StatelessWidget {
                   onTap: () => Scope.deviceOf(context).writeSwipe(swipeToEdit.value = !on),
                 ),
               ),
-              if (!web)
-                ValueListenableBuilder(
-                  valueListenable: widgetsHidden,
-                  builder: (context, hidden, _) => SwitchRow(
-                    icon: 'eyeoff',
-                    label: 'Hide amounts on widgets',
-                    sub: 'Shows dots on your Home Screen',
-                    on: hidden,
-                    onTap: () => Scope.deviceOf(context).writeWidgetsHidden(widgetsHidden.value = !hidden),
-                  ),
-                ),
               RowTile(leading: const AppIcon('upi'), title: 'My UPI ID', sub: upi.isEmpty ? 'Not set' : upi, end: arrow, onTap: () => editUpi(context)),
             ],
           ),
@@ -138,6 +127,17 @@ class AccountScreen extends StatelessWidget {
                     sub: _delays[lock.setting.minutes],
                     end: arrow,
                     onTap: () => _pickDelay(context),
+                  ),
+                if (!web)
+                  ValueListenableBuilder(
+                    valueListenable: widgetsHidden,
+                    builder: (context, hidden, _) => SwitchRow(
+                      icon: 'eyeoff',
+                      label: 'Hide amounts on widgets',
+                      sub: 'Shows dots on your Home Screen',
+                      on: hidden,
+                      onTap: () => Scope.deviceOf(context).writeWidgetsHidden(widgetsHidden.value = !hidden),
+                    ),
                   ),
                 RowTile(
                   leading: const AppIcon('down'),
