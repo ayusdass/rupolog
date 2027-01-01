@@ -28,13 +28,10 @@ class Browser implements Device {
   /// WhatsApp's own web address opens its app on a phone and WhatsApp Web on a
   /// computer.
   @override
-  Future<bool> openChat(Channel channel, String number, String message) {
-    final text = Uri.encodeComponent(message);
-    return openLink(switch (channel) {
-      Channel.whatsApp => 'https://wa.me/${number.substring(1)}?text=$text',
-      Channel.sms => 'sms:$number&body=$text',
-    });
-  }
+  Future<bool> openChat(Channel channel, String number, String message) => openLink(switch (channel) {
+    Channel.whatsApp => 'https://wa.me/${number.substring(1)}?text=${Uri.encodeComponent(message)}',
+    Channel.sms => smsLink(number, message),
+  });
 
   @override
   Future<bool> saveCopy(String name, String text) async => download(name, text);

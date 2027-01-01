@@ -38,6 +38,13 @@ typedef Shared = ({String text, String? picture});
 /// is already opened from there.
 enum AddHome { no, button, iPhone, menu }
 
+/// Opens a text message filled in. Apple's Messages wants & before the text,
+/// all others ?. In a browser too, where the device is the visitor's.
+String smsLink(String number, String message) {
+  final apple = defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.macOS;
+  return 'sms:$number${apple ? '&' : '?'}body=${Uri.encodeComponent(message)}';
+}
+
 /// Where a browser keeps its passcode, never as typed.
 const passcodeKey = 'passcode';
 
@@ -144,7 +151,7 @@ class PhoneDevice implements Device {
     final text = Uri.encodeComponent(message);
     final link = switch (channel) {
       Channel.whatsApp => 'whatsapp://send?phone=${number.substring(1)}&text=$text',
-      Channel.sms => 'sms:$number${defaultTargetPlatform == TargetPlatform.iOS ? '&' : '?'}body=$text',
+      Channel.sms => smsLink(number, message),
     };
     try {
       return await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
