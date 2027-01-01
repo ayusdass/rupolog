@@ -1,11 +1,13 @@
 # Versions
 
-## Next, not released yet
+## 1.7.0, 1 January 2027
 
 - Three widgets for the Android Home Screen: Quick add, This month, and To receive and to pay. Hide amounts on widgets, in Account, shows dots instead.
 - A loan or repayment has a button that opens that person's account.
 - The list of months has only those with something in them, and the current one.
 - Hold and swipe to edit works in the wishlist and subscriptions too.
+
+Installs over 1.4.0 and newer. Coming from 1.3 or older, see the note under 1.4.0.
 
 ## 1.6.0, 1 January 2027
 
