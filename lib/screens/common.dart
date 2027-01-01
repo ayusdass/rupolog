@@ -181,14 +181,8 @@ class TxRow extends StatelessWidget {
   }
 }
 
-/// Takes swipes to the right only. Swipes to the left go on turning the page.
-class _RightSwipe extends HorizontalDragGestureRecognizer {
-  @override
-  bool hasSufficientGlobalDistanceToAccept(PointerDeviceKind pointerDeviceKind, double? deviceTouchSlop) =>
-      globalDistanceMoved > 0 && super.hasSufficientGlobalDistanceToAccept(pointerDeviceKind, deviceTouchSlop);
-}
-
-/// A row that follows a finger to the right and, far enough, opens for editing.
+/// A row that, once held, follows the finger to the right and, far enough, opens
+/// for editing. A swipe without holding goes on turning the page.
 class _SwipeToEdit extends StatefulWidget {
   const _SwipeToEdit({required this.onEdit, required this.child});
   final VoidCallback onEdit;
@@ -202,19 +196,26 @@ class _SwipeToEditState extends State<_SwipeToEdit> {
   static const _enough = 76.0;
   var _x = 0.0, _held = false;
 
-  void _move(DragUpdateDetails d) {
-    final x = (_x + d.delta.dx).clamp(0.0, _enough * 1.3);
+  void _hold() {
+    HapticFeedback.selectionClick();
+    setState(() => _held = true);
+  }
+
+  void _move(double dx) {
+    final x = dx.clamp(0.0, _enough * 1.3);
     if (x >= _enough && _x < _enough) HapticFeedback.lightImpact();
     setState(() => _x = x);
   }
 
   void _letGo({bool cancelled = false}) {
-    final edit = !cancelled && _x >= _enough;
+    final x = _x;
     setState(() {
       _x = 0;
       _held = false;
     });
-    if (edit) widget.onEdit();
+    if (cancelled) return;
+    if (x >= _enough) return widget.onEdit();
+    if (x == 0) toast(context, 'Hold it and swipe right to edit');
   }
 
   @override
@@ -225,19 +226,30 @@ class _SwipeToEditState extends State<_SwipeToEdit> {
       child: RawGestureDetector(
         excludeFromSemantics: true,
         gestures: {
-          _RightSwipe: GestureRecognizerFactoryWithHandlers<_RightSwipe>(
-            _RightSwipe.new,
+          LongPressGestureRecognizer: GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+            // Shorter than usual, as a swipe follows it.
+            () => LongPressGestureRecognizer(duration: const Duration(milliseconds: 250)),
             (r) => r
-              ..onStart = ((_) => setState(() => _held = true))
-              ..onUpdate = _move
-              ..onEnd = ((_) => _letGo())
-              ..onCancel = (() => _letGo(cancelled: true)),
+              ..onLongPressStart = ((_) => _hold())
+              ..onLongPressMoveUpdate = ((d) => _move(d.offsetFromOrigin.dx))
+              ..onLongPressEnd = ((_) => _letGo())
+              ..onLongPressCancel = (() => _held ? _letGo(cancelled: true) : null),
           ),
         },
         child: ClipRect(
           child: Stack(
             alignment: Alignment.centerLeft,
             children: [
+              // A pane of glass shows that the row is held.
+              Positioned.fill(
+                child: AnimatedOpacity(
+                  opacity: _held ? 1 : 0,
+                  duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 160),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(gradient: mintGlass, borderRadius: BorderRadius.circular(18)),
+                  ),
+                ),
+              ),
               if (_x > 0)
                 Container(
                   width: 58,

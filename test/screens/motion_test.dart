@@ -3,6 +3,7 @@ import 'package:expensetracker/screens/common.dart';
 import 'package:expensetracker/screens/entry_form.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show PageView;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../harness.dart';
@@ -18,24 +19,44 @@ void main() {
     return all;
   }
 
-  testWidgets('swiping a row to the right edits it', (t) async {
+  testWidgets('holding a row and then swiping it to the right edits it', (t) async {
     final buzz = buzzes(t);
     await pumpApp(t);
-    await t.drag(find.text('Book Nook'), const Offset(60, 0));
-    await t.pumpAndSettle();
-    expect(find.byType(EntryForm), findsNothing, reason: 'too short to mean it');
-    await t.drag(find.text('Book Nook'), const Offset(180, 0));
-    await t.pumpAndSettle();
+    await t.tab('Activity');
+    Future<void> holdAndMove(double dx) async {
+      final finger = await t.startGesture(t.getCenter(find.text('Book Nook')));
+      await t.pump(const Duration(milliseconds: 300));
+      for (var i = 0; i < 6; i++) {
+        await finger.moveBy(Offset(dx / 6, 0));
+        await t.pump();
+      }
+      await finger.up();
+      await t.pumpAndSettle();
+    }
+
+    await holdAndMove(0);
+    expect(find.text('Hold it and swipe right to edit'), findsOneWidget, reason: 'held, but not swiped');
+    expect(find.text('Payment type'), findsNothing, reason: 'nor opened');
+    await holdAndMove(50);
+    expect(find.byType(EntryForm), findsNothing, reason: 'not far enough');
+    await holdAndMove(-180);
+    expect(find.byType(EntryForm), findsNothing, reason: 'the other way');
+    buzz.clear();
+    await holdAndMove(180);
     expect(t.widget<EntryForm>(find.byType(EntryForm)).existing!.merchant, 'Book Nook');
-    expect(buzz, ['HapticFeedbackType.lightImpact']);
+    expect(buzz, ['HapticFeedbackType.selectionClick', 'HapticFeedbackType.lightImpact'], reason: 'held, then far enough');
   });
 
-  testWidgets('swiping a row to the left still turns the page', (t) async {
+  testWidgets('swiping a row without holding it turns the page, either way', (t) async {
     await pumpApp(t);
-    await t.fling(find.text('Book Nook'), const Offset(-300, 0), 1200);
-    await t.pumpAndSettle();
-    expect(find.text('Activity').hitTestable(), findsNWidgets(2), reason: 'its title and its tab');
-    expect(find.byType(EntryForm), findsNothing);
+    double page() => t.widget<PageView>(find.byType(PageView)).controller!.page!;
+    for (final (dx, to) in [(300.0, 0.0), (-300.0, 2.0)]) {
+      await t.tab('Activity');
+      await t.fling(find.text('Book Nook').last, Offset(dx, 0), 1200);
+      await t.pumpAndSettle();
+      expect(page(), to);
+      expect(find.byType(EntryForm), findsNothing);
+    }
   });
 
   testWidgets('a screen reader can edit a row without swiping', (t) async {
