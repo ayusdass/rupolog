@@ -6,6 +6,7 @@ import '../look.dart';
 import '../money.dart';
 import 'common.dart';
 import 'entry_form.dart';
+import 'people.dart';
 
 class TransactionScreen extends StatelessWidget {
   const TransactionScreen(this.id, {super.key});
@@ -15,7 +16,7 @@ class TransactionScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final data = Scope.of(context), tx = data.txs.where((t) => t.id == id).firstOrNull;
     if (tx == null) return const AppPage(title: 'Transaction', children: [EmptyNote('This transaction was deleted.')]);
-    final person = data.person(tx.personId), who = person?.name ?? tx.merchant;
+    final person = data.person(tx.personId), who = person?.name ?? tx.merchant, balance = person == null ? 0 : balanceOf(data.txs, person.id);
     Future<void> edit() async {
       final deleted = await openEntry(context, existing: tx);
       if (deleted == true && context.mounted) Navigator.pop(context);
@@ -41,6 +42,20 @@ class TransactionScreen extends StatelessWidget {
             ],
           ),
         ),
+        if (person != null) ...[
+          const SizedBox(height: 16),
+          SolidList(
+            children: [
+              RowTile(
+                leading: Avatar(person.name),
+                title: 'Open ${person.name}’s account',
+                sub: '${standing(balance)}${balance == 0 ? '' : ' ${rupees(balance.abs())}'}',
+                end: AppIcon('right', size: 20, color: navy, stroke: 2),
+                onTap: () => openPage(context, PersonScreen(person.id)),
+              ),
+            ],
+          ),
+        ],
         if (tx.imported) const ImportedLine(),
         const SectionTitle('Details'),
         SolidList(
@@ -55,7 +70,6 @@ class TransactionScreen extends StatelessWidget {
                 sub: 'Whole bill ${rupees(bill)}. Editing this entry does not change the others.',
               ),
             if (tx.subscriptionId != null) const RowTile(leading: AppIcon('loop'), title: 'Added by a subscription'),
-            if (person != null) PersonRow(person),
           ],
         ),
       ],
