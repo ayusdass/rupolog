@@ -91,7 +91,7 @@ class AccountScreen extends StatelessWidget {
                 builder: (context, on, _) => SwitchRow(
                   icon: 'pen',
                   label: 'Hold and swipe to edit',
-                  sub: 'Hold a transaction, then swipe right',
+                  sub: 'Hold an entry, then swipe right',
                   on: on,
                   onTap: () => Scope.deviceOf(context).writeSwipe(swipeToEdit.value = !on),
                 ),

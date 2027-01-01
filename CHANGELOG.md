@@ -1,5 +1,9 @@
 # Versions
 
+## Next, not released yet
+
+- Hold and swipe to edit works in the wishlist and subscriptions too.
+
 ## 1.6.0, 1 January 2027
 
 - Dark mode, in black and emerald. Choose Light, Dark or the same as your phone in Account. Each device remembers its own choice.

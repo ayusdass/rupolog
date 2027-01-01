@@ -41,15 +41,18 @@ class WishlistScreen extends StatelessWidget {
           SolidList(
             children: [
               for (final w in wishes)
-                RowTile(
-                  leading: SoftCircle(
-                    tint: personTint(w.name),
-                    child: AppIcon('love', size: 21, color: personTint(w.name).color),
+                SwipeToEdit(
+                  onEdit: () => _edit(context, w),
+                  child: RowTile(
+                    leading: SoftCircle(
+                      tint: personTint(w.name),
+                      child: AppIcon('love', size: 21, color: personTint(w.name).color),
+                    ),
+                    title: w.name,
+                    sub: Uri.tryParse(w.link)?.host.replaceFirst(RegExp(r'^www\.'), ''),
+                    amount: rupees(w.paise),
+                    onTap: () => _edit(context, w),
                   ),
-                  title: w.name,
-                  sub: Uri.tryParse(w.link)?.host.replaceFirst(RegExp(r'^www\.'), ''),
-                  amount: rupees(w.paise),
-                  onTap: () => _edit(context, w),
                 ),
             ],
           ),
